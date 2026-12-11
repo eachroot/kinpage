@@ -365,6 +365,9 @@ func newApp(backend Backend) *App {
 	if remote, ok := backend.(remoteWorkspaceBackend); ok {
 		a.registerRemoteWorkspacePlugin(remote)
 	}
+	if comments, ok := backend.(nostrCommentsBackend); ok {
+		a.registerNostrCommentsPlugin(comments)
+	}
 	return a
 }
 

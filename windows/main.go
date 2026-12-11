@@ -159,10 +159,10 @@ func main() {
 			nativeApp.MarkPublicationJobsDirty()
 			win.Invalidate()
 		}
-		maintenance.Add(1)
-		go func() { defer maintenance.Done(); library.runPublicationQueue(maintenanceCtx) }()
 		remoteReady := library.openRemoteWorkspace(win.Invalidate)
 		nativeApp.RestoreServicePlugins()
+		maintenance.Add(1)
+		go func() { defer maintenance.Done(); library.runPublicationQueue(maintenanceCtx) }()
 		if remoteReady {
 			maintenance.Add(1)
 			go func() { defer maintenance.Done(); library.runRemoteWorkspace(maintenanceCtx) }()

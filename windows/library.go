@@ -60,6 +60,7 @@ type Library struct {
 	apiServer           *localapi.Server
 	remoteWorkspace     *remoteworkspace.Host
 	remoteWorkspaceErr  error
+	nostrCommentsOn     atomic.Bool
 	activePublishes     atomic.Int32
 	publicationWake     chan struct{}
 	publicationChanged  func()

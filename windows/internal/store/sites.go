@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"windows/internal/nostrcomments"
 	"windows/internal/services"
 )
 
@@ -68,6 +69,9 @@ type Site struct {
 	PublishedRevision          uint64             `json:"publishedRevision,omitempty"`
 	PublishPending             bool               `json:"publishPending,omitempty"`
 	PlausibleOverride          *PlausibleTracking `json:"plausibleOverride,omitempty"`
+
+	NostrComments *nostrcomments.Config `json:"nostrComments,omitempty"`
+
 	// Public analytics values are derived from verified original metadata at
 	// render time; the private API key is never stored in this structure.
 	PlausibleEnabled   bool              `json:"-"`
@@ -83,6 +87,10 @@ func cloneSite(site Site) Site {
 	if site.PlausibleOverride != nil {
 		copy := *site.PlausibleOverride
 		site.PlausibleOverride = &copy
+	}
+	if site.NostrComments != nil {
+		config := *site.NostrComments
+		site.NostrComments = &config
 	}
 	if site.TemplateSettings != nil {
 		cloned := make(map[string]string, len(site.TemplateSettings))

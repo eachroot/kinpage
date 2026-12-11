@@ -26,8 +26,9 @@ func (a *App) registerLocalAPIPlugin() {
 	a.plugins = append(a.plugins, nativePlugin{
 		id: localAPIPluginID, title: "menu.localAPI", description: "plugins.localAPIDesc",
 		icon: lucide.Terminal, start: a.startLocalAPIPlugin, stop: a.stopLocalAPIPlugin,
-		configure: a.openAPIConfigSheet,
-		dialogs:   a.viewToolsAPIConfigSheet,
+		restoreOnStartup: true,
+		configure:        a.openAPIConfigSheet,
+		dialogs:          a.viewToolsAPIConfigSheet,
 		settings: &nativePluginSettings{
 			tab: toolsTabAPI, targetID: "global-api-port",
 			keywords: []string{"api", "rest", "port", "http", "auth", "passcode", "端口", "接口", "认证", "监听", "連接埠", "驗證"},

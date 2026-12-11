@@ -3,7 +3,6 @@ package main
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"io"
 	"log"
@@ -17,7 +16,6 @@ import (
 	"github.com/egoist/mygo"
 	"windows/internal/attachments"
 	"windows/internal/ipfs"
-	"windows/internal/migration"
 	"windows/internal/pinnable"
 	"windows/internal/publicgateway"
 	"windows/internal/publisher"
@@ -105,29 +103,8 @@ func (l *Library) prepareSitePublication(ctx context.Context, s *store.Store, si
 		}
 	}
 
-	if len(raw) == 0 {
-		p.dir, err = l.stageRemote(root, p.site, articles)
-		return p, err
-	}
-	templateDir, err := l.templatePath(p.site)
-	if err != nil {
-		return preparedPublication{}, err
-	}
-	if templateDir == "" {
-		return preparedPublication{}, errors.New("发布导入站点前，请先选择已验证的模板")
-	}
-	cache, dir, err := newPublicationStage(root)
-	if err != nil {
-		return preparedPublication{}, err
-	}
-	p.dir = dir
-	defer cache.Trim(1 << 30)
-	err = migration.StageImportedPublicCached(filepath.Join(root, "imports", siteID), p.dir, raw, p.site, articles, templateDir, cache)
-	if err != nil {
-		_ = os.RemoveAll(p.dir)
-		return preparedPublication{}, fmt.Errorf("无法发布原版备份：%w", err)
-	}
-	return p, nil
+	p.dir, err = l.stageSiteSnapshot(root, p.site, articles, raw)
+	return p, err
 }
 
 func (l *Library) PublishSiteContext(ctx context.Context, siteID string) (publisher.Result, error) {

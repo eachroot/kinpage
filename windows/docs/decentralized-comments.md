@@ -1,8 +1,8 @@
 # Kinpage Windows 去中心化评论方案
 
-**状态**　设计提案。本文给出 Windows 和服务端的实施范围，联调验收待执行。
+**状态**　内置插件试点已接入 Windows 和公开文章页。下文同时记录首版实施范围与后续节点部署方案。
 
-首版面向通过 IPNS 或 ENS 发布的 Kinpage 站点。读者在文章页用 Nostr 身份留言或回复，Windows 离线期间由在线中继收件。站长在 Windows 同步、审核和导出评论，批准公开归档的评论随站点发布。站长可以配置自己的中继，并保留可在其他节点验证的原始签名事件。 [原始讨论](https://share.google/aimode/b3r6lSXhfICtA8jat)
+首版面向使用 Kinpage 内置模板发布的 HTTPS 文章页。读者在文章页用 Nostr 身份留言或回复，Windows 离线期间由在线中继收件。站长在 Windows 同步和审核，批准公开归档的评论随站点发布。站长可以配置自己的中继，并保留可在其他节点验证的原始签名事件。 [原始讨论](https://share.google/aimode/b3r6lSXhfICtA8jat)
 
 ```mermaid
 flowchart LR
@@ -30,6 +30,16 @@ KinPin 按站点的 IPNS 或 ENS 来源固定和核验网站快照。`ethna-gate
 在站点设置关闭评论后，下一次发布会从该站点的新快照移除评论区。全局停用后，新发布的站点快照也不再生成评论区。已经发布的页面继续按各自快照中的配置工作。站点重新开启时恢复原讨论串。
 
 首版验收至少有一个真实公开 HTTPS 入口可在文章页内直接发送顶层留言和回复。用另一浏览器会话重新打开文章，验证回复仍归属于正确的父评论。验收要记录实际使用的模板、页面入口、签名器和测试中继。
+
+首版原生收件箱可手动同步一个中继，批准归档、隐藏评论或恢复为待审核。读者实时看到通过验签的事件，归档及隐藏规则在重新发布后生效。自动回补、多节点、NIP-09 撤回和归档备份迁移在后续实现。
+
+### 试点验收记录
+
+- 使用内置 **Notebook** 模板生成合成文章并部署到临时 Cloudflare Worker。独立的 SQLite Durable Object 中继验证并保存原始签名事件。
+- Windows 上确认没有 Kinpage 进程。两个隔离浏览器会话通过符合 NIP-07 接口的测试签名器分别发送顶层评论和回复，中继均返回接收成功。新会话从公开文章和另一访问路径回读同一讨论串。
+- Windows 端用同一同步代码从中继查询并验签这两个事件，然后发布含归档的新版网站。部署更新后，中继仍返回原事件 ID，浏览器禁用 JavaScript 后也能直接读到静态归档中的评论和回复。仓库测试验证停用后重新构建时移除评论区，并保持发布缓存完整。
+
+复现试点快照时，从 `windows/` 使用 `TestNostrTrialSnapshot`。设置 `KINPAGE_NOSTR_TRIAL_ORIGIN` 为测试 HTTPS 站点地址，设置 `KINPAGE_NOSTR_TRIAL_OUTPUT` 为新输出目录。重新生成同一篇文章时传入首次输出的文章 ID 至 `KINPAGE_NOSTR_TRIAL_ARTICLE`。设置 `KINPAGE_NOSTR_TRIAL_ARCHIVE=1` 可从该站点的测试中继回读并归档已提交事件。测试中继部署示例限定一个讨论串。 [试点快照测试](../library_nostr_comments_test.go) · [试点中继](../testdata/nostr-trial-relay.mjs)
 
 ## 评论如何关联到文章
 

@@ -32,8 +32,9 @@ type remoteWorkspaceState struct {
 func (a *App) registerRemoteWorkspacePlugin(backend remoteWorkspaceBackend) {
 	a.plugins = append(a.plugins, nativePlugin{
 		id: remoteWorkspacePluginID, title: "settings.remote.title", description: "settings.remote.summary",
-		icon:  lucide.Smartphone,
-		start: func() error { return backend.SetRemoteWorkspacePaused(false) },
+		icon:             lucide.Smartphone,
+		start:            func() error { return backend.SetRemoteWorkspacePaused(false) },
+		restoreOnStartup: true,
 		stop: func() {
 			_ = backend.SetRemoteWorkspacePaused(true)
 			a.toolsModal.remote = remoteWorkspaceState{}

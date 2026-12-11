@@ -68,6 +68,7 @@ type siteSettingsState struct {
 	err            string
 	removeConfirm  bool
 	removeSiteName string
+	nostrComments  nostrCommentSiteState
 }
 
 type publishModalState struct {
@@ -79,6 +80,7 @@ type publishModalState struct {
 }
 
 func (a *App) openSiteSettings(site store.Site) {
+	a.siteSettings.nostrComments.stop()
 	a.siteSettings = siteSettingsState{
 		open:        true,
 		tab:         siteSettingsTabBasic,
@@ -203,6 +205,15 @@ func (a *App) viewSiteSettingsModal(c *ui.Context) {
 							{siteSettingsTabAggregate, a.t("siteSettings.navAggregate"), lucide.Rss(), ui.Hex("#ea580c")},
 							{siteSettingsTabWeb3, a.t("siteSettings.navWeb3"), lucide.Wallet(), ui.Hex("#7c3aed")},
 						})
+						var extensions []navSpec
+						for _, plugin := range a.plugins {
+							if plugin.siteSettings != nil && a.pluginEnabled(plugin) {
+								extensions = append(extensions, navSpec{plugin.siteSettings.tab, a.t(plugin.title), plugin.icon(), pal.accent})
+							}
+						}
+						if len(extensions) > 0 {
+							navGroup(a.t("plugins.tab"), extensions)
+						}
 					})
 				})
 			})
@@ -228,6 +239,8 @@ func (a *App) viewSiteSettingsModal(c *ui.Context) {
 				headerTitle := tabTitles[st.tab]
 				if searching {
 					headerTitle = a.t("settings.search.heading")
+				} else if plugin, ok := a.siteSettingsPlugin(st.tab); ok {
+					headerTitle = a.t(plugin.title)
 				}
 
 				ui.Row(c).Padding(20, 20, 12, 28).AlignItems(ui.Center).Justify(ui.SpaceBetween).Gap(12).Shrink(0).AlignSelf(ui.Stretch).Children(func() {
@@ -245,7 +258,16 @@ func (a *App) viewSiteSettingsModal(c *ui.Context) {
 				ui.Scroll(c).TrackScroll(&st.scroll).Grow(1).MinHeight(0).AlignSelf(ui.Stretch).Children(func() {
 					ui.Column(c).Padding(4, 28, 36, 28).Gap(16).AlignSelf(ui.Stretch).Children(func() {
 						if searching {
-							matches := a.matchSettingsSearch(st.search, siteSettingsSearchItems())
+							searchItems := siteSettingsSearchItems()
+							for _, plugin := range a.plugins {
+								if plugin.siteSettings != nil && a.pluginEnabled(plugin) {
+									searchItems = append(searchItems, settingsSearchItem{
+										tab: plugin.siteSettings.tab, groupKey: "plugins.tab", tabKey: plugin.title,
+										titleKey: plugin.title, summaryKey: plugin.description, keywords: plugin.siteSettings.keywords,
+									})
+								}
+							}
+							matches := a.matchSettingsSearch(st.search, searchItems)
 							suggestions := []string{
 								a.t("siteSettings.search.sugPrewarm"),
 								a.t("siteSettings.navDeploy"),
@@ -591,6 +613,10 @@ func (a *App) viewSiteSettingsModal(c *ui.Context) {
 							a.viewIntAggregate(c)
 						case siteSettingsTabWeb3:
 							a.viewIntWeb3(c)
+						default:
+							if plugin, ok := a.siteSettingsPlugin(st.tab); ok {
+								plugin.siteSettings.view(c)
+							}
 						}
 
 						if st.err != "" {

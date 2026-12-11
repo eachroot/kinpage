@@ -26,11 +26,13 @@ type nativePlugin struct {
 	icon                       func() *ui.SVG
 	rail                       pluginRailPosition
 	start                      func() error
+	restoreOnStartup           bool
 	open, stop                 func()
 	configure                  func()
 	workspace, dialogs         func(*ui.Context)
 	modalOpen                  func() bool
 	settings                   *nativePluginSettings
+	siteSettings               *nativePluginSiteSettings
 }
 
 type nativePluginSettings struct {
@@ -39,6 +41,12 @@ type nativePluginSettings struct {
 	keywords []string
 	view     func(*ui.Context)
 	refresh  func()
+}
+
+type nativePluginSiteSettings struct {
+	tab      int
+	keywords []string
+	view     func(*ui.Context)
 }
 
 func (a *App) registerPublishTasksPlugin() {
@@ -91,14 +99,23 @@ func (a *App) RestoreServicePlugins() {
 		status, _ := remote.RemoteWorkspaceStatus()
 		a.inheritLegacyPluginEnabled(remoteWorkspacePluginID, status.Relay != "")
 	}
-	for _, id := range []string{localAPIPluginID, remoteWorkspacePluginID} {
-		if plugin, ok := a.pluginByID(id); ok && a.pluginEnabled(plugin) {
+	for _, plugin := range a.plugins {
+		if plugin.restoreOnStartup && a.pluginEnabled(plugin) {
 			if err := plugin.start(); err != nil {
 				a.setError(err.Error())
 			}
 		}
 	}
 	_ = a.maybeSaveLayoutPrefs()
+}
+
+func (a *App) siteSettingsPlugin(tab int) (nativePlugin, bool) {
+	for _, plugin := range a.plugins {
+		if plugin.siteSettings != nil && plugin.siteSettings.tab == tab && a.pluginEnabled(plugin) {
+			return plugin, true
+		}
+	}
+	return nativePlugin{}, false
 }
 
 func (a *App) pluginForSettingsTab(tab int) (nativePlugin, bool) {

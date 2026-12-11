@@ -1,0 +1,17 @@
+.kinpage-comments {
+  max-inline-size: min(46rem, 100%);
+  margin: 2.5rem auto;
+  border-top: 1px solid currentColor;
+  padding-top: 1.5rem;
+  line-height: 1.55;
+}
+.kinpage-comments :where(ol, ul) { list-style: none; padding-inline-start: 0; }
+.kinpage-comments li > ol { margin-inline-start: 1rem; padding-inline-start: 1rem; border-inline-start: 1px solid currentColor; }
+.kinpage-comments li { padding-block: .65rem; }
+.kinpage-comments time { margin-inline-start: .5rem; font-size: .85em; }
+.kinpage-comments p { overflow-wrap: anywhere; white-space: pre-wrap; margin-block: .4rem; }
+.kinpage-comments textarea { display: block; box-sizing: border-box; width: 100%; margin-block: .5rem; color: inherit; background: transparent; font: inherit; }
+.kinpage-comments button { color: inherit; background: transparent; border: 1px solid currentColor; border-radius: .3rem; padding: .35rem .6rem; cursor: pointer; font: inherit; }
+.kinpage-comments button:disabled { cursor: wait; opacity: .6; }
+.kinpage-comments form { margin-block: 1.25rem; }
+.kinpage-comments :focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }

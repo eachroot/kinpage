@@ -309,6 +309,12 @@ Plausible 可使用官方或 HTTPS 自建服务器；切换服务器时需要重
 
 协议与权限说明：[Telegram Bot API](https://core.telegram.org/bots/api#sendmessage)。
 
+### Nostr 评论
+
+在「设置 → 更多设置 → 插件」启用「Nostr 评论」。为站点应用 Kinpage 内置模板，例如 Notebook，再到「站点设置 → Nostr 评论」开启、填写可用的 WSS 中继并保存。已有 IPNS 地址时可自动生成固定评论标识，其余站点填写固定 HTTPS 根地址。发布网站后，读者可在 HTTPS 文章页使用 NIP-07 签名器留言及回复。
+
+在站点设置同步、批准归档或隐藏评论，重新发布后网页采用新配置。设定一个可独立运行的中继后，关闭 Windows 桌面也能继续收件。 [设计与试点验收](docs/decentralized-comments.md#内置插件首版)
+
 ### 同步文章到 X（Twitter）
 
 #### 配置与凭据

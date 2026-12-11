@@ -2,7 +2,9 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -10,6 +12,7 @@ import (
 
 	"github.com/egoist/mygo"
 	"windows/internal/buildcache"
+	"windows/internal/migration"
 	"windows/internal/nativeui"
 	"windows/internal/publisher"
 	"windows/internal/services"
@@ -129,17 +132,32 @@ func (l *Library) SelectSSHKey(ctx context.Context) (string, error) {
 	return paths[0], nil
 }
 
-func (l *Library) stageRemote(root string, site store.Site, articles []store.Article) (string, error) {
+func (l *Library) stageSiteSnapshot(root string, site store.Site, articles []store.Article, raw json.RawMessage) (string, error) {
+	includeComments := l.nostrCommentsOn.Load()
 	templateDir, err := l.templatePath(site)
 	if err != nil {
 		return "", err
+	}
+	if len(raw) != 0 && templateDir == "" {
+		return "", errors.New("发布导入站点前，请先选择已验证的模板")
 	}
 	cache, dir, err := newPublicationStage(root)
 	if err != nil {
 		return "", err
 	}
 	defer cache.Trim(1 << 30)
-	if err = publisher.StagePublicSiteCached(dir, site, articles, templateDir, root, cache); err != nil {
+	if len(raw) == 0 {
+		err = publisher.StagePublicSiteCached(dir, site, articles, templateDir, root, cache)
+	} else {
+		err = migration.StageImportedPublicCached(filepath.Join(root, "imports", site.ID), dir, raw, site, articles, templateDir, cache)
+		if err != nil {
+			err = fmt.Errorf("无法发布原版备份：%w", err)
+		}
+	}
+	if err == nil && includeComments {
+		err = l.stageNostrComments(root, dir, site, articles)
+	}
+	if err != nil {
 		_ = os.RemoveAll(dir)
 		return "", err
 	}
@@ -182,7 +200,11 @@ func (l *Library) DeploySite(siteID, kind string) (string, error) {
 			}
 		}
 	}
-	dir, err := l.stageRemote(root, site, articles)
+	raw, err := l.store.BackupMetadata(siteID)
+	if err != nil {
+		return "", err
+	}
+	dir, err := l.stageSiteSnapshot(root, site, articles, raw)
 	if err != nil {
 		return "", err
 	}

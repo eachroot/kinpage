@@ -42,7 +42,7 @@ func (l *Library) deploymentSite(siteID string) (store.Site, []store.Article, st
 func (l *Library) DeploymentInfo(siteID, kind string) (DeploymentInfo, error) {
 	l.publicMu.Lock()
 	defer l.publicMu.Unlock()
-	if kind != "ssh" && kind != "cloudflare" {
+	if _, ok := services.FindPublicationTarget(kind); !ok {
 		return DeploymentInfo{}, errors.New("发布目标无效")
 	}
 	_, _, root, err := l.deploymentSite(siteID)
@@ -76,7 +76,7 @@ func (l *Library) DeploymentSummary(siteID, kind string) (nativeui.DeploymentSum
 func (l *Library) ConfigureDeployment(siteID, kind, name, server, token string, auto, deleteRemote bool) error {
 	l.publicMu.Lock()
 	defer l.publicMu.Unlock()
-	if kind != "ssh" && kind != "cloudflare" {
+	if _, ok := services.FindPublicationTarget(kind); !ok {
 		return errors.New("发布目标无效")
 	}
 	_, _, root, err := l.deploymentSite(siteID)
@@ -111,7 +111,7 @@ func (l *Library) ConfigureDeployment(siteID, kind, name, server, token string, 
 func (l *Library) DisableDeployment(siteID, kind string) error {
 	l.publicMu.Lock()
 	defer l.publicMu.Unlock()
-	if kind != "ssh" && kind != "cloudflare" {
+	if _, ok := services.FindPublicationTarget(kind); !ok {
 		return errors.New("发布目标无效")
 	}
 	_, _, root, err := l.deploymentSite(siteID)
@@ -167,7 +167,8 @@ func newPublicationStage(root string) (*buildcache.Cache, string, error) {
 func (l *Library) DeploySite(siteID, kind string) (string, error) {
 	l.publicMu.Lock()
 	defer l.publicMu.Unlock()
-	if kind != "ssh" && kind != "cloudflare" {
+	target, ok := services.FindPublicationTarget(kind)
+	if !ok {
 		return "", errors.New("发布目标无效")
 	}
 	site, articles, root, err := l.deploymentSite(siteID)
@@ -186,26 +187,22 @@ func (l *Library) DeploySite(siteID, kind string) (string, error) {
 		return "", err
 	}
 	defer os.RemoveAll(dir)
-	return services.DeployConfigured(root, siteID, kind, dir, true, services.NetworkDeploymentRunner{})
+	return target.DeployConfigured(root, siteID, dir, true, services.NetworkDeploymentRunner{})
 }
 
 func (l *Library) autoDeploy(root, siteID, dir string) []publisher.DeploymentResult {
 	var results []publisher.DeploymentResult
-	for _, kind := range []string{"ssh", "cloudflare"} {
-		target := "Cloudflare Pages"
-		if kind == "ssh" {
-			target = "SSH / rsync"
-		}
-		cfg, err := services.LoadConfig(root, siteID, kind)
+	for _, target := range services.PublicationTargets() {
+		cfg, err := services.LoadConfig(root, siteID, target.Kind)
 		if err != nil {
-			results = append(results, publisher.DeploymentResult{Target: target, Error: "读取发布配置失败：" + err.Error()})
+			results = append(results, publisher.DeploymentResult{Target: target.Title, Error: "读取发布配置失败：" + err.Error()})
 			continue
 		}
 		if cfg.Token == "" || !cfg.AutoDeploy {
 			continue
 		}
-		address, err := services.DeployConfigured(root, siteID, kind, dir, false, services.NetworkDeploymentRunner{})
-		result := publisher.DeploymentResult{Target: target, URL: address}
+		address, err := target.DeployConfigured(root, siteID, dir, false, services.NetworkDeploymentRunner{})
+		result := publisher.DeploymentResult{Target: target.Title, URL: address}
 		if err != nil {
 			result.Error = err.Error()
 		}

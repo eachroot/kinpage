@@ -17,6 +17,11 @@ import (
 
 // DeploymentSummary mirrors the backend's persisted deployment configuration
 // and status for a single site and target kind ("cloudflare" or "ssh").
+type TelegramSummary struct {
+	Configured, Paused bool
+	ChatID             string
+}
+
 type DeploymentSummary struct {
 	Configured   bool
 	Name         string
@@ -98,6 +103,8 @@ type Backend interface {
 	DisableXSync(siteID string) error
 	ConfigureTelegram(siteID, chatID, token string) error
 	DisableTelegram(siteID string) error
+	TelegramSummary(siteID string) (TelegramSummary, error)
+	SetTelegramPaused(siteID string, paused bool) error
 	RetryTelegram(siteID string) (int, error)
 	UpdateSiteAggregation(siteID, sourcesText string) (store.Site, error)
 	SyncSiteAggregation(siteID string) (int, error)

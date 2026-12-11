@@ -1,6 +1,9 @@
 package services
 
-import "errors"
+import (
+	"errors"
+	"slices"
+)
 
 type DeploymentRunner interface {
 	Cloudflare(dir string, cfg Config) (string, error)
@@ -15,12 +18,36 @@ func (NetworkDeploymentRunner) SSH(dir string, cfg Config) error {
 	return DeployRsync(dir, cfg.Name, cfg.Server, cfg.DeleteRemote)
 }
 
+type PublicationTarget struct {
+	Kind, Title string
+	deploy      func(DeploymentRunner, string, Config) (string, error)
+}
+
+var publicationTargets = [...]PublicationTarget{
+	{Kind: "ssh", Title: "SSH / rsync", deploy: func(runner DeploymentRunner, dir string, cfg Config) (string, error) {
+		return "", runner.SSH(dir, cfg)
+	}},
+	{Kind: "cloudflare", Title: "Cloudflare Pages", deploy: DeploymentRunner.Cloudflare},
+}
+
+func PublicationTargets() []PublicationTarget { return slices.Clone(publicationTargets[:]) }
+
+func FindPublicationTarget(kind string) (PublicationTarget, bool) {
+	for _, target := range publicationTargets {
+		if target.Kind == kind {
+			return target, true
+		}
+	}
+	return PublicationTarget{}, false
+}
+
 // DeployConfigured persists an uncertainty marker before a remote side effect.
 // Automatic retries stop until an explicit user-triggered retry resolves it.
-func DeployConfigured(root, siteID, kind, dir string, force bool, runner DeploymentRunner) (string, error) {
-	if kind != "ssh" && kind != "cloudflare" {
+func (target PublicationTarget) DeployConfigured(root, siteID, dir string, force bool, runner DeploymentRunner) (string, error) {
+	if target.deploy == nil {
 		return "", errors.New("发布目标无效")
 	}
+	kind := target.Kind
 	cfg, err := LoadConfig(root, siteID, kind)
 	if err != nil {
 		return "", err
@@ -35,12 +62,7 @@ func DeployConfigured(root, siteID, kind, dir string, force bool, runner Deploym
 	if err = SaveConfig(root, siteID, kind, cfg); err != nil {
 		return "", err
 	}
-	var result string
-	if kind == "cloudflare" {
-		result, err = runner.Cloudflare(dir, cfg)
-	} else {
-		err = runner.SSH(dir, cfg)
-	}
+	result, err := target.deploy(runner, dir, cfg)
 	if err != nil {
 		return "", err
 	}

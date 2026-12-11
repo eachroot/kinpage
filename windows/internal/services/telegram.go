@@ -29,6 +29,7 @@ type TelegramConfig struct {
 	Token     string                     `json:"token"`
 	ChatID    string                     `json:"chatId"`
 	ChatTitle string                     `json:"chatTitle"`
+	Paused    bool                       `json:"paused,omitempty"`
 	Messages  map[string]TelegramMessage `json:"messages,omitempty"`
 }
 
@@ -373,7 +374,7 @@ func telegramSyncError(err error, sending bool) error {
 // an explicit retry may resubmit a send whose response was lost.
 func SyncTelegram(root, siteID string, posts []TelegramPost, retry bool, api TelegramAPI) (int, error) {
 	cfg, err := LoadTelegramConfig(root, siteID)
-	if err != nil || cfg.Token == "" {
+	if err != nil || cfg.Token == "" || cfg.Paused {
 		return 0, err
 	}
 	if api == nil {

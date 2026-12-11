@@ -12,6 +12,7 @@ import (
 	"github.com/egoist/mygo"
 	xhtml "golang.org/x/net/html"
 	"windows/internal/backup"
+	"windows/internal/nativeui"
 	"windows/internal/preview"
 	"windows/internal/publicgateway"
 	"windows/internal/services"
@@ -20,6 +21,7 @@ import (
 
 type TelegramInfo struct {
 	Configured  bool   `json:"configured"`
+	Paused      bool   `json:"paused"`
 	ChatID      string `json:"chatId"`
 	ChatTitle   string `json:"chatTitle"`
 	SyncedCount int    `json:"syncedCount"`
@@ -57,7 +59,7 @@ func (l *Library) TelegramInfo(siteID string) (TelegramInfo, error) {
 	if err != nil {
 		return TelegramInfo{}, err
 	}
-	info := TelegramInfo{Configured: cfg.Token != "", ChatID: cfg.ChatID, ChatTitle: cfg.ChatTitle}
+	info := TelegramInfo{Configured: cfg.Token != "", Paused: cfg.Paused, ChatID: cfg.ChatID, ChatTitle: cfg.ChatTitle}
 	for _, message := range cfg.Messages {
 		if message.MessageID > 0 {
 			info.SyncedCount++
@@ -65,6 +67,29 @@ func (l *Library) TelegramInfo(siteID string) (TelegramInfo, error) {
 		info.Pending = info.Pending || message.Pending
 	}
 	return info, nil
+}
+
+func (l *Library) TelegramSummary(siteID string) (nativeui.TelegramSummary, error) {
+	info, err := l.TelegramInfo(siteID)
+	return nativeui.TelegramSummary{Configured: info.Configured, Paused: info.Paused, ChatID: info.ChatID}, err
+}
+
+func (l *Library) SetTelegramPaused(siteID string, paused bool) error {
+	l.publicMu.Lock()
+	defer l.publicMu.Unlock()
+	_, _, _, root, err := l.telegramSite(siteID)
+	if err != nil {
+		return err
+	}
+	cfg, err := services.LoadTelegramConfig(root, siteID)
+	if err != nil {
+		return err
+	}
+	if cfg.Token == "" {
+		return errors.New("请先配置 Telegram 同步")
+	}
+	cfg.Paused = paused
+	return services.SaveTelegramConfig(root, siteID, cfg)
 }
 
 // ConfigureTelegram only resolves the target. Publication is a separate action.
@@ -99,7 +124,7 @@ func (l *Library) ConfigureTelegram(siteID, chatID, token string) error {
 	if !strings.HasPrefix(chat.ID, "-") || !services.ValidTelegramTarget(chat.ID) || (chat.Type != "group" && chat.Type != "supergroup" && chat.Type != "channel") {
 		return errors.New("Telegram 目标必须是群组或频道")
 	}
-	cfg := services.TelegramConfig{Token: token, ChatID: chat.ID, ChatTitle: chat.Title}
+	cfg := services.TelegramConfig{Token: token, ChatID: chat.ID, ChatTitle: chat.Title, Paused: old.Paused}
 	// Token rotation for the same bot keeps the bot's existing messages.
 	if old.ChatID == chat.ID && strings.SplitN(old.Token, ":", 2)[0] == strings.SplitN(token, ":", 2)[0] {
 		cfg.Messages = old.Messages
@@ -134,6 +159,9 @@ func (l *Library) RetryTelegram(siteID string) (int, error) {
 	if cfg.Token == "" {
 		return 0, errors.New("请先配置 Telegram 同步")
 	}
+	if cfg.Paused {
+		return 0, errors.New("请先启用 Telegram 同步")
+	}
 	posts, err := telegramSnapshotPosts(l.selectedPublicGateway(), site, articles, raw)
 	if err != nil {
 		return 0, err
@@ -147,7 +175,7 @@ func (l *Library) syncPublishedTelegram(root string, site store.Site, articles [
 	if err != nil {
 		return "无法读取 Telegram 配置：" + err.Error()
 	}
-	if cfg.Token == "" {
+	if cfg.Token == "" || cfg.Paused {
 		return ""
 	}
 	posts, err := telegramSnapshotPosts(l.selectedPublicGateway(), site, articles, raw)

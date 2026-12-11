@@ -73,6 +73,7 @@ func (a *App) viewTelegramConfigSheet(c *ui.Context, pal macPalette, m *integrat
 			m.err = err.Error()
 		} else {
 			m.tgConfigured = true
+			m.tgToken = ""
 			m.err = ""
 			m.msg = a.t("int.tg.saved")
 			m.tgModalOpen = false

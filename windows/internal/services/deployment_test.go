@@ -26,14 +26,19 @@ func TestUncertainDeploymentBlocksAutomaticRetryUntilExplicitRetry(t *testing.T)
 		t.Fatal(err)
 	}
 	runner := &fakeDeploymentRunner{fail: true}
-	if _, err := DeployConfigured(root, "site-1", "cloudflare", t.TempDir(), false, runner); err == nil {
+	target, ok := FindPublicationTarget("cloudflare")
+	if !ok {
+		t.Fatal("Cloudflare Pages target is not registered")
+	}
+	dir := t.TempDir()
+	if _, err := target.DeployConfigured(root, "site-1", dir, false, runner); err == nil {
 		t.Fatal("expected uncertain failure")
 	}
 	runner.fail = false
-	if _, err := DeployConfigured(root, "site-1", "cloudflare", t.TempDir(), false, runner); err == nil || runner.calls != 1 {
+	if _, err := target.DeployConfigured(root, "site-1", dir, false, runner); err == nil || runner.calls != 1 {
 		t.Fatal("automatic retry was not blocked")
 	}
-	url, err := DeployConfigured(root, "site-1", "cloudflare", t.TempDir(), true, runner)
+	url, err := target.DeployConfigured(root, "site-1", dir, true, runner)
 	if err != nil || url != "https://my-site.pages.dev/" || runner.calls != 2 {
 		t.Fatalf("explicit retry failed: %s %v", url, err)
 	}

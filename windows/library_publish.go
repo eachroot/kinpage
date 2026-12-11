@@ -237,7 +237,9 @@ func (l *Library) publishSite(ctx context.Context, siteID string, job *store.Pub
 		}
 		result.PinnableWarning += "X 同步未完成：" + warning
 	}
-	result.TelegramWarning = l.syncPublishedTelegram(root, site, p.articles, p.raw)
+	if job == nil && publicationSucceeded(result) && ctx.Err() == nil {
+		l.runPostPublishPlugins(root, site, p.articles, p.raw, &result)
+	}
 	return result, nil
 }
 

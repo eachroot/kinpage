@@ -84,6 +84,7 @@ func (l *Library) publishSiteAndWait(ctx context.Context, siteID string) error {
 type publicationQueue struct {
 	lib          *store.Store
 	publish      func(context.Context, store.PublishJob) (publisher.Result, error)
+	postPublish  func(store.PublishJob, *publisher.Result)
 	kinpinStatus func(context.Context, string) (services.KinpinSite, error)
 	gateway      func() string
 	changed      func()
@@ -101,6 +102,7 @@ func (l *Library) runPublicationQueue(ctx context.Context) {
 		publish: func(ctx context.Context, job store.PublishJob) (publisher.Result, error) {
 			return l.publishSite(ctx, job.Task.SiteID, &job)
 		},
+		postPublish:  l.runQueuedPostPublishPlugins,
 		kinpinStatus: l.kinpinStatus,
 		gateway:      l.selectedPublicGateway,
 		changed:      l.publicationChanged,
@@ -189,9 +191,7 @@ func (q publicationQueue) advance(ctx context.Context, job *store.PublishJob) er
 		}
 		return q.fail(job, code, publishErr.Error())
 	}
-	if result.CID == "" && !slices.ContainsFunc(result.Deployments, func(d publisher.DeploymentResult) bool {
-		return d.Error == ""
-	}) {
+	if !publicationSucceeded(result) {
 		message := result.PinnableWarning
 		if message == "" {
 			message = "站点没有成功的发布目标"
@@ -209,6 +209,25 @@ func (q publicationQueue) advance(ctx context.Context, job *store.PublishJob) er
 		job.VerifyUntil = time.Now().Add(hostingVerificationWindow).UnixMilli()
 		return q.save(job)
 	}
+	return q.complete(ctx, job, result)
+}
+
+func publicationSucceeded(result publisher.Result) bool {
+	return result.CID != "" || slices.ContainsFunc(result.Deployments, func(d publisher.DeploymentResult) bool { return d.Error == "" })
+}
+
+func (q publicationQueue) complete(ctx context.Context, job *store.PublishJob, result publisher.Result) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	if q.postPublish != nil {
+		q.postPublish(*job, &result)
+	}
+	raw, err := json.Marshal(result)
+	if err != nil {
+		return err
+	}
+	job.NativeResult = raw
 	job.Task.Status = store.PublishCompleted
 	return q.save(job)
 }
@@ -272,7 +291,7 @@ func (q publicationQueue) verifyHosting(ctx context.Context, job *store.PublishJ
 			detail = err.Error()
 		} else if services.KinpinSiteMatchesCID(site, cid) {
 			if at, err := time.Parse(time.RFC3339Nano, site.Current.VerifiedAt); err == nil {
-				return q.confirmHosting(job, site, at)
+				return q.confirmHosting(ctx, job, site, at)
 			}
 			detail = "Kinpin 尚未提供该快照的核验时间"
 		} else {
@@ -293,7 +312,7 @@ func (q publicationQueue) verifyHosting(ctx context.Context, job *store.PublishJ
 	return q.fail(job, "kinpin_verification_timeout", message)
 }
 
-func (q publicationQueue) confirmHosting(job *store.PublishJob, site services.KinpinSite, verifiedAt time.Time) error {
+func (q publicationQueue) confirmHosting(ctx context.Context, job *store.PublishJob, site services.KinpinSite, verifiedAt time.Time) error {
 	var result publisher.Result
 	if err := json.Unmarshal(job.NativeResult, &result); err != nil {
 		return err
@@ -314,11 +333,5 @@ func (q publicationQueue) confirmHosting(job *store.PublishJob, site services.Ki
 	if site.URL != "" {
 		result.KinpinURL = site.URL
 	}
-	raw, err := json.Marshal(result)
-	if err != nil {
-		return err
-	}
-	job.NativeResult = raw
-	job.Task.Status = store.PublishCompleted
-	return q.save(job)
+	return q.complete(ctx, job, result)
 }

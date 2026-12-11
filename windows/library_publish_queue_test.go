@@ -21,6 +21,7 @@ func TestPublicationWorkerResumesHostingWithoutRepublishing(t *testing.T) {
 	const articleURL = "https://ethna.me/ipns/" + queueTestIPNS + "/Field-Notes/"
 	dir := t.TempDir()
 	lib, site, task := queueTestPublication(t, dir)
+	postRuns := 0
 	queue := publicationQueue{
 		lib: lib,
 		publish: func(_ context.Context, job store.PublishJob) (publisher.Result, error) {
@@ -32,6 +33,12 @@ func TestPublicationWorkerResumesHostingWithoutRepublishing(t *testing.T) {
 			}, nil
 		},
 		gateway: func() string { return publicgateway.Default },
+		postPublish: func(job store.PublishJob, result *publisher.Result) {
+			postRuns++
+			if job.Task.Result.Hosted == nil || job.Task.Result.Hosted.CID != queueTestCID || !result.KinpinHasCurrent {
+				t.Fatal("post-publish ran before the correct CID was verified")
+			}
+		},
 	}
 	job, ok := lib.NextPublishJob()
 	if !ok {
@@ -39,6 +46,9 @@ func TestPublicationWorkerResumesHostingWithoutRepublishing(t *testing.T) {
 	}
 	if err := queue.advance(t.Context(), &job); err != nil {
 		t.Fatal(err)
+	}
+	if postRuns != 0 {
+		t.Fatal("post-publish ran while verification was pending")
 	}
 	if got := job.Task; got.Status != store.PublishVerifying || got.Result == nil || got.Result.CID != queueTestCID ||
 		got.Result.Hosted != nil || got.Result.ArticleURL != articleURL {
@@ -84,7 +94,7 @@ func TestPublicationWorkerResumesHostingWithoutRepublishing(t *testing.T) {
 	if err := queue.advance(t.Context(), &job); err != nil {
 		t.Fatal(err)
 	}
-	if got := job.Task; snapshots != 2 || got.TaskID != task.TaskID || got.Status != store.PublishCompleted ||
+	if got := job.Task; snapshots != 2 || postRuns != 1 || got.TaskID != task.TaskID || got.Status != store.PublishCompleted ||
 		got.Result == nil || got.Result.Hosted == nil || got.Result.Hosted.CID != queueTestCID || got.Result.ArticleURL != articleURL {
 		t.Fatalf("completed task: %+v, result %+v, snapshots=%d", got, got.Result, snapshots)
 	}

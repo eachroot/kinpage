@@ -114,7 +114,9 @@ type Backend interface {
 	ProbeAI(baseURL string) (services.AIProbeResult, error)
 	AskAI(prompt, contextTitle, contextBody, historyJSON string) (string, error)
 	LocalAPIStatus() (localapi.Status, error)
-	ConfigureLocalAPI(enabled bool, port int, authEnabled bool, username, passcode string) (localapi.Status, error)
+	StartLocalAPIPlugin() error
+	StopLocalAPIPlugin()
+	ConfigureLocalAPI(port int, authEnabled bool, username, passcode string) (localapi.Status, error)
 	ClearLocalAPILogs()
 	ListIPNSKeys() ([]ipfs.KeyInfo, error)
 	ExportIPNSKey(ctx context.Context, name string) (string, error)

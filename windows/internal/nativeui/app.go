@@ -359,6 +359,12 @@ func newApp(backend Backend) *App {
 	a.registerArticleSpeechPlugin()
 	a.registerWritingCalendarPlugin()
 	a.registerVideoCompressionPlugin()
+	if backend != nil {
+		a.registerLocalAPIPlugin()
+	}
+	if remote, ok := backend.(remoteWorkspaceBackend); ok {
+		a.registerRemoteWorkspacePlugin(remote)
+	}
 	return a
 }
 

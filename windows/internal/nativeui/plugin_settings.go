@@ -13,7 +13,16 @@ func (a *App) viewToolsPlugins(c *ui.Context) {
 			if i > 0 {
 				hairlineH(c.Key("plugin-divider-"+plugin.id), pal)
 			}
-			ui.Row(c.Key("plugin-row-" + plugin.id)).Gap(12).AlignItems(ui.Center).AlignSelf(ui.Stretch).Children(func() {
+			rowID := "plugin-row-" + plugin.id
+			row := ui.Row(c.Key(rowID)).Gap(12).AlignItems(ui.Center).AlignSelf(ui.Stretch)
+			if settings.highlightID == rowID {
+				row.Background(pal.accent.Alpha(0.12)).Radius(6)
+			}
+			if settings.revealPluginRow == rowID {
+				row.ScrollIntoView()
+				settings.revealPluginRow = ""
+			}
+			row.Children(func() {
 				title := a.t(plugin.title)
 				ui.Icon(c, plugin.icon()).Size(20, 20).TextColor(pal.prefsSecondary)
 				ui.Column(c).Grow(1).MinWidth(0).Gap(4).Children(func() {

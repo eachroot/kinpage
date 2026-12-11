@@ -161,15 +161,9 @@ func main() {
 		}
 		maintenance.Add(1)
 		go func() { defer maintenance.Done(); library.runPublicationQueue(maintenanceCtx) }()
-		maintenance.Go(func() {
-			if root, err := mygo.App.Path(mygo.PathUserData); err == nil && maintenanceCtx.Err() == nil {
-				_ = library.ensureAPIServer().Sync(root)
-				if maintenanceCtx.Err() != nil {
-					library.closeAPIServer()
-				}
-			}
-		})
-		if library.openRemoteWorkspace(win.Invalidate) {
+		remoteReady := library.openRemoteWorkspace(win.Invalidate)
+		nativeApp.RestoreServicePlugins()
+		if remoteReady {
 			maintenance.Add(1)
 			go func() { defer maintenance.Done(); library.runRemoteWorkspace(maintenanceCtx) }()
 		}

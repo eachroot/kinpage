@@ -9,6 +9,8 @@ import (
 
 	"github.com/egoist/mygo/ui"
 	"windows/internal/ideainbox"
+	"windows/internal/localapi"
+	"windows/internal/remoteworkspace"
 	"windows/internal/services"
 )
 
@@ -112,6 +114,107 @@ func TestNativeBuiltInPluginSettings(t *testing.T) {
 	defer restarted.Close()
 	if !restarted.pluginEnabled(idea) {
 		t.Fatal("enabled state was lost after restarting")
+	}
+}
+
+type servicePluginTestBackend struct {
+	fakeBackend
+	remote remoteworkspace.Status
+}
+
+func (b *servicePluginTestBackend) RemoteWorkspaceStatus() (remoteworkspace.Status, error) {
+	return b.remote, nil
+}
+func (b *servicePluginTestBackend) DefaultRemoteRelay() string { return "" }
+func (b *servicePluginTestBackend) ConfigureRemoteWorkspace(origin string) error {
+	b.remote.Relay = origin
+	return nil
+}
+func (b *servicePluginTestBackend) NewRemotePairing() (remoteworkspace.Pairing, error) {
+	return remoteworkspace.Pairing{}, nil
+}
+func (b *servicePluginTestBackend) RevokeRemoteDevice(string) error { return nil }
+func (b *servicePluginTestBackend) SetRemoteWorkspacePaused(paused bool) error {
+	b.remote.Connected = !paused && b.remote.Relay != ""
+	return nil
+}
+
+func TestNativeServicePluginsRestoreLegacyEnablementAndKeepSettings(t *testing.T) {
+	fresh := New(&servicePluginTestBackend{})
+	fresh.RestoreServicePlugins()
+	if fresh.pluginEnabledByID(localAPIPluginID) || fresh.pluginEnabledByID(remoteWorkspacePluginID) {
+		t.Fatal("service plugins must be off with fresh settings")
+	}
+
+	prefs := filepath.Join(t.TempDir(), "nativeui-layout.json")
+	backend := &servicePluginTestBackend{
+		fakeBackend: fakeBackend{apiStatus: localapi.Status{Enabled: true, Port: 9011, AuthEnabled: true, HasPasscode: true}},
+		remote: remoteworkspace.Status{
+			Relay:   "https://relay.example.test",
+			Devices: []remoteworkspace.Device{{ID: "phone", Name: "Test phone"}},
+		},
+	}
+	openApp := func() *App {
+		app := New(backend)
+		app.EnablePrefsPersistence(prefs)
+		app.RestoreServicePlugins()
+		return app
+	}
+	app := openApp()
+	if !app.pluginEnabledByID(localAPIPluginID) || !backend.apiStatus.Running ||
+		!app.pluginEnabledByID(remoteWorkspacePluginID) || !backend.remote.Connected {
+		t.Fatal("legacy services did not start through the plugin registry")
+	}
+	app.openToolsModal(toolsTabPlugins)
+	tt := ui.NewTester(app.View, 1360, 960)
+	tt.Frame()
+	heading, ok := tt.Find(app.t("plugins.builtIn"))
+	if !ok {
+		t.Fatal("built-in plugin list is not visible")
+	}
+	tt.Scroll(heading.X+heading.W/2, heading.Y+heading.H/2, 0, 480)
+	if err := tt.Click("设置手机远程"); err != nil {
+		t.Fatalf("open the remote plugin settings: %v", err)
+	}
+	if app.toolsModal.tab != toolsTabRemote || !tt.HasText("Test phone") {
+		t.Fatal("remote plugin settings did not load the saved relay and device")
+	}
+	if err := tt.Click("关闭远程访问"); err != nil {
+		t.Fatalf("disable the remote plugin from its settings: %v", err)
+	}
+	if app.pluginEnabledByID(remoteWorkspacePluginID) || backend.remote.Connected ||
+		backend.remote.Relay == "" || len(backend.remote.Devices) != 1 || !backend.apiStatus.Running {
+		t.Fatal("turning off remote access discarded its configuration or stopped Local API")
+	}
+	if err := app.setPluginEnabled(localAPIPluginID, false); err != nil {
+		t.Fatal(err)
+	}
+	app.Close()
+
+	restarted := openApp()
+	defer restarted.Close()
+	if restarted.pluginEnabledByID(localAPIPluginID) || restarted.pluginEnabledByID(remoteWorkspacePluginID) ||
+		backend.apiStatus.Running || backend.remote.Connected {
+		t.Fatal("saved plugin switches did not override legacy enablement after restart")
+	}
+	if err := restarted.setPluginEnabled(localAPIPluginID, true); err != nil {
+		t.Fatal(err)
+	}
+	if !backend.apiStatus.Running || backend.apiStatus.Port != 9011 || !backend.apiStatus.HasPasscode || backend.remote.Connected {
+		t.Fatal("Local API did not resume independently with its saved configuration")
+	}
+	restarted.openToolsModal(toolsTabGeneral)
+	restarted.toolsModal.search = "配对"
+	tt = ui.NewTester(restarted.View, 1360, 960)
+	tt.Frame()
+	if err := tt.Click("手机远程 (智能与扩展 · 插件)"); err != nil {
+		t.Fatalf("locate mobile remote from settings search: %v", err)
+	}
+	if err := tt.Click("启用手机远程"); err != nil {
+		t.Fatalf("enable the switch revealed by search: %v", err)
+	}
+	if !backend.remote.Connected || len(backend.remote.Devices) != 1 {
+		t.Fatal("mobile remote did not reconnect with its saved device")
 	}
 }
 

@@ -15,7 +15,6 @@ type settingsSearchItem struct {
 	titleKey   string
 	summaryKey string
 	keywords   []string
-	opensModal string
 }
 
 func (a *App) globalSettingsSearchItems() []settingsSearchItem {
@@ -75,19 +74,6 @@ func (a *App) globalSettingsSearchItems() []settingsSearchItem {
 			keywords: []string{"trash", "removed", "restore", "delete", "回收站", "已删除", "恢复"},
 		},
 		{
-			tab: toolsTabRemote, targetID: "global-remote-workspace",
-			groupKey: "settings.groupTools", tabKey: "settings.remote.title",
-			titleKey: "settings.remote.title", summaryKey: "settings.remote.summary",
-			keywords: []string{"phone", "relay", "pairing", "qr", "远程", "遠端", "配对", "配對", "中继", "中繼"},
-		},
-		{
-			tab: toolsTabAPI, targetID: "global-api-port",
-			groupKey: "settings.groupTools", tabKey: "menu.localAPI",
-			titleKey: "settings.search.apiPortTitle", summaryKey: "settings.api.emptyDesc",
-			keywords:   []string{"api", "rest", "port", "http", "auth", "passcode", "端口", "本地", "接口", "认证", "监听"},
-			opensModal: "api",
-		},
-		{
 			tab: toolsTabKeys, targetID: "global-keys",
 			groupKey: "settings.groupTools", tabKey: "menu.keyManager",
 			titleKey: "menu.keyManager", summaryKey: "tools.keys.empty",
@@ -108,7 +94,7 @@ func (a *App) globalSettingsSearchItems() []settingsSearchItem {
 	}
 	for _, plugin := range a.plugins {
 		item := settingsSearchItem{
-			tab: toolsTabPlugins, targetID: "global-plugins",
+			tab: toolsTabPlugins, targetID: "plugin-row-" + plugin.id,
 			groupKey: "settings.groupExtensions", tabKey: "plugins.tab",
 			titleKey: plugin.title, summaryKey: plugin.description,
 		}

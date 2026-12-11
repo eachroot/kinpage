@@ -3,6 +3,7 @@ package nativeui
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/egoist/mygo/ui"
@@ -37,7 +38,7 @@ type ideaInboxState struct {
 
 func (a *App) RegisterIdeaInbox(client ideaInboxClient) {
 	a.ideaInbox.client = client
-	a.plugins = append(a.plugins, nativePlugin{
+	a.plugins = slices.Insert(a.plugins, 0, nativePlugin{
 		id: ideainbox.ID, title: "idea.title", description: "plugins.ideaDesc",
 		enabledByDefault: true, rail: pluginRailWorkspace,
 		icon: lucide.Lightbulb, open: a.loadIdeaInbox,

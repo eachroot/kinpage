@@ -16,6 +16,7 @@ User-facing changes are recorded here. Release entries use `MAJOR.MINOR.PATCH` w
 - Manage Amo Desktop Pet from the plugin list or system tray, retaining its saved visibility and position.
 - Manage Read Aloud, Writing Calendar, and video compression as built-in plugins so their actions can be turned off independently.
 - Register SSH and Cloudflare Pages as site publication targets. Run Telegram sync after successful publication and allow pausing it per site while keeping its settings and history.
+- Manage Local API and Mobile Remote as independent service plugins. Turning them off keeps connection settings, paired phones, and accepted publication tasks.
 - Harmonize the Writing Desk activity heatmap (warm ink-drop dots and borderless serif Day/Week/Month tabs) with the daily calendar, remove the separate Continue Writing card so drafts appear directly in the article grid, and preserve the original draggable achievement medals.
 
 ### Fixed

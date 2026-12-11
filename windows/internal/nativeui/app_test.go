@@ -524,8 +524,13 @@ func (f *fakeBackend) AskAI(prompt, _, _, _ string) (string, error) {
 	return "**回复**：" + prompt, nil
 }
 func (f *fakeBackend) LocalAPIStatus() (localapi.Status, error) { return f.apiStatus, nil }
-func (f *fakeBackend) ConfigureLocalAPI(enabled bool, port int, authEnabled bool, username, passcode string) (localapi.Status, error) {
-	f.apiStatus = localapi.Status{Running: enabled, Enabled: enabled, Port: port, AuthEnabled: authEnabled, Username: username, HasPasscode: passcode != ""}
+func (f *fakeBackend) StartLocalAPIPlugin() error {
+	f.apiStatus.Running = true
+	return nil
+}
+func (f *fakeBackend) StopLocalAPIPlugin() { f.apiStatus.Running = false }
+func (f *fakeBackend) ConfigureLocalAPI(port int, authEnabled bool, username, passcode string) (localapi.Status, error) {
+	f.apiStatus = localapi.Status{Running: true, Enabled: true, Port: port, AuthEnabled: authEnabled, Username: username, HasPasscode: passcode != "" || f.apiStatus.HasPasscode}
 	return f.apiStatus, nil
 }
 func (f *fakeBackend) ClearLocalAPILogs() { f.apiStatus.Logs = nil }

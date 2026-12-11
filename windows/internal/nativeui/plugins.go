@@ -74,6 +74,33 @@ func (a *App) pluginEnabledByID(id string) bool {
 	return ok && a.pluginEnabled(plugin)
 }
 
+func (a *App) inheritLegacyPluginEnabled(id string, enabled bool) {
+	if enabled && !slices.Contains(a.enabledPlugins, id) && !slices.Contains(a.disabledPlugins, id) {
+		a.enabledPlugins = append(a.enabledPlugins, id)
+	}
+}
+
+// RestoreServicePlugins applies stored enablement after the service hosts are ready.
+func (a *App) RestoreServicePlugins() {
+	if a.backend == nil {
+		return
+	}
+	api, _ := a.backend.LocalAPIStatus()
+	a.inheritLegacyPluginEnabled(localAPIPluginID, api.Enabled)
+	if remote, ok := a.backend.(remoteWorkspaceBackend); ok {
+		status, _ := remote.RemoteWorkspaceStatus()
+		a.inheritLegacyPluginEnabled(remoteWorkspacePluginID, status.Relay != "")
+	}
+	for _, id := range []string{localAPIPluginID, remoteWorkspacePluginID} {
+		if plugin, ok := a.pluginByID(id); ok && a.pluginEnabled(plugin) {
+			if err := plugin.start(); err != nil {
+				a.setError(err.Error())
+			}
+		}
+	}
+	_ = a.maybeSaveLayoutPrefs()
+}
+
 func (a *App) pluginForSettingsTab(tab int) (nativePlugin, bool) {
 	for _, plugin := range a.plugins {
 		if plugin.settings != nil && plugin.settings.tab == tab {

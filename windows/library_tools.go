@@ -160,16 +160,26 @@ func (l *Library) LocalAPIStatus() (localapi.Status, error) {
 	return l.ensureAPIServer().Status(root)
 }
 
-func (l *Library) ConfigureLocalAPI(enabled bool, port int, authEnabled bool, username, passcode string) (localapi.Status, error) {
+func (l *Library) StartLocalAPIPlugin() error {
+	root, err := mygo.App.Path(mygo.PathUserData)
+	if err != nil {
+		return err
+	}
+	return l.ensureAPIServer().StartConfigured(root)
+}
+
+func (l *Library) StopLocalAPIPlugin() { l.closeAPIServer() }
+
+func (l *Library) ConfigureLocalAPI(port int, authEnabled bool, username, passcode string) (localapi.Status, error) {
 	root, err := mygo.App.Path(mygo.PathUserData)
 	if err != nil {
 		return localapi.Status{}, err
 	}
-	if _, err := localapi.SaveConfig(root, enabled, port, authEnabled, username, passcode); err != nil {
+	if _, err := localapi.SaveConfig(root, true, port, authEnabled, username, passcode); err != nil {
 		return localapi.Status{}, err
 	}
 	srv := l.ensureAPIServer()
-	if err := srv.Sync(root); err != nil {
+	if err := srv.StartConfigured(root); err != nil {
 		st, _ := srv.Status(root)
 		return st, fmt.Errorf("配置已保存，但服务启动失败: %w", err)
 	}

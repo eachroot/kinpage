@@ -3,7 +3,6 @@ package nativeui
 import (
 	"context"
 	"fmt"
-	"strconv"
 	"strings"
 
 	"github.com/egoist/mygo/ui"
@@ -12,7 +11,6 @@ import (
 	"github.com/lobehub/lobe-mygo/pkg/theme"
 	"windows/internal/applog"
 	"windows/internal/ipfs"
-	"windows/internal/localapi"
 	"windows/internal/services"
 )
 
@@ -32,17 +30,17 @@ const (
 )
 
 type toolsModalState struct {
-	open         bool
-	tab          int
-	search       string
-	returnSearch string
-	highlightID  string
-	err          string
-	msg          string
+	open            bool
+	tab             int
+	search          string
+	returnSearch    string
+	highlightID     string
+	revealPluginRow string
+	err             string
+	msg             string
 
 	// Secondary modal open states (Empty-State-First -> secondary sheet).
 	aiModalOpen     bool
-	apiModalOpen    bool
 	keyModalOpen    bool
 	folderModalOpen bool
 
@@ -58,14 +56,8 @@ type toolsModalState struct {
 	aiPrompt       string
 	aiHistory      []services.AIChatMessage
 
-	// Local REST API.
-	apiStatus   localapi.Status
-	apiEnabled  bool
-	apiPort     string
-	apiAuthOn   bool
-	apiUsername string
-	apiPasscode string
-	remote      remoteWorkspaceState
+	api    localAPISettingsState
+	remote remoteWorkspaceState
 
 	// IPNS keys.
 	keys          []ipfs.KeyInfo
@@ -88,10 +80,11 @@ func (a *App) openToolsModal(tab int) {
 	a.toolsModal.search = ""
 	a.toolsModal.returnSearch = ""
 	a.toolsModal.highlightID = ""
+	a.toolsModal.revealPluginRow = ""
 	a.toolsModal.err = ""
 	a.toolsModal.msg = ""
 	a.toolsModal.aiModalOpen = false
-	a.toolsModal.apiModalOpen = false
+	a.toolsModal.api.configOpen, a.toolsModal.api.passcode = false, ""
 	a.toolsModal.keyModalOpen = false
 	a.toolsModal.folderModalOpen = false
 	a.toolsModal.remote.confirmRevoke = false
@@ -110,20 +103,6 @@ func (a *App) refreshToolsTab(tab int) {
 		return
 	}
 	switch tab {
-	case toolsTabAPI:
-		if st, err := a.backend.LocalAPIStatus(); err == nil {
-			m.apiStatus = st
-			m.apiEnabled = st.Enabled
-			m.apiPort = strconv.Itoa(st.Port)
-			m.apiAuthOn = st.AuthEnabled
-			m.apiUsername = st.Username
-		}
-	case toolsTabRemote:
-		if backend, ok := a.backend.(remoteWorkspaceBackend); ok {
-			if status, err := backend.RemoteWorkspaceStatus(); err == nil {
-				m.remote.relay = status.Relay
-			}
-		}
 	case toolsTabKeys:
 		if keys, err := a.backend.ListIPNSKeys(); err != nil {
 			m.err = err.Error()
@@ -221,8 +200,6 @@ func (a *App) viewToolsModal(c *ui.Context) {
 					{
 						heading: a.t("settings.groupTools"),
 						items: []navSpec{
-							{toolsTabRemote, a.t("settings.remote.title"), lucide.Smartphone()},
-							{toolsTabAPI, a.t("menu.localAPI"), lucide.Terminal()},
 							{toolsTabKeys, a.t("menu.keyManager"), lucide.KeyRound()},
 							{toolsTabLogs, a.t("menu.appLogs"), lucide.FileText()},
 						},
@@ -287,8 +264,6 @@ func (a *App) viewToolsModal(c *ui.Context) {
 					toolsTabFolders:  a.t("menu.publishedFolders"),
 					toolsTabOffline:  a.t("menu.offlineStorage"),
 					toolsTabTrash:    a.t("menu.trash"),
-					toolsTabAPI:      a.t("menu.localAPI"),
-					toolsTabRemote:   a.t("settings.remote.title"),
 					toolsTabKeys:     a.t("menu.keyManager"),
 					toolsTabLogs:     a.t("menu.appLogs"),
 					toolsTabPlugins:  a.t("plugins.tab"),
@@ -321,15 +296,15 @@ func (a *App) viewToolsModal(c *ui.Context) {
 								m.search = ""
 								m.tab = it.tab
 								m.highlightID = it.targetID
+								if it.tab == toolsTabPlugins && it.targetID != "global-plugins" {
+									m.revealPluginRow = it.targetID
+								}
 								m.err = ""
 								m.msg = ""
 								if plugin, ok := a.pluginForSettingsTab(it.tab); ok && plugin.configure != nil {
 									a.openPluginConfiguration(plugin)
 								} else {
 									a.refreshToolsTab(m.tab)
-								}
-								if it.opensModal == "api" {
-									a.openAPIConfigSheet()
 								}
 							}, func(sug string) {
 								m.search = sug
@@ -347,10 +322,6 @@ func (a *App) viewToolsModal(c *ui.Context) {
 							a.viewToolsOffline(c)
 						case toolsTabTrash:
 							a.viewToolsTrash(c)
-						case toolsTabAPI:
-							a.viewToolsLocalAPI(c)
-						case toolsTabRemote:
-							a.viewRemoteWorkspace(c)
 						case toolsTabKeys:
 							a.viewToolsKeys(c)
 						case toolsTabLogs:
@@ -381,10 +352,8 @@ func (a *App) viewToolsModal(c *ui.Context) {
 
 	// Secondary configuration modals rendered above the Settings window so
 	// canceling or pressing Esc only closes the secondary sheet.
-	a.viewToolsAPIConfigSheet(c)
 	a.viewToolsKeyImportSheet(c)
 	a.viewToolsFolderAddSheet(c)
-	a.viewRevokeRemoteDevice(c)
 	a.viewUpdateConfigSheet(c)
 }
 
@@ -715,123 +684,6 @@ func (a *App) viewToolsTrash(c *ui.Context) {
 				})
 			}
 		})
-	}
-}
-
-func (a *App) openAPIConfigSheet() {
-	m := &a.toolsModal
-	m.apiEnabled = m.apiStatus.Enabled
-	if !m.apiStatus.Enabled && !m.apiStatus.Running {
-		m.apiEnabled = true
-	}
-	if m.apiStatus.Port > 0 {
-		m.apiPort = strconv.Itoa(m.apiStatus.Port)
-	} else {
-		m.apiPort = "8086"
-	}
-	m.apiAuthOn = m.apiStatus.AuthEnabled
-	m.apiUsername = m.apiStatus.Username
-	m.apiPasscode = ""
-	m.err = ""
-	m.apiModalOpen = true
-}
-
-func (a *App) viewToolsLocalAPI(c *ui.Context) {
-	pal := a.pal
-	m := &a.toolsModal
-	configured := m.apiStatus.Enabled || m.apiStatus.Running
-
-	if !configured {
-		if settingsEmptyState(c, "api-empty-add", lucide.Terminal(), a.t("settings.api.emptyDesc"), a.t("common.configure"), pal) {
-			a.openAPIConfigSheet()
-		}
-		return
-	}
-
-	state := a.t("tools.api.stateStopped")
-	dotCol := pal.muted
-	if m.apiStatus.Running {
-		state = a.tf("tools.api.stateRunning", m.apiStatus.Port)
-		dotCol = pal.green
-	}
-	macHighlightCard(c, pal, m.highlightID == "global-api-port", func() {
-		ui.Row(c).AlignItems(ui.Center).Justify(ui.SpaceBetween).Gap(12).AlignSelf(ui.Stretch).Children(func() {
-			ui.Row(c).AlignItems(ui.Center).Gap(8).Children(func() {
-				ui.Box(c).Size(8, 8).Radius(4).Background(dotCol)
-				ui.Text(c, a.tf("tools.api.statusPrefix", state)).Font(macPlanetFont).FontWeight(600).FontSize(13).TextColor(pal.prefsInk)
-			})
-			ui.Row(c).Gap(6).Children(func() {
-				if macSecondaryButton(c, "api-edit-btn", a.t("common.edit"), pal) {
-					a.openAPIConfigSheet()
-				}
-				if macSecondaryButton(c, "api-clear-logs", a.t("tools.api.clearLogs"), pal) {
-					a.backend.ClearLocalAPILogs()
-					a.refreshToolsTab(toolsTabAPI)
-				}
-			})
-		})
-	})
-	if len(m.apiStatus.Logs) > 0 {
-		macInsetCard(c, pal, func() {
-			for i, entry := range m.apiStatus.Logs {
-				ui.Text(c.Key(fmt.Sprintf("api-log-%d", i)), fmt.Sprintf("%s %s %s -> %d (%dms)", entry.Time, entry.Method, entry.Path, entry.Status, entry.DurationMs)).Font(macPlanetFont).FontSize(11).TextColor(pal.muted)
-			}
-		})
-	}
-}
-
-func (a *App) viewToolsAPIConfigSheet(c *ui.Context) {
-	pal := a.pal
-	m := &a.toolsModal
-	primaryText := a.t("tools.api.saveBtn")
-	if m.apiEnabled {
-		primaryText = a.t("tools.api.saveAndStartBtn")
-	}
-	if macSheet(c, &m.apiModalOpen, macSheetProps{
-		Title:        a.t("settings.api.modalTitle"),
-		Width:        480,
-		PrimaryText:  primaryText,
-		CancelText:   a.t("common.cancel"),
-		CloseTooltip: a.t("common.close"),
-	}, pal, func() {
-		macInsetCard(c, pal, func() {
-			ui.Row(c).Gap(16).AlignItems(ui.Center).AlignSelf(ui.Stretch).Children(func() {
-				ui.Checkbox(c.Key("api-en"), &m.apiEnabled, a.t("tools.api.enableCheck"))
-				ui.Box(c).Width(140).Children(func() {
-					ui.TextInput(c.Key("api-port"), &m.apiPort).Placeholder(a.t("tools.api.portPlaceholder")).AutoFocus().AlignSelf(ui.Stretch)
-				})
-			})
-			ui.Checkbox(c.Key("api-auth"), &m.apiAuthOn, a.t("tools.api.authCheck"))
-			ui.Row(c).Gap(12).AlignSelf(ui.Stretch).Children(func() {
-				ui.Box(c).Grow(1).MinWidth(0).Children(func() {
-					macField(c, a.t("tools.api.userField"), "", pal, func() { ui.TextInput(c.Key("api-user"), &m.apiUsername).AlignSelf(ui.Stretch) })
-				})
-				ui.Box(c).Grow(1).MinWidth(0).Children(func() {
-					macField(c, a.t("tools.api.passField"), "", pal, func() { ui.TextInput(c.Key("api-pass"), &m.apiPasscode).Password().AlignSelf(ui.Stretch) })
-				})
-			})
-		})
-		if m.err != "" {
-			ui.Text(c, m.err).Font(macPlanetFont).FontSize(12).TextColor(pal.danger)
-		}
-	}) {
-		port, err := strconv.Atoi(strings.TrimSpace(m.apiPort))
-		if err != nil {
-			m.err = a.t("tools.api.portIntErr")
-			return
-		}
-		st, err := a.backend.ConfigureLocalAPI(m.apiEnabled, port, m.apiAuthOn, strings.TrimSpace(m.apiUsername), m.apiPasscode)
-		if err != nil {
-			if st.Port > 0 || st.Enabled {
-				m.apiStatus = st
-			}
-			m.err = err.Error()
-			return
-		}
-		m.apiStatus = st
-		m.err = ""
-		m.msg = a.t("tools.api.savedMsg")
-		m.apiModalOpen = false
 	}
 }
 

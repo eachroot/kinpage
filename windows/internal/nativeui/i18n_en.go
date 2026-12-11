@@ -1,15 +1,18 @@
 package nativeui
 
 var i18nEn = map[string]string{
-	"plugins.tab":              "Plugins",
-	"plugins.builtIn":          "Built-in plugins",
-	"plugins.required":         "Required · Always on",
-	"plugins.ideaDesc":         "Capture ideas and article links, then turn them into site drafts.",
-	"plugins.aiDesc":           "Connect an AI service to ask questions about the current article or draft.",
-	"plugins.publishTasksDesc": "View publishing progress, results, and verification details.",
-	"plugins.toggle":           "Enable %s",
-	"plugins.configure":        "Configure %s",
-	"plugins.saveFailed":       "Couldn't save the plugin setting.",
+	"plugins.tab":                   "Plugins",
+	"plugins.builtIn":               "Built-in plugins",
+	"plugins.required":              "Required · Always on",
+	"plugins.ideaDesc":              "Capture ideas and article links, then turn them into site drafts.",
+	"plugins.aiDesc":                "Connect an AI service to ask questions about the current article or draft.",
+	"plugins.publishTasksDesc":      "View publishing progress, results, and verification details.",
+	"plugins.toggle":                "Enable %s",
+	"plugins.configure":             "Configure %s",
+	"plugins.saveFailed":            "Couldn't save the plugin setting.",
+	"plugins.desktopPet":            "Amo Desktop Pet",
+	"plugins.desktopPetDesc":        "Show Amo in a native desktop window and remember its position across restarts.",
+	"plugins.desktopPetUnavailable": "The desktop pet requires a Windows main window.",
 
 	"idea.title":        "Ideas",
 	"idea.workspace":    "Idea Inbox",

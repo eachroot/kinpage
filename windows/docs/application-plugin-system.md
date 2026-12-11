@@ -38,7 +38,7 @@ flowchart LR
 
 | 候选 | 接入位置与验收重点 |
 | --- | --- |
-| 桌面宠物 | 优先迁移。复用现有原生浮窗和关闭回调，统一设置、托盘和启动恢复的启用状态，保留保存的位置。 [桌面宠物](../internal/nativeui/desktop_pet.go) |
+| 桌面宠物 | 已迁移。插件设置和托盘使用同一开关，启动时恢复之前的选择和浮窗位置。 [桌面宠物](../internal/nativeui/desktop_pet.go) |
 | 文章朗读 | 注册为阅读器操作。停用时隐藏朗读按钮和播放器，停止正在播放的文章。 [阅读器工具栏](../internal/nativeui/titlebar.go) |
 | 写作日历 | 注册为写作台原生组件，使用宿主提供的写作活动数据，停用后其余布局自动收拢。 [写作日历](../internal/nativeui/dashboard_calendar.go) |
 | 视频压缩 | 注册为编辑器附件操作。宿主管理附件替换，取消或失败时保留原附件并清理临时输出。 [编辑器附件压缩](../internal/nativeui/editor_video.go) |

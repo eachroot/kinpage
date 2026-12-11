@@ -107,16 +107,16 @@ func (a *App) globalSettingsSearchItems() []settingsSearchItem {
 		},
 	}
 	for _, plugin := range a.plugins {
-		if plugin.settings == nil {
-			continue
-		}
 		item := settingsSearchItem{
 			tab: toolsTabPlugins, targetID: "global-plugins",
 			groupKey: "settings.groupExtensions", tabKey: "plugins.tab",
-			titleKey: plugin.title, summaryKey: plugin.description, keywords: plugin.settings.keywords,
+			titleKey: plugin.title, summaryKey: plugin.description,
 		}
-		if a.pluginEnabled(plugin) {
-			item.tab, item.targetID, item.tabKey = plugin.settings.tab, plugin.settings.targetID, plugin.title
+		if plugin.settings != nil {
+			item.keywords = plugin.settings.keywords
+			if a.pluginEnabled(plugin) {
+				item.tab, item.targetID, item.tabKey = plugin.settings.tab, plugin.settings.targetID, plugin.title
+			}
 		}
 		items = append(items, item)
 	}

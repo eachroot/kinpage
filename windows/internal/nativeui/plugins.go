@@ -2,6 +2,7 @@ package nativeui
 
 import (
 	"errors"
+	"fmt"
 	"slices"
 
 	"github.com/egoist/mygo/ui"
@@ -24,6 +25,7 @@ type nativePlugin struct {
 	required, enabledByDefault bool
 	icon                       func() *ui.SVG
 	rail                       pluginRailPosition
+	start                      func() error
 	open, stop                 func()
 	configure                  func()
 	workspace, dialogs         func(*ui.Context)
@@ -99,9 +101,18 @@ func (a *App) setPluginEnabled(id string, enabled bool) error {
 	} else {
 		a.disabledPlugins = append(a.disabledPlugins, id)
 	}
+	if enabled && plugin.start != nil {
+		if err := plugin.start(); err != nil {
+			a.enabledPlugins, a.disabledPlugins = previousEnabled, previousDisabled
+			return err
+		}
+	}
 	if err := a.maybeSaveLayoutPrefs(); err != nil {
 		a.enabledPlugins, a.disabledPlugins = previousEnabled, previousDisabled
-		return err
+		if enabled && plugin.start != nil && plugin.stop != nil {
+			plugin.stop()
+		}
+		return fmt.Errorf("%s (%w)", a.t("plugins.saveFailed"), err)
 	}
 	if !enabled {
 		if plugin.stop != nil {

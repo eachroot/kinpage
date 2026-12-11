@@ -1,11 +1,26 @@
 package nativeui
 
 import (
+	"errors"
 	"image"
 
 	"github.com/egoist/mygo"
+	"github.com/lobehub/lobe-mygo/pkg/lucide"
 	"windows/internal/desktoppet"
 )
+
+const desktopPetPluginID = "kinpage.desktop-pet"
+
+func (a *App) registerDesktopPetPlugin() {
+	a.plugins = append(a.plugins, nativePlugin{
+		id: desktopPetPluginID, title: "plugins.desktopPet", description: "plugins.desktopPetDesc", icon: lucide.PawPrint,
+		start: a.startDesktopPet,
+		stop: func() {
+			a.CloseDesktopPet()
+			a.notifyDesktopPetChange()
+		},
+	})
+}
 
 type desktopPetPrefs struct {
 	Enabled    bool  `json:"enabled,omitempty"`
@@ -18,10 +33,9 @@ type desktopPetPrefs struct {
 // is available. The pet lives independently of the main window's visibility.
 func (a *App) RestoreDesktopPet(anchor uintptr) {
 	a.desktopPetAnchor = anchor
-	if a.DesktopPetAvailable() && a.desktopPetPrefs.Enabled {
-		if !a.SetDesktopPetEnabled(true) {
-			a.desktopPetPrefs.Enabled = false
-			a.maybeSaveLayoutPrefs()
+	if a.DesktopPetAvailable() && a.DesktopPetEnabled() {
+		if err := a.startDesktopPet(); err != nil {
+			a.setError(err.Error())
 		}
 	}
 }
@@ -30,7 +44,7 @@ func (a *App) DesktopPetAvailable() bool {
 	return desktoppet.Supported && a.desktopPetAnchor != 0
 }
 
-func (a *App) DesktopPetEnabled() bool { return a.desktopPet != nil }
+func (a *App) DesktopPetEnabled() bool { return a.pluginEnabledByID(desktopPetPluginID) }
 
 func (a *App) DesktopPetLabel() string { return a.t("settings.desktopPet") }
 
@@ -38,34 +52,39 @@ func (a *App) SetOnDesktopPetChange(fn func()) { a.onDesktopPetChange = fn }
 
 // SetDesktopPetEnabled applies and saves a visibility change on the UI thread.
 func (a *App) SetDesktopPetEnabled(enabled bool) bool {
-	if enabled == a.DesktopPetEnabled() {
-		return true
+	if err := a.setPluginEnabled(desktopPetPluginID, enabled); err != nil {
+		a.setError(err.Error())
+		return false
 	}
-	if enabled {
-		if !a.DesktopPetAvailable() {
-			return false
-		}
-		var position *image.Point
-		if a.desktopPetPrefs.Positioned {
-			saved := image.Pt(int(a.desktopPetPrefs.X), int(a.desktopPetPrefs.Y))
-			position = &saved
-		}
-		pet, err := desktoppet.Open(a.desktopPetAnchor, position, a.rememberDesktopPetPosition)
-		if err != nil {
-			a.setError(a.tf("status.desktopPetError", err.Error()))
-			return false
-		}
-		a.desktopPet = pet
-		pet.SetOnContextMenu(func() { a.desktopPetVisibilityMenu().Popup(nil) })
-	} else {
-		a.CloseDesktopPet()
+	return true
+}
+
+func (a *App) startDesktopPet() error {
+	if a.desktopPet != nil {
+		return nil
 	}
-	a.desktopPetPrefs.Enabled = enabled
-	a.maybeSaveLayoutPrefs()
+	if !a.DesktopPetAvailable() {
+		return errors.New(a.t("plugins.desktopPetUnavailable"))
+	}
+	var position *image.Point
+	if a.desktopPetPrefs.Positioned {
+		saved := image.Pt(int(a.desktopPetPrefs.X), int(a.desktopPetPrefs.Y))
+		position = &saved
+	}
+	pet, err := desktoppet.Open(a.desktopPetAnchor, position, a.rememberDesktopPetPosition)
+	if err != nil {
+		return errors.New(a.tf("status.desktopPetError", err.Error()))
+	}
+	a.desktopPet = pet
+	pet.SetOnContextMenu(func() { a.desktopPetVisibilityMenu().Popup(nil) })
+	a.notifyDesktopPetChange()
+	return nil
+}
+
+func (a *App) notifyDesktopPetChange() {
 	if a.onDesktopPetChange != nil {
 		a.onDesktopPetChange()
 	}
-	return true
 }
 
 func (a *App) desktopPetVisibilityMenu() *mygo.Menu {

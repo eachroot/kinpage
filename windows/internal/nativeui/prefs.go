@@ -115,6 +115,9 @@ func (a *App) EnablePrefsPersistence(path string) {
 	a.sortedSubs = nil
 	a.badgesHidden = p.BadgesHidden
 	a.desktopPetPrefs = p.DesktopPet
+	if p.DesktopPet.Enabled && !slices.Contains(a.enabledPlugins, desktopPetPluginID) && !slices.Contains(a.disabledPlugins, desktopPetPluginID) {
+		a.enabledPlugins = append(a.enabledPlugins, desktopPetPluginID)
+	}
 	if p.ActivityMode >= activityModeDaily && p.ActivityMode <= activityModeMonthly {
 		a.activityMode = p.ActivityMode
 	}
@@ -220,6 +223,7 @@ func (a *App) currentLayoutPrefs() layoutPrefs {
 		CalendarStyleID:    a.calendarStyleID,
 		DesktopPet:         a.desktopPetPrefs,
 	}
+	prefs.DesktopPet.Enabled = a.DesktopPetEnabled()
 	if pending := a.initialSelection; pending != nil {
 		prefs.LastMode = pending.LastMode
 		prefs.LastSiteID = pending.LastSiteID

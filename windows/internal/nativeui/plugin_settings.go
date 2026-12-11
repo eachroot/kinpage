@@ -37,7 +37,7 @@ func (a *App) viewToolsPlugins(c *ui.Context) {
 				if next != enabled {
 					settings.err, settings.msg = "", ""
 					if err := a.setPluginEnabled(plugin.id, next); err != nil {
-						settings.err = a.t("plugins.saveFailed")
+						settings.err = err.Error()
 					}
 				}
 			})

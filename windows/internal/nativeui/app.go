@@ -355,6 +355,7 @@ func newApp(backend Backend) *App {
 	a.registerPublishTasksPlugin()
 	a.registerAIAssistantPlugin()
 	a.registerTipCreatorPlugin()
+	a.registerDesktopPetPlugin()
 	return a
 }
 

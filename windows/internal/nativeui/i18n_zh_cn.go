@@ -1,15 +1,18 @@
 package nativeui
 
 var i18nZhCN = map[string]string{
-	"plugins.tab":              "插件",
-	"plugins.builtIn":          "内置插件",
-	"plugins.required":         "系统必需 · 始终启用",
-	"plugins.ideaDesc":         "收集想法和文章链接，随时选一条写成站点草稿。",
-	"plugins.aiDesc":           "连接 AI 服务，围绕当前文章或草稿提问。",
-	"plugins.publishTasksDesc": "查看站点发布进度、历史结果和核验详情。",
-	"plugins.toggle":           "启用%s",
-	"plugins.configure":        "设置%s",
-	"plugins.saveFailed":       "无法保存插件设置。",
+	"plugins.tab":                   "插件",
+	"plugins.builtIn":               "内置插件",
+	"plugins.required":              "系统必需 · 始终启用",
+	"plugins.ideaDesc":              "收集想法和文章链接，随时选一条写成站点草稿。",
+	"plugins.aiDesc":                "连接 AI 服务，围绕当前文章或草稿提问。",
+	"plugins.publishTasksDesc":      "查看站点发布进度、历史结果和核验详情。",
+	"plugins.toggle":                "启用%s",
+	"plugins.configure":             "设置%s",
+	"plugins.saveFailed":            "无法保存插件设置。",
+	"plugins.desktopPet":            "桌面宠物阿墨",
+	"plugins.desktopPetDesc":        "在桌面显示原生宠物窗口，退出后记住上次的位置。",
+	"plugins.desktopPetUnavailable": "桌面宠物需要可用的 Windows 主窗口。",
 
 	"idea.title":        "灵感收集箱",
 	"idea.workspace":    "灵感收集箱",

@@ -1,15 +1,18 @@
 package nativeui
 
 var i18nZhTW = map[string]string{
-	"plugins.tab":              "外掛",
-	"plugins.builtIn":          "內建外掛",
-	"plugins.required":         "系統必需 · 始終啟用",
-	"plugins.ideaDesc":         "收集想法和文章連結，隨時選一則寫成站點草稿。",
-	"plugins.aiDesc":           "連線至 AI 服務，就目前的文章或草稿提問。",
-	"plugins.publishTasksDesc": "查看站點發佈進度、歷史結果和核驗詳情。",
-	"plugins.toggle":           "啟用%s",
-	"plugins.configure":        "設定%s",
-	"plugins.saveFailed":       "無法儲存外掛設定。",
+	"plugins.tab":                   "外掛",
+	"plugins.builtIn":               "內建外掛",
+	"plugins.required":              "系統必需 · 始終啟用",
+	"plugins.ideaDesc":              "收集想法和文章連結，隨時選一則寫成站點草稿。",
+	"plugins.aiDesc":                "連線至 AI 服務，就目前的文章或草稿提問。",
+	"plugins.publishTasksDesc":      "查看站點發佈進度、歷史結果和核驗詳情。",
+	"plugins.toggle":                "啟用%s",
+	"plugins.configure":             "設定%s",
+	"plugins.saveFailed":            "無法儲存外掛設定。",
+	"plugins.desktopPet":            "桌面寵物阿墨",
+	"plugins.desktopPetDesc":        "在桌面顯示原生寵物視窗，結束後記住上次的位置。",
+	"plugins.desktopPetUnavailable": "桌面寵物需要可用的 Windows 主視窗。",
 
 	"idea.title":        "靈感收集箱",
 	"idea.workspace":    "靈感收集箱",

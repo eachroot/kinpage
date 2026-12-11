@@ -21,12 +21,19 @@ func TestDesktopPetPreferencesRestore(t *testing.T) {
 		t.Fatal("legacy preferences must start with the desktop pet disabled")
 	}
 
-	app.desktopPetPrefs.Enabled = true
-	app.rememberDesktopPetPosition(image.Pt(-152, 0))
+	if err := os.WriteFile(path, []byte(`{"locale":"en","sidebarWidth":260,"desktopPet":{"enabled":true}}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	legacy := New(&fakeBackend{})
+	legacy.EnablePrefsPersistence(path)
+	if !legacy.DesktopPetEnabled() {
+		t.Fatal("legacy enabled state was not adopted by the plugin registry")
+	}
+	legacy.rememberDesktopPetPosition(image.Pt(-152, 0))
 	restored := New(&fakeBackend{})
 	restored.EnablePrefsPersistence(path)
 	want := desktopPetPrefs{Enabled: true, X: -152, Y: 0, Positioned: true}
-	if got := restored.desktopPetPrefs; got != want {
+	if got := restored.desktopPetPrefs; got != want || !restored.DesktopPetEnabled() {
 		t.Fatalf("restored desktop pet preferences = %+v, want %+v", got, want)
 	}
 	if restored.Locale() != LocaleEn || restored.sidebarWidth != 260 {
@@ -52,14 +59,14 @@ func TestDesktopPetMenuSavesHiddenVisibility(t *testing.T) {
 	}
 	items[0].SetChecked(false) // MyGo changes the check before dispatching Click.
 	items[0].Click(items[0], nil)
-	if app.DesktopPetEnabled() || changes != 1 {
+	if app.DesktopPetEnabled() || app.desktopPet != nil || changes != 1 {
 		t.Fatal("clearing the menu item should hide the pet and notify the other controls")
 	}
 
 	restored := New(&fakeBackend{})
 	restored.EnablePrefsPersistence(path)
 	want := desktopPetPrefs{X: 93, Y: 81, Positioned: true}
-	if got := restored.desktopPetPrefs; got != want {
+	if got := restored.desktopPetPrefs; got != want || restored.DesktopPetEnabled() {
 		t.Fatalf("restored preferences = %+v, want %+v", got, want)
 	}
 }

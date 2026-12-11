@@ -356,6 +356,9 @@ func newApp(backend Backend) *App {
 	a.registerAIAssistantPlugin()
 	a.registerTipCreatorPlugin()
 	a.registerDesktopPetPlugin()
+	a.registerArticleSpeechPlugin()
+	a.registerWritingCalendarPlugin()
+	a.registerVideoCompressionPlugin()
 	return a
 }
 
@@ -395,16 +398,12 @@ func (a *App) InitialLoad(ctx context.Context, dispatch func(func())) func() {
 
 // Close stops any active native background playback and releases embedded WebViews.
 func (a *App) Close() {
-	a.cancelVideoCompression()
 	for _, plugin := range a.plugins {
 		if plugin.stop != nil {
 			plugin.stop()
 		}
 	}
 	_ = a.maybeSaveLayoutPrefs()
-	if a.speaker != nil {
-		a.speaker.Stop()
-	}
 	a.destroyTemplatePreviewWV()
 	a.destroySubWebView()
 }
@@ -416,11 +415,11 @@ func (a *App) MarkDirtyExternal() {
 }
 
 func (a *App) toggleSpeak(title, body string) {
-	if a.speaker == nil {
+	if !a.pluginEnabledByID(articleSpeechPluginID) || a.speaker == nil {
 		return
 	}
 	if a.speaker.Speaking() {
-		a.speaker.Stop()
+		a.stopArticleSpeech()
 		a.setStatus(a.t("status.stoppedSpeak"))
 		return
 	}

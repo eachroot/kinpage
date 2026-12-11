@@ -103,7 +103,7 @@ func (a *App) viewEditorMetadata(c *ui.Context) {
 							a.setDraftHeroImage(nextHero)
 						}
 					}
-					if isVideoFilename(name) {
+					if a.pluginEnabledByID(videoCompressionPluginID) && isVideoFilename(name) {
 						btn := ui.ButtonBase(c.Key("att-compress-"+name)).Label(a.t("editor.compressVideo")).
 							Height(26).PaddingX(8).Radius(6).Background(pal.canvas).Border(0.5, pal.controlLine).
 							Center().Cursor(ui.CursorPointer)

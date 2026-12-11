@@ -11,12 +11,20 @@ import (
 )
 
 const (
-	calendarLayoutCount  = 16
-	calendarDisplayFont  = "Georgia"
-	calendarSerifCNFont  = "SimSun"
-	calendarBrushCNFont  = "KaiTi"
-	calendarEnglishMonth = "JANUARY,FEBRUARY,MARCH,APRIL,MAY,JUNE,JULY,AUGUST,SEPTEMBER,OCTOBER,NOVEMBER,DECEMBER"
+	writingCalendarPluginID = "kinpage.writing-calendar"
+	calendarLayoutCount     = 16
+	calendarDisplayFont     = "Georgia"
+	calendarSerifCNFont     = "SimSun"
+	calendarBrushCNFont     = "KaiTi"
+	calendarEnglishMonth    = "JANUARY,FEBRUARY,MARCH,APRIL,MAY,JUNE,JULY,AUGUST,SEPTEMBER,OCTOBER,NOVEMBER,DECEMBER"
 )
+
+func (a *App) registerWritingCalendarPlugin() {
+	a.plugins = append(a.plugins, nativePlugin{
+		id: writingCalendarPluginID, title: "plugins.writingCalendar", description: "plugins.writingCalendarDesc",
+		icon: lucide.CalendarDays, enabledByDefault: true,
+	})
+}
 
 var (
 	calendarMonthNames = strings.Split(calendarEnglishMonth, ",")
@@ -120,10 +128,7 @@ func (a *App) viewDashboardCalendar(c *ui.Context, containerW float32) {
 	style := layoutID / 4 // 0=OpenDesk, 1=FreeformScatter, 2=WatercolorBackdrop, 3=EssayMasthead
 	pos := layoutID % 4
 
-	counts := make(map[string]int, len(a.activity))
-	for _, item := range a.activity {
-		counts[item.Date] = item.Articles + item.Drafts
-	}
+	counts := a.writingActivityCounts()
 
 	// Subtle vertical parallax on scroll (honoring ReduceMotion).
 	parallaxY := float32(0)

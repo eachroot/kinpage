@@ -2,6 +2,7 @@ package nativeui
 
 import (
 	"os"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -72,6 +73,21 @@ func TestNativeUITTSSpeakAndTemplateBrowserPreview(t *testing.T) {
 	if speaker.speaking {
 		t.Fatal("expected speaker stopped")
 	}
+	app.toggleSpeak("当前文章", "朗读内容")
+	if err := app.setPluginEnabled(articleSpeechPluginID, false); err != nil {
+		t.Fatal(err)
+	}
+	if speaker.speaking || app.ttsTitle != "" {
+		t.Fatal("disabling the plugin should stop current speech")
+	}
+	tt.Frame()
+	if err := tt.Click("更多文章操作"); err != nil {
+		t.Fatal(err)
+	}
+	if slices.Contains(tt.Menu(), "朗读") || slices.Contains(tt.Menu(), "停止朗读") {
+		t.Fatal("disabled speech still appears in the reader menu")
+	}
+	tt.CloseMenu()
 
 	// Template preview opens generated HTML via external browser hook.
 	if err := tt.Click("站点设置"); err != nil {

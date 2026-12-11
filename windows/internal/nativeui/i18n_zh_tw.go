@@ -13,6 +13,11 @@ var i18nZhTW = map[string]string{
 	"plugins.desktopPet":            "桌面寵物阿墨",
 	"plugins.desktopPetDesc":        "在桌面顯示原生寵物視窗，結束後記住上次的位置。",
 	"plugins.desktopPetUnavailable": "桌面寵物需要可用的 Windows 主視窗。",
+	"plugins.articleSpeech":         "文章朗讀",
+	"plugins.articleSpeechDesc":     "朗讀站點和訂閱中的文章。",
+	"plugins.writingCalendar":       "寫作日曆",
+	"plugins.writingCalendarDesc":   "在寫作台顯示日期、每日引文和插畫。",
+	"plugins.videoCompressionDesc":  "在草稿的附件選單中壓縮影片。",
 
 	"idea.title":        "靈感收集箱",
 	"idea.workspace":    "靈感收集箱",

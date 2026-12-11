@@ -13,6 +13,11 @@ var i18nEn = map[string]string{
 	"plugins.desktopPet":            "Amo Desktop Pet",
 	"plugins.desktopPetDesc":        "Show Amo in a native desktop window and remember its position across restarts.",
 	"plugins.desktopPetUnavailable": "The desktop pet requires a Windows main window.",
+	"plugins.articleSpeech":         "Read Aloud",
+	"plugins.articleSpeechDesc":     "Read articles aloud from sites and subscriptions.",
+	"plugins.writingCalendar":       "Writing Calendar",
+	"plugins.writingCalendarDesc":   "Show the date, daily quote, and illustration on the Writing Desk.",
+	"plugins.videoCompressionDesc":  "Compress attached videos while editing a draft.",
 
 	"idea.title":        "Ideas",
 	"idea.workspace":    "Idea Inbox",

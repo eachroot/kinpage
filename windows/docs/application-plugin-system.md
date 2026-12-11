@@ -39,9 +39,9 @@ flowchart LR
 | 候选 | 接入位置与验收重点 |
 | --- | --- |
 | 桌面宠物 | 已迁移。插件设置和托盘使用同一开关，启动时恢复之前的选择和浮窗位置。 [桌面宠物](../internal/nativeui/desktop_pet.go) |
-| 文章朗读 | 注册为阅读器操作。停用时隐藏朗读按钮和播放器，停止正在播放的文章。 [阅读器工具栏](../internal/nativeui/titlebar.go) |
-| 写作日历 | 注册为写作台原生组件，使用宿主提供的写作活动数据，停用后其余布局自动收拢。 [写作日历](../internal/nativeui/dashboard_calendar.go) |
-| 视频压缩 | 注册为编辑器附件操作。宿主管理附件替换，取消或失败时保留原附件并清理临时输出。 [编辑器附件压缩](../internal/nativeui/editor_video.go) |
+| 文章朗读 | 已迁移。停用时撤下阅读器操作和播放提示，并停止正在播放的文章。 [阅读器工具栏](../internal/nativeui/titlebar.go) |
+| 写作日历 | 已迁移。停用时收起日历，写作活动和荣誉墙继续可用。 [写作日历](../internal/nativeui/dashboard_calendar.go) |
+| 视频压缩 | 已迁移。停用时撤下附件压缩入口，取消正在压缩的任务。宿主在成功后替换附件，取消或失败时保留原附件。 [编辑器附件压缩](../internal/nativeui/editor_video.go) |
 | Telegram 同步及 Cloudflare Pages、SSH 部署 | Telegram 可接发布后动作，停用保留同步记录。Cloudflare Pages 和 SSH 可接发布目标，沿用站点配置、固定快照、逐目标结果和重试规则。 [Telegram 同步](../README.md#telegram-文章同步) · [部署适配器](../deployment.go) |
 | 本地 API 与手机远程 | 分别迁移为后台服务。先验证停用后停止监听或中继连接、保留配对与配置，并处理已进入共享发布队列的请求。 [应用启动](../main.go) |
 

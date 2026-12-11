@@ -4,8 +4,23 @@ import (
 	"context"
 	"strings"
 
+	"github.com/lobehub/lobe-mygo/pkg/lucide"
 	"windows/internal/store"
 )
+
+const videoCompressionPluginID = "kinpage.video-compression"
+
+func (a *App) registerVideoCompressionPlugin() {
+	a.plugins = append(a.plugins, nativePlugin{
+		id: videoCompressionPluginID, title: "editor.compressVideo", description: "plugins.videoCompressionDesc",
+		icon: lucide.Video, enabledByDefault: true, stop: func() {
+			if a.videoCompression != nil {
+				a.cancelVideoCompression()
+				a.clearStatus()
+			}
+		},
+	})
+}
 
 type videoCompressionTask struct {
 	siteID, draftID string
@@ -15,7 +30,7 @@ type videoCompressionTask struct {
 }
 
 func (a *App) compressDraftVideo(name, preset, label string) {
-	if a.videoCompression != nil {
+	if !a.pluginEnabledByID(videoCompressionPluginID) || a.videoCompression != nil {
 		return
 	}
 	ctx, cancel := context.WithCancel(a.taskContext())

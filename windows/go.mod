@@ -5,7 +5,7 @@ go 1.27.5
 require (
 	github.com/adraffy/go-ens-normalize v0.1.1
 	github.com/btcsuite/btcd/btcec/v2 v2.5.1
-	github.com/egoist/mygo v0.10.0
+	github.com/egoist/mygo v0.11.1
 	github.com/ensdomains/go-ens/v4 v4.0.0
 	github.com/ethereum/go-ethereum v1.17.11
 	github.com/flosch/pongo2/v6 v6.1.0

@@ -14,6 +14,7 @@ User-facing changes are recorded here. Release entries use `MAJOR.MINOR.PATCH` w
 
 ### Changed
 
+- Update repository, download, and issue links to [eachroot/kinpage](https://github.com/eachroot/kinpage) following the move to the EachRoot organization.
 - Publish Nostr comments with one site-local script. New configurations default to `wss://comments.ethna.me/` and existing custom relays are preserved.
 - Skip the retired `pin.ethna.me/comments.js` script in published Custom Code, even when Nostr comments are off. Saved snippets stay intact. Previous Kinpin comments do not migrate automatically.
 - Manage Amo Desktop Pet from the plugin list or system tray, retaining its saved visibility and position.
@@ -51,7 +52,7 @@ User-facing changes are recorded here. Release entries use `MAJOR.MINOR.PATCH` w
 - Speed up repeated searches and related article lookups by reusing processed article text.
 - Reuse article summaries when redrawing subscription lists so scrolling through many entries is lighter.
 - Reuse document parsing while reading or previewing Markdown, and save split widths after the resize settles.
-- Moved the remote publishing relay and its Docker deployment configuration to the standalone [kin-remote](https://github.com/puremixlab/kin-remote).
+- Moved the remote publishing relay and its Docker deployment configuration to the standalone [kin-remote](https://github.com/eachroot/kin-remote).
 - Redesigned the eight Kinpage built-in templates (v2: Gazette, Folio, Notebook, Dispatch, Revision, Airwaves, Waypoint, and Linkshelf) with distinct headers and list layouts, and refined shared typography, code blocks, tables, pagination, archive/topic views, dark mode, and print styles. Existing sites keep their installed v1 template until re-applied.
 - Polished the five upstream built-in templates (Plain, 8-bit, Grid, Platinum, and Sepia) for dark mode, code/table readability, keyboard focus rings, mobile layout, and link wrapping while preserving their original designs and verification compatibility.
 
@@ -339,7 +340,7 @@ User-facing changes are recorded here. Release entries use `MAJOR.MINOR.PATCH` w
 ### Known limitations
 
 - This remains an experimental, unsigned Windows x64 prerelease. SHA-256 checks confirm file integrity, not publisher identity. The final installer must pass the disposable Windows Server 2025 native smoke workflow before publication; the release includes its package-specific evidence.
-- Windows 10/11 GUI, WebView2 failure handling, Chinese input, DPI transitions, real cross-version upgrades, interrupted upgrades and power-loss recovery remain unverified. Real Mac backup compatibility and live external-service integrations are also unverified. Use an isolated Windows user profile with disposable data and keep original backups; see the [acceptance scope](https://github.com/Stdq123/planet-windows/blob/v0.0.1-alpha.2/docs/acceptance-0.0.1-alpha.2.md).
+- Windows 10/11 GUI, WebView2 failure handling, Chinese input, DPI transitions, real cross-version upgrades, interrupted upgrades and power-loss recovery remain unverified. Real Mac backup compatibility and live external-service integrations are also unverified. Use an isolated Windows user profile with disposable data and keep original backups; see the [acceptance scope](https://github.com/eachroot/kinpage/blob/v0.0.1-alpha.2/docs/acceptance-0.0.1-alpha.2.md).
 - No production update feed is configured. Download manually; existing alpha.1 installations are not claimed to have passed cross-version upgrade acceptance. Earlier `0.2.0`/`0.3.0` development installations cannot downgrade to this version.
 
 ## [0.0.1-alpha.1] - 2026-11-06
@@ -347,7 +348,7 @@ User-facing changes are recorded here. Release entries use `MAJOR.MINOR.PATCH` w
 ### Known limitations
 
 - This is an experimental, unsigned Windows x64 prerelease. The application and installer have no Authenticode publisher signature; SHA-256 checks confirm file integrity only.
-- Native silent installation, same-package reinstallation, refusal of locked or modified files, and uninstall with data preservation have passed on Windows Server 2025. Full Windows 10/11 GUI, WebView2 failure handling, Chinese input, interrupted upgrades and power-loss recovery remain unverified. These are explicitly accepted alpha limitations, not passed checks; see the [acceptance scope](https://github.com/Stdq123/planet-windows/blob/main/docs/acceptance-0.0.1-alpha.1.md).
+- Native silent installation, same-package reinstallation, refusal of locked or modified files, and uninstall with data preservation have passed on Windows Server 2025. Full Windows 10/11 GUI, WebView2 failure handling, Chinese input, interrupted upgrades and power-loss recovery remain unverified. These are explicitly accepted alpha limitations, not passed checks; see the [acceptance scope](https://github.com/eachroot/kinpage/blob/main/docs/acceptance-0.0.1-alpha.1.md).
 - Use a fresh Windows user profile for alpha testing. Earlier `0.2.0`/`0.3.0` development installations cannot downgrade to this version. Real Mac backup round trips and live external-service integrations remain unverified; keep original backups.
 - No production update feed is preconfigured. Download this alpha manually from GitHub Releases. Corresponding source, rebuild instructions, SHA-256 checksums and the final package audit accompany the release.
 

@@ -76,8 +76,8 @@ v0.1.1 统一重构了**全局设置**与**站点设置**窗口：
 
 邻页（Kinpage）基于 **MIT 许可证**开源，适用平台为 **Windows 10 / 11（x64）**：
 
-- **GitHub 仓库**：https://github.com/puremixlab/kinpage
-- **下载安装包**：https://github.com/puremixlab/kinpage/releases（提供独立安装包与 MSIX 打包支持，附 SHA-256 校验）
+- **GitHub 仓库**：https://github.com/eachroot/kinpage
+- **下载安装包**：https://github.com/eachroot/kinpage/releases（提供独立安装包与 MSIX 打包支持，附 SHA-256 校验）
 
 ---
 

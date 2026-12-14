@@ -10,8 +10,8 @@
 <h3>Decentralized blogging, IPFS publishing, and feed reading — built natively for Windows.</h3>
 
 <p>
-  <a href="https://github.com/puremixlab/kinpage/releases"><img src="https://img.shields.io/github/v/release/puremixlab/kinpage?include_prereleases&label=release&color=007aff" alt="Latest Release"></a>
-  <a href="https://github.com/puremixlab/kinpage/actions/workflows/windows-ci.yml"><img src="https://github.com/puremixlab/kinpage/actions/workflows/windows-ci.yml/badge.svg" alt="Windows Checks"></a>
+  <a href="https://github.com/eachroot/kinpage/releases"><img src="https://img.shields.io/github/v/release/eachroot/kinpage?include_prereleases&label=release&color=007aff" alt="Latest Release"></a>
+  <a href="https://github.com/eachroot/kinpage/actions/workflows/windows-ci.yml"><img src="https://github.com/eachroot/kinpage/actions/workflows/windows-ci.yml/badge.svg" alt="Windows Checks"></a>
   <img src="https://img.shields.io/badge/platform-Windows%20x64-0078d4" alt="Platform: Windows x64">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-2ea043" alt="MIT License"></a>
 </p>
@@ -169,7 +169,7 @@ For sites published to IPFS, these services provide browser access, name resolut
 **Prerequisites:** Windows x64, Git, [Go 1.27.4](https://go.dev/dl/) (or compatible toolchain), [Bun](https://bun.sh/), WebView2 Runtime, and [7-Zip](https://www.7-zip.org/) (only required for installer packaging).
 
 ```powershell
-git clone https://github.com/puremixlab/kinpage.git
+git clone https://github.com/eachroot/kinpage.git
 cd kinpage/windows
 bun install --frozen-lockfile
 powershell -NoProfile -File scripts/prepare-kubo.ps1
@@ -202,7 +202,7 @@ Run all commands from `windows/`:
 - [Changelog](CHANGELOG.md) — version history and unreleased changes.
 - [Logo & Branding](docs/branding/README.md) — brand guidelines and SVG assets.
 - [Contributing](CONTRIBUTING.md) · [Git Workflow](docs/git-workflow.md) · [Releasing](docs/releasing.md) — development and release workflows.
-- [Security Policy](SECURITY.md) · [Privacy Policy](PRIVACY.md) · [Issues](https://github.com/puremixlab/kinpage/issues) — vulnerability reporting, privacy details, bugs, and feature requests.
+- [Security Policy](SECURITY.md) · [Privacy Policy](PRIVACY.md) · [Issues](https://github.com/eachroot/kinpage/issues) — vulnerability reporting, privacy details, bugs, and feature requests.
 
 ## Acknowledgements
 

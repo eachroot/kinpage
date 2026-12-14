@@ -10,8 +10,8 @@
 <h3>面向 Windows 的去中心化博客写作、IPFS 发布与订阅阅读桌面应用。</h3>
 
 <p>
-  <a href="https://github.com/puremixlab/kinpage/releases"><img src="https://img.shields.io/github/v/release/puremixlab/kinpage?include_prereleases&label=release&color=007aff" alt="最新版本"></a>
-  <a href="https://github.com/puremixlab/kinpage/actions/workflows/windows-ci.yml"><img src="https://github.com/puremixlab/kinpage/actions/workflows/windows-ci.yml/badge.svg" alt="Windows Checks"></a>
+  <a href="https://github.com/eachroot/kinpage/releases"><img src="https://img.shields.io/github/v/release/eachroot/kinpage?include_prereleases&label=release&color=007aff" alt="最新版本"></a>
+  <a href="https://github.com/eachroot/kinpage/actions/workflows/windows-ci.yml"><img src="https://github.com/eachroot/kinpage/actions/workflows/windows-ci.yml/badge.svg" alt="Windows Checks"></a>
   <img src="https://img.shields.io/badge/platform-Windows%20x64-0078d4" alt="平台：Windows x64">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-2ea043" alt="MIT 许可证"></a>
 </p>
@@ -169,7 +169,7 @@
 **环境准备**：Windows x64、Git、[Go 1.27.4](https://go.dev/dl/)（或兼容工具链）、[Bun](https://bun.sh/)、WebView2 Runtime；如需打包安装程序还需安装 [7-Zip](https://www.7-zip.org/)。
 
 ```powershell
-git clone https://github.com/puremixlab/kinpage.git
+git clone https://github.com/eachroot/kinpage.git
 cd kinpage/windows
 bun install --frozen-lockfile
 powershell -NoProfile -File scripts/prepare-kubo.ps1
@@ -202,7 +202,7 @@ bun run dev
 - [更新日志](CHANGELOG.md) — 各版本变更与未发布改动记录。
 - [Logo 与品牌规范](docs/branding/README.md) — 品牌视觉说明与矢量素材。
 - [贡献指南](CONTRIBUTING.md) · [Git 协作指南](docs/git-workflow.md) · [发布流程](docs/releasing.md) — 开发协作与发版规范。
-- [安全政策](SECURITY.md) · [隐私政策](PRIVACY.md) · [GitHub Issues](https://github.com/puremixlab/kinpage/issues) — 漏洞反馈、隐私说明、缺陷提交与功能建议。
+- [安全政策](SECURITY.md) · [隐私政策](PRIVACY.md) · [GitHub Issues](https://github.com/eachroot/kinpage/issues) — 漏洞反馈、隐私说明、缺陷提交与功能建议。
 
 ## 致谢
 

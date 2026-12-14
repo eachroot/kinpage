@@ -26,6 +26,7 @@ func (l *Library) NostrComments(siteID string) (nostrcomments.Config, []nostrcom
 	if site.NostrComments != nil {
 		cfg = *site.NostrComments
 	}
+	cfg.Relay = cfg.RelayURL()
 	records, err := nostrcomments.LoadRecords(root, site.ID)
 	return cfg, records, err
 }
@@ -44,6 +45,9 @@ func (l *Library) ConfigureNostrComments(siteID string, config nostrcomments.Con
 		if !config.Enabled {
 			config = *previous
 			config.Enabled = false
+		} else if strings.TrimSpace(config.Relay) == "" {
+			// Re-enabling a site must not silently move its discussion to another relay.
+			config.Relay = previous.Relay
 		}
 		if previous.Root != "" {
 			candidate := strings.TrimRight(strings.TrimSpace(config.Root), "/") + "/"
@@ -89,7 +93,7 @@ func (l *Library) SyncNostrComments(ctx context.Context, siteID string) ([]nostr
 			topics = append(topics, cfg.Topic(article.ID))
 		}
 	}
-	events, err := nostrcomments.Fetch(ctx, cfg.Relay, topics)
+	events, err := nostrcomments.Fetch(ctx, cfg.RelayURL(), topics)
 	if err != nil {
 		return nil, err
 	}

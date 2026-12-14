@@ -6,15 +6,27 @@ import (
 	"strings"
 )
 
+const DefaultRelay = "wss://comments.ethna.me/"
+
 type Config struct {
 	Enabled bool   `json:"enabled"`
 	Relay   string `json:"relay,omitempty"`
 	Root    string `json:"root,omitempty"`
 }
 
+func (cfg Config) RelayURL() string {
+	if relay := strings.TrimSpace(cfg.Relay); relay != "" {
+		return relay
+	}
+	return DefaultRelay
+}
+
 func Normalize(cfg Config) (Config, error) {
 	cfg.Relay, cfg.Root = strings.TrimSpace(cfg.Relay), strings.TrimSpace(cfg.Root)
-	if cfg.Enabled || cfg.Relay != "" {
+	if cfg.Enabled {
+		cfg.Relay = cfg.RelayURL()
+	}
+	if cfg.Relay != "" {
 		if _, err := publicURL(cfg.Relay, "wss"); err != nil {
 			return Config{}, errors.New("请输入有效的 wss:// 评论中继地址")
 		}

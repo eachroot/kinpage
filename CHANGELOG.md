@@ -14,6 +14,8 @@ User-facing changes are recorded here. Release entries use `MAJOR.MINOR.PATCH` w
 
 ### Changed
 
+- Publish Nostr comments with one site-local script. New configurations default to `wss://comments.ethna.me/` and existing custom relays are preserved.
+- Skip the retired `pin.ethna.me/comments.js` script in published Custom Code, even when Nostr comments are off. Saved snippets stay intact. Previous Kinpin comments do not migrate automatically.
 - Manage Amo Desktop Pet from the plugin list or system tray, retaining its saved visibility and position.
 - Manage Read Aloud, Writing Calendar, and video compression as built-in plugins so their actions can be turned off independently.
 - Register SSH and Cloudflare Pages as site publication targets. Run Telegram sync after successful publication and allow pausing it per site while keeping its settings and history.

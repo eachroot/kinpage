@@ -21,8 +21,11 @@ import (
 
 const AssetsPath = "kinpage-plugins/nostr-comments"
 
-//go:embed web/verify.js web/comments.js web/comments.css web/LICENSE-noble-curves.txt web/LICENSE-noble-hashes.txt
+//go:embed web/comments.js web/LICENSE-noble-curves.txt web/LICENSE-noble-hashes.txt
 var webAssets embed.FS
+
+const widgetScript = `<script src="../` + AssetsPath + `/comments.js" defer></script>
+`
 
 var panel = template.Must(template.New("panel").Parse(`
 <section class="kinpage-comments" id="nostr-comments" aria-labelledby="nostr-comments-title" data-kinpage-comments>
@@ -41,9 +44,6 @@ var panel = template.Must(template.New("panel").Parse(`
   {{if .Link}}<p data-comment-alternate><a href="{{.Link}}#nostr-comments">Open the HTTPS article to comment</a></p>{{end}}
   <script type="application/json" data-comment-config>{{.Config}}</script>
 </section>
-<link rel="stylesheet" href="../kinpage-plugins/nostr-comments/comments.css">
-<script src="../kinpage-plugins/nostr-comments/verify.js" defer></script>
-<script src="../kinpage-plugins/nostr-comments/comments.js" defer></script>
 {{define "comments"}}{{range .}}
 <li data-event-id="{{.ID}}"><span title="{{.Author}}">{{.ShortAuthor}}</span>
 <time datetime="{{.Timestamp}}">{{.Date}}</time><p>{{.Content}}</p>
@@ -156,14 +156,16 @@ func stageArticle(dir, topic, relay, link string, records []Record) error {
 	if err != nil {
 		return err
 	}
-	offset, err := articleEnd(rendered)
+	articleEnd, bodyEnd, err := insertionPoints(rendered)
 	if err != nil {
 		return err
 	}
-	body := make([]byte, 0, len(rendered)+section.Len())
-	body = append(body, rendered[:offset]...)
+	body := make([]byte, 0, len(rendered)+section.Len()+len(widgetScript))
+	body = append(body, rendered[:articleEnd]...)
 	body = append(body, section.Bytes()...)
-	body = append(body, rendered[offset:]...)
+	body = append(body, rendered[articleEnd:bodyEnd]...)
+	body = append(body, widgetScript...)
+	body = append(body, rendered[bodyEnd:]...)
 	// Staged HTML may be a hard link to the build cache. Replace the entry.
 	if err := replaceFile(page, body); err != nil {
 		return err
@@ -205,30 +207,39 @@ func displayThreads(events []Event) []displayedComment {
 	return build("", 0)
 }
 
-func articleEnd(page []byte) (int, error) {
+// Match actual tags, not text such as "</body>" inside a template script.
+func insertionPoints(page []byte) (int, int, error) {
 	tokenizer := html.NewTokenizer(bytes.NewReader(page))
-	offset, depth := 0, 0
+	offset, depth, articleEnd := 0, 0, 0
+	inBody := false
 	for {
 		kind := tokenizer.Next()
+		start := offset
 		offset += len(tokenizer.Raw())
 		if kind == html.ErrorToken {
 			if err := tokenizer.Err(); err != io.EOF {
-				return 0, err
+				return 0, 0, err
 			}
-			return 0, errors.New("模板缺少可放置评论的文章区")
+			return 0, 0, errors.New("模板缺少可放置评论的文章区或 body 结束标签")
 		}
 		if kind != html.StartTagToken && kind != html.EndTagToken {
 			continue
 		}
 		token := tokenizer.Token()
-		if token.Data != "article" {
+		if token.Data == "body" {
+			inBody = kind == html.StartTagToken
+			if !inBody && articleEnd != 0 {
+				return articleEnd, start, nil
+			}
+		}
+		if !inBody || articleEnd != 0 || token.Data != "article" {
 			continue
 		}
 		if kind == html.EndTagToken {
 			if depth > 0 {
 				depth--
 				if depth == 0 {
-					return offset, nil
+					articleEnd = offset
 				}
 			}
 		} else if depth > 0 || slices.ContainsFunc(token.Attr, func(a html.Attribute) bool {

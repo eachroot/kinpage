@@ -9,6 +9,7 @@ import (
 	"github.com/egoist/mygo/ui"
 	"github.com/lobehub/lobe-mygo/pkg/lucide"
 	"windows/internal/nostrcomments"
+	"windows/internal/sitegen"
 	"windows/internal/store"
 )
 
@@ -38,6 +39,9 @@ type nostrCommentSiteState struct {
 	page   int
 	err    string
 	msg    string
+
+	legacyCheckedRevision uint64
+	legacyComments        bool
 }
 
 func (s *nostrCommentSiteState) stop() {
@@ -76,6 +80,10 @@ func (a *App) registerNostrCommentsPlugin(backend nostrCommentsBackend) {
 
 func (a *App) viewNostrCommentsSettings(c *ui.Context, backend nostrCommentsBackend) {
 	siteID, state, pal := a.siteSettings.siteID, &a.siteSettings.nostrComments, a.pal
+	if site := a.findSiteByID(siteID); site != nil && (!state.loaded || state.legacyCheckedRevision != site.ContentRevision) {
+		_, state.legacyComments = sitegen.WithoutKinpinComments(*site)
+		state.legacyCheckedRevision = site.ContentRevision
+	}
 	if !state.loaded {
 		config, records, err := backend.NostrComments(siteID)
 		if err != nil {
@@ -99,8 +107,11 @@ func (a *App) viewNostrCommentsSettings(c *ui.Context, backend nostrCommentsBack
 
 	macInsetCard(c, pal, func() {
 		ui.Checkbox(c.Key("nostr-enabled"), &state.draft.Enabled, a.t("nostr.enableSite"))
+		if state.legacyComments {
+			ui.Text(c, a.t("nostr.legacyComments")).FontSize(12).TextColor(pal.prefsInk)
+		}
 		macField(c, a.t("nostr.relay"), "", pal, func() {
-			ui.TextInput(c.Key("nostr-relay"), &state.draft.Relay).Placeholder("wss://").AlignSelf(ui.Stretch)
+			ui.TextInput(c.Key("nostr-relay"), &state.draft.Relay).Placeholder(state.saved.RelayURL()).AlignSelf(ui.Stretch)
 		})
 		macField(c, a.t("nostr.root"), a.t("nostr.rootHelp"), pal, func() {
 			if state.saved.Root == "" {

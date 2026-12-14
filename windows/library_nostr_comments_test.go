@@ -1,7 +1,9 @@
 package main
 
 import (
+	"bytes"
 	"encoding/hex"
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
@@ -29,6 +31,10 @@ func nostrTrialSite(t *testing.T, origin, relay string) (*Library, string, store
 	site, err = lib.ApplyBuiltinTemplate(site.ID, "notebook")
 	if err != nil {
 		t.Fatal(err)
+	}
+	prefill, _, err := lib.NostrComments(site.ID)
+	if err != nil || prefill.Enabled || prefill.Relay != nostrcomments.DefaultRelay {
+		t.Fatalf("unexpected initial comment settings: %+v, %v", prefill, err)
 	}
 	article, err := lib.SaveArticle(site.ID, "", "A field note on small things", "This is a synthetic article published by Kinpage for the Nostr comments trial.\n\nLeave a comment or reply using a Nostr browser signer.")
 	if err != nil {
@@ -61,13 +67,87 @@ func nostrTestEvent(t *testing.T, topic, content string) nostrcomments.Event {
 	return event
 }
 
+func TestNostrDefaultRelayAndCustomRelaySurviveReenable(t *testing.T) {
+	lib, _, site, _ := nostrTrialSite(t, "https://journal.example", " ")
+	if cfg := site.NostrComments; cfg.Relay != "wss://comments.ethna.me/" || !cfg.Enabled {
+		t.Fatalf("missing default relay: %+v", cfg)
+	}
+	if _, err := lib.ConfigureNostrComments(site.ID, nostrcomments.Config{Enabled: true, Relay: "https://invalid.example/"}); err == nil {
+		t.Fatal("invalid custom relay silently fell back to the shared relay")
+	}
+	const custom = "wss://relay.example/comments"
+	for _, edit := range []nostrcomments.Config{
+		{Enabled: true, Relay: custom}, {}, {Enabled: true},
+	} {
+		if _, err := lib.ConfigureNostrComments(site.ID, edit); err != nil {
+			t.Fatal(err)
+		}
+		saved, _, err := lib.NostrComments(site.ID)
+		if err != nil || saved.Enabled != edit.Enabled || saved.Relay != custom || saved.Root != site.NostrComments.Root {
+			t.Fatalf("saved config after %+v: %+v, %v", edit, saved, err)
+		}
+	}
+}
+
+func TestNostrWidgetReplacesOnlyRetiredKinpinScript(t *testing.T) {
+	lib, root, site, article := nostrTrialSite(t, "https://journal.example", "")
+	const custom = `<script>const mark = "</body>"</script>`
+	const old = `<script defer src="https://pin.ethna.me/comments.js" data-slug="blog" data-site="demo"></script>`
+	code, err := json.Marshal(store.SiteCustomCode{BodyEndEnabled: true, BodyEnd: custom + old})
+	if err != nil {
+		t.Fatal(err)
+	}
+	site, err = lib.UpdateSiteCustomCode(site.ID, string(code))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, enabled := range []bool{false, true, false} {
+		lib.SetNostrCommentsPluginEnabled(enabled)
+		dir, err := lib.stageSiteSnapshot(root, site, []store.Article{article}, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, file := range []string{"index.html", "page1.html", "archive.html", filepath.Join(article.ID, "index.html")} {
+			page, err := os.ReadFile(filepath.Join(dir, file))
+			if err != nil {
+				t.Fatal(err)
+			}
+			rendered := string(page)
+			if strings.Contains(rendered, "pin.ethna.me/comments.js") || !strings.Contains(rendered, custom) {
+				t.Fatalf("%s: only the retired Kinpin script should be skipped", file)
+			}
+			widget := strings.Index(rendered, "../kinpage-plugins/nostr-comments/comments.js")
+			if enabled && filepath.Dir(file) == article.ID {
+				if widget < strings.Index(rendered, custom) || !strings.Contains(rendered, `"relay":"wss://comments.ethna.me/"`) {
+					t.Fatal("expected the local widget after retained custom code with the default relay configured")
+				}
+			} else if widget >= 0 {
+				t.Fatalf("%s: unexpected Nostr script", file)
+			}
+		}
+	}
+	saved, _, _, err := lib.deploymentSite(site.ID)
+	if err != nil || !saved.CustomCodeBodyEndEnabled || saved.CustomCodeBodyEnd != custom+old {
+		t.Fatalf("publishing changed stored code: %v", err)
+	}
+}
+
 func TestNostrCommentsStagedAndRemovedWithoutMutatingCache(t *testing.T) {
 	lib, root, site, article := nostrTrialSite(t, "https://journal.example", "wss://relay.example/comments")
+	var staged string
 	stage := func(site store.Site) []byte {
 		t.Helper()
 		dir, err := lib.stageSiteSnapshot(root, site, []store.Article{article}, nil)
 		if err != nil {
 			t.Fatal(err)
+		}
+		staged = dir
+		if !lib.nostrCommentsOn.Load() || !site.NostrComments.Enabled {
+			for _, path := range []string{nostrcomments.AssetsPath, filepath.Join(article.ID, "comments.json")} {
+				if _, err := os.Stat(filepath.Join(dir, path)); !os.IsNotExist(err) {
+					t.Fatalf("disabled comments contributed %s: %v", path, err)
+				}
+			}
 		}
 		page, err := os.ReadFile(filepath.Join(dir, article.ID, "index.html"))
 		if err != nil {
@@ -77,7 +157,7 @@ func TestNostrCommentsStagedAndRemovedWithoutMutatingCache(t *testing.T) {
 	}
 	lib.SetNostrCommentsPluginEnabled(false)
 	before := stage(site)
-	if strings.Contains(string(before), "data-kinpage-comments") {
+	if strings.Contains(string(before), "data-kinpage-comments") || strings.Contains(string(before), "comments.js") {
 		t.Fatal("disabled plugin wrote a comment panel")
 	}
 	lib.SetNostrCommentsPluginEnabled(true)
@@ -91,10 +171,30 @@ func TestNostrCommentsStagedAndRemovedWithoutMutatingCache(t *testing.T) {
 		t.Fatal(err)
 	}
 	rendered := string(stage(site))
-	for _, expected := range []string{"data-kinpage-comments", topic, "comments.js", "archived &lt;script&gt;", hidden.ID} {
+	for _, expected := range []string{"data-kinpage-comments", topic, site.NostrComments.Relay, "archived &lt;script&gt;", hidden.ID} {
 		if !strings.Contains(rendered, expected) {
 			t.Errorf("published article does not contain %q", expected)
 		}
+	}
+	const script = `<script src="../kinpage-plugins/nostr-comments/comments.js" defer></script>`
+	if strings.Count(rendered, "comments.js") != 1 || !strings.Contains(rendered, script+"\n</body>") ||
+		strings.Index(rendered, script) < strings.Index(rendered, "data-comment-config") ||
+		strings.Contains(rendered, "comments.css") || strings.Contains(rendered, "verify.js") {
+		t.Fatal("expected a single local widget script at the end of the article body")
+	}
+	path := filepath.Join(nostrcomments.AssetsPath, "comments.js")
+	scriptBytes, err := os.ReadFile(filepath.Join(staged, path))
+	if err != nil {
+		t.Fatal(err)
+	}
+	localBytes, err := os.ReadFile(filepath.Join("internal", "nostrcomments", "web", "comments.js"))
+	if err != nil || len(scriptBytes) == 0 || !bytes.Equal(scriptBytes, localBytes) {
+		t.Fatalf("published widget differs from the bundled script: %v", err)
+	}
+	archive, err := os.ReadFile(filepath.Join(staged, article.ID, "comments.json"))
+	var approved []nostrcomments.Event
+	if err != nil || json.Unmarshal(archive, &approved) != nil || len(approved) != 1 || approved[0].ID != signed.ID {
+		t.Fatalf("expected only the approved comment in the archive: %v", err)
 	}
 	if strings.Contains(rendered, hidden.Content) || strings.Contains(rendered, "<script>alert(1)</script>") {
 		t.Fatal("a hidden comment or executable comment text leaked into the site")

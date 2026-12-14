@@ -5,13 +5,17 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
+	"github.com/lobehub/lobe-mygo/pkg/lucide"
 	"rsc.io/qr"
 	"windows/internal/remoteworkspace"
 )
 
+const remoteWorkspacePluginID = "kinpage.mobile-remote"
+
 type remoteWorkspaceBackend interface {
 	RemoteWorkspaceStatus() (remoteworkspace.Status, error)
 	DefaultRemoteRelay() string
+	SetRemoteWorkspacePaused(bool) error
 	ConfigureRemoteWorkspace(string) error
 	NewRemotePairing() (remoteworkspace.Pairing, error)
 	RevokeRemoteDevice(string) error
@@ -23,6 +27,35 @@ type remoteWorkspaceState struct {
 	bitmap        *ui.Bitmap
 	confirmRevoke bool
 	revoke        remoteworkspace.Device
+}
+
+func (a *App) registerRemoteWorkspacePlugin(backend remoteWorkspaceBackend) {
+	a.plugins = append(a.plugins, nativePlugin{
+		id: remoteWorkspacePluginID, title: "settings.remote.title", description: "settings.remote.summary",
+		icon:             lucide.Smartphone,
+		start:            func() error { return backend.SetRemoteWorkspacePaused(false) },
+		restoreOnStartup: true,
+		stop: func() {
+			_ = backend.SetRemoteWorkspacePaused(true)
+			a.toolsModal.remote = remoteWorkspaceState{}
+		},
+		configure: func() {
+			if a.toolsModal.tab != toolsTabRemote {
+				a.openToolsModal(toolsTabRemote)
+			}
+		},
+		dialogs: a.viewRevokeRemoteDevice,
+		settings: &nativePluginSettings{
+			tab: toolsTabRemote, targetID: "global-remote-workspace",
+			keywords: []string{"phone", "relay", "pairing", "qr", "远程", "遠端", "配对", "配對", "中继", "中繼"},
+			view:     a.viewRemoteWorkspace,
+			refresh: func() {
+				if status, err := backend.RemoteWorkspaceStatus(); err == nil {
+					a.toolsModal.remote.relay = status.Relay
+				}
+			},
+		},
+	})
 }
 
 func (a *App) viewRemoteWorkspace(c *ui.Context) {
@@ -64,7 +97,9 @@ func (a *App) viewRemoteWorkspace(c *ui.Context) {
 				a.setRemoteRelay(backend, origin)
 			}
 			if status.Relay != "" && macSecondaryButton(c, "remote-relay-off", a.t("settings.remote.disable"), pal) {
-				a.setRemoteRelay(backend, "")
+				if err := a.setPluginEnabled(remoteWorkspacePluginID, false); err != nil {
+					m.err = err.Error()
+				}
 			}
 			if status.Connected && macSecondaryButton(c, "remote-relay-pair", a.t("settings.remote.newPairing"), pal) {
 				a.generateRemoteQR(backend)

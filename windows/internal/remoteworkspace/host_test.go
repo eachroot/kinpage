@@ -142,6 +142,21 @@ func TestHostPersistsDeviceGrantsAndIsolatesDesktops(t *testing.T) {
 		t.Fatal("incorrect pairing receipt", err)
 	}
 	pair(code, secondToken, http.StatusForbidden)
+	_, unused := newTestPairing(t, host)
+	host.SetPaused(true)
+	status := host.Status()
+	if status.Connected || status.Relay != origin || !status.PairingEnd.IsZero() || len(status.Devices) != 1 {
+		t.Fatalf("pausing should keep relay and device settings while disconnecting: %+v", status)
+	}
+	if _, err := host.NewPairing(); err == nil {
+		t.Fatal("issued an offer while remote access was paused")
+	}
+	pair(unused, secondToken, http.StatusServiceUnavailable)
+	send(host, hostID, http.MethodGet, "mobile/workspace", token, "", http.StatusUnauthorized)
+	host.SetPaused(false)
+	host.setOnline(t.Context(), true)
+	pair(unused, secondToken, http.StatusForbidden)
+	send(host, hostID, http.MethodGet, "mobile/workspace", token, "", http.StatusOK)
 	send(otherHost, otherID, http.MethodGet, "mobile/workspace", token, "", http.StatusUnauthorized)
 	var restartedID string
 	host, restartedID = open(root, "Desktop A")
@@ -165,4 +180,45 @@ func TestHostPersistsDeviceGrantsAndIsolatesDesktops(t *testing.T) {
 	}
 	send(host, hostID, http.MethodGet, "mobile/workspace", token, "", http.StatusUnauthorized)
 	send(host, hostID, http.MethodGet, "mobile/workspace", secondToken, "", http.StatusOK)
+}
+
+func TestHostPauseDisconnectsAndResumesRelay(t *testing.T) {
+	disconnected := make(chan struct{}, 4)
+	upgrader := websocket.Upgrader{}
+	relay := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != connectPath {
+			http.NotFound(w, r)
+			return
+		}
+		conn, err := upgrader.Upgrade(w, r, nil)
+		if err != nil {
+			t.Error(err)
+			return
+		}
+		defer conn.Close()
+		_, _, _ = conn.ReadMessage()
+		disconnected <- struct{}{}
+	}))
+	defer relay.Close()
+	host, _ := openTestHost(t, relay.URL, t.TempDir(), "Desktop", func() (string, error) { return testDesktopID, nil }, nil)
+	host.dialer = &websocket.Dialer{TLSClientConfig: relay.Client().Transport.(*http.Transport).TLSClientConfig}
+	ctx, cancel := context.WithCancel(t.Context())
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		host.Run(ctx)
+	}()
+	defer func() { cancel(); <-done }()
+	waitUntil(t, func() bool { return host.Status().Connected })
+	host.SetPaused(true)
+	select {
+	case <-disconnected:
+	case <-time.After(5 * time.Second):
+		t.Fatal("pausing did not close the relay connection")
+	}
+	if status := host.Status(); status.Connected || status.Relay != relay.URL {
+		t.Fatalf("unexpected relay status after pause: %+v", status)
+	}
+	host.SetPaused(false)
+	waitUntil(t, func() bool { return host.Status().Connected })
 }

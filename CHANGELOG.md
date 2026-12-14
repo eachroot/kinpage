@@ -6,10 +6,18 @@ User-facing changes are recorded here. Release entries use `MAJOR.MINOR.PATCH` w
 
 ### Added
 
+- Add the built-in Nostr Comments plugin. Enable it per site to publish article comments and replies, with a native inbox for review and archiving.
+- Add the native Idea Inbox plugin to the left navigation, labeled 灵感收集箱 in Simplified Chinese. Open the inbox directly to browse, capture, and delete ideas or turn them into drafts for a selected site.
+- Manage built-in plugins in global Settings and open an enabled plugin's preferences from its row. AI Assistant and Tip Creator are off by default, Idea Inbox is on by default, and Publication Tasks stays available as a required plugin.
+
 - Add a borderless Writing Desk daily calendar with 365 curated quotes, Chinese lunar dates and 24 solar terms, 16 hidden layout combinations behind a single shuffle button, and an external multi-style illustration loader (synced by `build:exe`).
 
 ### Changed
 
+- Manage Amo Desktop Pet from the plugin list or system tray, retaining its saved visibility and position.
+- Manage Read Aloud, Writing Calendar, and video compression as built-in plugins so their actions can be turned off independently.
+- Register SSH and Cloudflare Pages as site publication targets. Run Telegram sync after successful publication and allow pausing it per site while keeping its settings and history.
+- Manage Local API and Mobile Remote as independent service plugins. Turning them off keeps connection settings, paired phones, and accepted publication tasks.
 - Harmonize the Writing Desk activity heatmap (warm ink-drop dots and borderless serif Day/Week/Month tabs) with the daily calendar, remove the separate Continue Writing card so drafts appear directly in the article grid, and preserve the original draggable achievement medals.
 
 ### Fixed

@@ -30,6 +30,9 @@ func (l *Library) openRemoteWorkspace(changed func()) bool {
 		}, http.HandlerFunc(l.ensureAPIServer().ServePairedMobile), changed)
 	}
 	l.remoteWorkspaceErr = err
+	if err == nil {
+		l.remoteWorkspace.SetPaused(true)
+	}
 	return err == nil
 }
 
@@ -43,6 +46,14 @@ func (l *Library) RemoteWorkspaceStatus() (remoteworkspace.Status, error) {
 }
 
 func (l *Library) DefaultRemoteRelay() string { return remoteRelayOrigin }
+
+func (l *Library) SetRemoteWorkspacePaused(paused bool) error {
+	if l.remoteWorkspace == nil {
+		return l.remoteUnavailable()
+	}
+	l.remoteWorkspace.SetPaused(paused)
+	return nil
+}
 
 func (l *Library) ConfigureRemoteWorkspace(origin string) error {
 	if l.remoteWorkspace == nil {

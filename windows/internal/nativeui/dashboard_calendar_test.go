@@ -15,6 +15,25 @@ import (
 	"windows/internal/store"
 )
 
+func TestWritingCalendarPluginLeavesWritingStatsAvailable(t *testing.T) {
+	app := New(&fakeBackend{sites: []store.Site{{ID: "site", Name: "站点"}}})
+	tt := ui.NewTester(app.View, 1280, 820)
+	tt.Frame()
+	if _, found := tt.Find("换一版"); !found {
+		t.Fatal("the writing calendar should be available by default")
+	}
+	if err := app.setPluginEnabled(writingCalendarPluginID, false); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if _, found := tt.Find("换一版"); found {
+		t.Fatal("the calendar shuffle action remained visible after disabling")
+	}
+	if _, found := tt.Find("写作荣誉墙"); !found {
+		t.Fatal("the achievements entry should remain available")
+	}
+}
+
 func TestChineseLunarDateAndSolarTerm(t *testing.T) {
 	cases := []struct {
 		date      time.Time

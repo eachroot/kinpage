@@ -205,13 +205,25 @@ func (a *App) viewDashboard(c *ui.Context) {
 				}
 
 				// 1. Borderless Daily Calendar (16 hidden style×position combinations) + original draggable badges & mini-heatmap.
-				a.viewDashboardCalendar(c, containerW)
+				if a.pluginEnabledByID(writingCalendarPluginID) {
+					a.viewDashboardCalendar(c, containerW)
+				} else {
+					a.viewCalendarStatsRow(c, time.Now(), a.writingActivityCounts(), containerW, false, false)
+				}
 
 				// 2. Site Filter Shelf + 3:2 Letterpress Magazine Cards (drafts appear first naturally).
 				a.viewDashboardArticles(c, containerW)
 			})
 		})
 	})
+}
+
+func (a *App) writingActivityCounts() map[string]int {
+	counts := make(map[string]int, len(a.activity))
+	for _, item := range a.activity {
+		counts[item.Date] = item.Articles + item.Drafts
+	}
+	return counts
 }
 
 var onboardingIntroTransition = ui.ElementTransition{
@@ -227,7 +239,9 @@ func (a *App) viewMastheadUtilityRail(c *ui.Context, badgesVisible bool) {
 	rail.Children(func() {
 		// Top row: Shuffle layout + optional hide badges + Trophy button (Achievement Wall) on one clean baseline.
 		ui.Row(c).AlignItems(ui.Center).Gap(4).Children(func() {
-			a.viewCalendarShuffleButton(c, now, railHovered)
+			if a.pluginEnabledByID(writingCalendarPluginID) {
+				a.viewCalendarShuffleButton(c, now, railHovered)
+			}
 			if badgesVisible {
 				hideBtn := ui.ButtonBase(c.Key("dash-badges-hide")).
 					Label(a.t("dashboard.badge.hide")).

@@ -18,7 +18,7 @@ func TestGlobalSettingsFieldSearchLocateAndReturn(t *testing.T) {
 	app := New(backend)
 	tt := ui.NewTester(app.View, 1360, 860)
 
-	app.openToolsModal(toolsTabAI)
+	app.openToolsModal(toolsTabGeneral)
 	tt.Frame()
 
 	// Search for "休眠" -> should return Prevent Sleep under General.
@@ -42,14 +42,25 @@ func TestGlobalSettingsFieldSearchLocateAndReturn(t *testing.T) {
 		t.Fatalf("expected search restored to 休眠, got %q", app.toolsModal.search)
 	}
 
-	// Search for "端口" -> opens Local API tab and opens the secondary config sheet.
+	// Search locates the plugin switch until the settings page is available.
 	app.toolsModal.search = "端口"
 	tt.Frame()
-	if err := tt.Click("本地 API · 端口与认证 (网络与工具 · 本地 API)"); err != nil {
+	if err := tt.Click("本地 API (智能与扩展 · 插件)"); err != nil {
+		t.Fatalf("expected disabled Local API search result to locate the plugin: %v", err)
+	}
+	if app.toolsModal.tab != toolsTabPlugins || app.toolsModal.api.configOpen {
+		t.Fatal("disabled Local API should land on the plugin list without opening configuration")
+	}
+	if err := app.setPluginEnabled(localAPIPluginID, true); err != nil {
+		t.Fatal(err)
+	}
+	app.toolsModal.search = "端口"
+	tt.Frame()
+	if err := tt.Click("本地 API (智能与扩展 · 本地 API)"); err != nil {
 		t.Fatalf("expected Local API port search result to be clickable: %v", err)
 	}
-	if app.toolsModal.tab != toolsTabAPI || !app.toolsModal.apiModalOpen {
-		t.Fatalf("expected Local API tab and config modal open, got tab=%d modal=%v", app.toolsModal.tab, app.toolsModal.apiModalOpen)
+	if app.toolsModal.tab != toolsTabAPI || !app.toolsModal.api.configOpen {
+		t.Fatalf("expected Local API tab and config modal open, got tab=%d modal=%v", app.toolsModal.tab, app.toolsModal.api.configOpen)
 	}
 }
 
@@ -150,6 +161,9 @@ func TestGlobalSettingsAIDraftIsolationAndLogsInPageSearch(t *testing.T) {
 	tt := ui.NewTester(app.View, 1360, 860)
 
 	// Open AI Assistant: canceling modal draft must preserve saved summary.
+	if err := app.setPluginEnabled(aiAssistantPluginID, true); err != nil {
+		t.Fatal(err)
+	}
 	app.openToolsModal(toolsTabAI)
 	tt.Frame()
 	if !tt.HasText("llama3") {

@@ -293,7 +293,7 @@ func (a *App) viewDetailToolbar(c *ui.Context, showBottomBorder bool) {
 		// scrolled), or subtle context title.
 		ui.Row(c).Grow(1).MinWidth(12).Height(h).AlignItems(ui.Center).Justify(ui.Center).Gap(8).PaddingX(4).Clip().DragWindow().Children(func() {
 			if a.viewPublishStatusPill(c) {
-				if a.speaker != nil && a.speaker.Speaking() {
+				if a.pluginEnabledByID(articleSpeechPluginID) && a.speaker != nil && a.speaker.Speaking() {
 					if speakingTitle := a.activeSpeakingTitle(); speakingTitle != "" {
 						a.viewTTSMarqueePill(c, speakingTitle)
 					}
@@ -302,7 +302,7 @@ func (a *App) viewDetailToolbar(c *ui.Context, showBottomBorder bool) {
 				}
 				return
 			}
-			if a.speaker != nil && a.speaker.Speaking() {
+			if a.pluginEnabledByID(articleSpeechPluginID) && a.speaker != nil && a.speaker.Speaking() {
 				if speakingTitle := a.activeSpeakingTitle(); speakingTitle != "" {
 					a.viewTTSMarqueePill(c, speakingTitle)
 					return
@@ -691,7 +691,7 @@ func (a *App) viewDetailToolbarActions(c *ui.Context) {
 				if m.Item(a.t("toolbar.relatedArticles")).Chosen() {
 					a.openRelatedArticles(art.SiteID, art.ID, "", "", art.Title)
 				}
-				if m.Item(speakLabel).Chosen() {
+				if a.pluginEnabledByID(articleSpeechPluginID) && m.Item(speakLabel).Chosen() {
 					a.toggleSpeak(art.Title, art.Content)
 				}
 				m.Separator()
@@ -740,7 +740,7 @@ func (a *App) viewDetailToolbarActions(c *ui.Context) {
 				speakIcon = lucide.VolumeX()
 				speakLabel = a.t("toolbar.stopSpeak")
 			}
-			if toolbarIconBtn(c, "sub-speak", speakIcon, speakLabel).Clicked() {
+			if a.pluginEnabledByID(articleSpeechPluginID) && toolbarIconBtn(c, "sub-speak", speakIcon, speakLabel).Clicked() {
 				a.toggleSpeak(cur.item.Title, htmlToReadableMarkdown(subscriptionExcerptSource(cur.item)))
 			}
 

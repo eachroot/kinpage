@@ -26,6 +26,7 @@ const (
 	viewUnread
 	viewStarred
 	viewSubscription
+	viewPlugin
 )
 
 const (
@@ -47,7 +48,12 @@ const (
 
 // App holds the UI state for the MyGo Native UI shell and editor.
 type App struct {
-	backend Backend
+	backend         Backend
+	plugins         []nativePlugin
+	enabledPlugins  []string
+	disabledPlugins []string
+	activePlugin    string
+	ideaInbox       ideaInboxState
 
 	mode           viewMode
 	selectedSiteID string
@@ -346,6 +352,22 @@ func newApp(backend Backend) *App {
 		return false
 	}
 	a.syncEditorLocale()
+	a.registerPublishTasksPlugin()
+	a.registerAIAssistantPlugin()
+	a.registerTipCreatorPlugin()
+	a.registerDesktopPetPlugin()
+	a.registerArticleSpeechPlugin()
+	a.registerWritingCalendarPlugin()
+	a.registerVideoCompressionPlugin()
+	if backend != nil {
+		a.registerLocalAPIPlugin()
+	}
+	if remote, ok := backend.(remoteWorkspaceBackend); ok {
+		a.registerRemoteWorkspacePlugin(remote)
+	}
+	if comments, ok := backend.(nostrCommentsBackend); ok {
+		a.registerNostrCommentsPlugin(comments)
+	}
 	return a
 }
 
@@ -385,11 +407,12 @@ func (a *App) InitialLoad(ctx context.Context, dispatch func(func())) func() {
 
 // Close stops any active native background playback and releases embedded WebViews.
 func (a *App) Close() {
-	a.cancelVideoCompression()
-	_ = a.maybeSaveLayoutPrefs()
-	if a.speaker != nil {
-		a.speaker.Stop()
+	for _, plugin := range a.plugins {
+		if plugin.stop != nil {
+			plugin.stop()
+		}
 	}
+	_ = a.maybeSaveLayoutPrefs()
 	a.destroyTemplatePreviewWV()
 	a.destroySubWebView()
 }
@@ -401,11 +424,11 @@ func (a *App) MarkDirtyExternal() {
 }
 
 func (a *App) toggleSpeak(title, body string) {
-	if a.speaker == nil {
+	if !a.pluginEnabledByID(articleSpeechPluginID) || a.speaker == nil {
 		return
 	}
 	if a.speaker.Speaking() {
-		a.speaker.Stop()
+		a.stopArticleSpeech()
 		a.setStatus(a.t("status.stoppedSpeak"))
 		return
 	}
@@ -878,13 +901,18 @@ func (a *App) currentArticle() *store.Article {
 }
 
 func (a *App) anyModalOpen() bool {
+	for _, plugin := range a.plugins {
+		if a.pluginEnabled(plugin) && plugin.modalOpen != nil && plugin.modalOpen() {
+			return true
+		}
+	}
 	return a.createSiteOpen || a.composePickerOpen || a.badgeWallOpen || a.yearReviewOpen || a.articleSettingsOpen ||
 		a.moveArticleOpen || a.quickPostOpen || a.deleteArticleOpen || a.unsavedDialogOpen ||
 		a.followModalOpen || a.editSubOpen || a.unfollowOpen ||
 		a.searchModalOpen || a.relatedModalOpen ||
 		a.siteSettings.open || a.siteSettings.removeConfirm ||
-		a.publishModal.open || a.publicationHistory.open || a.ipfsModal.open || a.offlineModal.open ||
-		a.openIPFSResOpen || a.tipModalOpen || a.foldersModal.open || a.removedSites.open ||
+		a.publishModal.open || a.ipfsModal.open || a.offlineModal.open ||
+		a.openIPFSResOpen || a.foldersModal.open || a.removedSites.open ||
 		a.toolsModal.open || a.templatePreview.open
 }
 

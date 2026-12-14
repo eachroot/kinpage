@@ -16,6 +16,12 @@ func TestNativeUIToolsModalBatch3C(t *testing.T) {
 		appLogs:   []applog.Entry{{Time: "10:00:00", Category: "Kinpage", Message: "启动完成"}},
 	}
 	app := New(backend)
+	if err := app.setPluginEnabled(aiAssistantPluginID, true); err != nil {
+		t.Fatal(err)
+	}
+	if err := app.setPluginEnabled(localAPIPluginID, true); err != nil {
+		t.Fatal(err)
+	}
 	tt := ui.NewTester(app.View, 1280, 900)
 	tt.Frame()
 
@@ -53,15 +59,14 @@ func TestNativeUIToolsModalBatch3C(t *testing.T) {
 		t.Fatalf("expected 2 AI messages, got %d", len(app.toolsModal.aiHistory))
 	}
 
-	// 2. Local API tab (empty state -> secondary modal -> save -> configured card).
+	// 2. Local API plugin settings (status -> secondary modal -> save).
 	if err := tt.Click("本地 API"); err != nil {
 		t.Fatalf("failed to switch to Local API tab: %v", err)
 	}
 	if err := tt.Click("配置"); err != nil {
 		t.Fatalf("failed to open Local API secondary modal: %v", err)
 	}
-	app.toolsModal.apiEnabled = true
-	app.toolsModal.apiPort = "9090"
+	app.toolsModal.api.port = "9090"
 	tt.Frame()
 	if err := tt.Click("保存并启动"); err != nil {
 		t.Fatalf("failed to save Local API config: %v", err)

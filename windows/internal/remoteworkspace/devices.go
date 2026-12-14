@@ -57,7 +57,7 @@ func deviceID(origin, credential string) string { return keyID(origin + "\x00" +
 func (h *Host) authorized(origin, credential string) bool {
 	h.mu.Lock()
 	defer h.mu.Unlock()
-	return h.config.Server == origin && h.hasDeviceLocked(deviceID(origin, credential))
+	return !h.paused && h.config.Server == origin && h.hasDeviceLocked(deviceID(origin, credential))
 }
 
 func (h *Host) hasDeviceLocked(id string) bool {
@@ -95,7 +95,7 @@ func (h *Host) pair(origin, hostID string, req request) response {
 }
 
 func (h *Host) acceptDeviceLocked(code string, device Device) (int, string, bool) {
-	if h.config.Server != device.Relay {
+	if h.paused || h.config.Server != device.Relay {
 		return http.StatusServiceUnavailable, "desktop_offline", false
 	}
 	if h.hasDeviceLocked(device.ID) {

@@ -46,6 +46,7 @@ type fakeBackend struct {
 	holdPublishes   bool
 	xConfigured     bool
 	tgConfigured    bool
+	tgPaused        bool
 	aggSynced       int
 	aiConfig        services.AIConfig
 	apiStatus       localapi.Status
@@ -476,7 +477,14 @@ func (f *fakeBackend) ConfigureXSync(_, _, _, _, _ string, _ bool) error {
 func (f *fakeBackend) DisableXSync(_ string) error            { f.xConfigured = false; return nil }
 func (f *fakeBackend) ConfigureTelegram(_, _, _ string) error { f.tgConfigured = true; return nil }
 func (f *fakeBackend) DisableTelegram(_ string) error         { f.tgConfigured = false; return nil }
-func (f *fakeBackend) RetryTelegram(_ string) (int, error)    { return 2, nil }
+func (f *fakeBackend) TelegramSummary(string) (TelegramSummary, error) {
+	return TelegramSummary{Configured: f.tgConfigured, Paused: f.tgPaused}, nil
+}
+func (f *fakeBackend) SetTelegramPaused(_ string, paused bool) error {
+	f.tgPaused = paused
+	return nil
+}
+func (f *fakeBackend) RetryTelegram(_ string) (int, error) { return 2, nil }
 func (f *fakeBackend) UpdateSiteAggregation(siteID, sources string) (store.Site, error) {
 	for i := range f.sites {
 		if f.sites[i].ID == siteID {
@@ -516,8 +524,13 @@ func (f *fakeBackend) AskAI(prompt, _, _, _ string) (string, error) {
 	return "**回复**：" + prompt, nil
 }
 func (f *fakeBackend) LocalAPIStatus() (localapi.Status, error) { return f.apiStatus, nil }
-func (f *fakeBackend) ConfigureLocalAPI(enabled bool, port int, authEnabled bool, username, passcode string) (localapi.Status, error) {
-	f.apiStatus = localapi.Status{Running: enabled, Enabled: enabled, Port: port, AuthEnabled: authEnabled, Username: username, HasPasscode: passcode != ""}
+func (f *fakeBackend) StartLocalAPIPlugin() error {
+	f.apiStatus.Running = true
+	return nil
+}
+func (f *fakeBackend) StopLocalAPIPlugin() { f.apiStatus.Running = false }
+func (f *fakeBackend) ConfigureLocalAPI(port int, authEnabled bool, username, passcode string) (localapi.Status, error) {
+	f.apiStatus = localapi.Status{Running: true, Enabled: true, Port: port, AuthEnabled: authEnabled, Username: username, HasPasscode: passcode != "" || f.apiStatus.HasPasscode}
 	return f.apiStatus, nil
 }
 func (f *fakeBackend) ClearLocalAPILogs() { f.apiStatus.Logs = nil }

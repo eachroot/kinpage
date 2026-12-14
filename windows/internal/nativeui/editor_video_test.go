@@ -30,6 +30,7 @@ func TestVideoCompressionCancelsWhenItsDraftOrAttachmentGoesAway(t *testing.T) {
 		{"delete draft", (*App).deleteCurrentDraft},
 		{"publish draft", (*App).publishCurrentDraft},
 		{"close app", (*App).Close},
+		{"disable plugin", func(a *App) { _ = a.setPluginEnabled(videoCompressionPluginID, false) }},
 	} {
 		t.Run(action.name, func(t *testing.T) {
 			draft := store.Draft{ID: "draft", SiteID: "site", Title: "Draft", Content: "Article", Attachments: []string{video}}

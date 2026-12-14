@@ -41,6 +41,7 @@ type Host struct {
 	config     services.Config
 	devices    []Device
 	offer      pairingOffer
+	paused     bool
 	connected  bool
 	disconnect context.CancelFunc
 }
@@ -83,6 +84,20 @@ func (h *Host) Status() Status {
 	return s
 }
 
+// SetPaused suspends relay access and pending offers while retaining device grants
+// and the host's saved configuration.
+func (h *Host) SetPaused(paused bool) {
+	h.mu.Lock()
+	if h.paused == paused {
+		h.mu.Unlock()
+		return
+	}
+	h.paused = paused
+	h.resetConnectionLocked()
+	h.mu.Unlock()
+	h.notify()
+}
+
 // Configure enables an HTTPS relay. The empty address turns off remote access.
 func (h *Host) Configure(origin string) error {
 	if origin != "" {
@@ -119,6 +134,11 @@ func (h *Host) configureLocked(origin string) error {
 		return err
 	}
 	h.config = updated
+	h.resetConnectionLocked()
+	return nil
+}
+
+func (h *Host) resetConnectionLocked() {
 	h.offer = pairingOffer{}
 	h.connected = false
 	if h.disconnect != nil {
@@ -128,7 +148,6 @@ func (h *Host) configureLocked(origin string) error {
 	case h.wake <- struct{}{}:
 	default:
 	}
-	return nil
 }
 
 func (h *Host) notify() {
@@ -148,11 +167,8 @@ func (h *Host) Run(ctx context.Context) {
 	for ctx.Err() == nil {
 		h.mu.Lock()
 		config := h.config
-		connection, cancel := context.WithCancel(ctx)
-		h.disconnect = cancel
-		h.mu.Unlock()
-		if config.Server == "" {
-			cancel()
+		if config.Server == "" || h.paused {
+			h.mu.Unlock()
 			select {
 			case <-ctx.Done():
 			case <-h.wake:
@@ -160,6 +176,9 @@ func (h *Host) Run(ctx context.Context) {
 			backoff = time.Second
 			continue
 		}
+		connection, cancel := context.WithCancel(ctx)
+		h.disconnect = cancel
+		h.mu.Unlock()
 		started := time.Now()
 		h.connect(connection, config)
 		cancel()
@@ -181,7 +200,7 @@ func (h *Host) Run(ctx context.Context) {
 
 func (h *Host) setOnline(ctx context.Context, online bool) {
 	h.mu.Lock()
-	if online && ctx.Err() != nil {
+	if online && (h.paused || ctx.Err() != nil) {
 		h.mu.Unlock()
 		return
 	}
@@ -235,6 +254,9 @@ func frameError(id uint64, status int, code string) response {
 }
 
 func (h *Host) handle(ctx context.Context, origin, hostID string, req request) response {
+	if ctx.Err() != nil {
+		return frameError(req.ID, http.StatusServiceUnavailable, "desktop_offline")
+	}
 	if len(req.Body) > maxBody || len(req.DesktopID) > 128 || len(req.OperationID) > 128 || !allowed(req.Method, req.Path, req.Query) {
 		return frameError(req.ID, http.StatusBadRequest, "invalid_publication")
 	}

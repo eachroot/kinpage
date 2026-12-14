@@ -46,6 +46,19 @@ func (a *App) viewNavRail(c *ui.Context) {
 		})
 		return btn
 	}
+	viewPluginButtons := func(position pluginRailPosition) {
+		for _, plugin := range a.plugins {
+			if plugin.rail != position || !a.pluginEnabled(plugin) {
+				continue
+			}
+			title := a.t(plugin.title)
+			active := a.mode == viewPlugin && a.activePlugin == plugin.id ||
+				plugin.modalOpen != nil && plugin.modalOpen()
+			if railBtn("rail-plugin-"+plugin.id, plugin.icon(), title, title, active).Clicked() {
+				a.openPlugin(plugin.id)
+			}
+		}
+	}
 
 	rail := ui.Column(c.Key("nav-rail")).Width(navRailWidth).Shrink(0).AlignSelf(ui.Stretch).
 		Background(railBg).AlignItems(ui.Center).Padding(8, 0, 10, 0).Gap(6)
@@ -60,6 +73,8 @@ func (a *App) viewNavRail(c *ui.Context) {
 				a.Reload()
 			})
 		}
+
+		viewPluginButtons(pluginRailWorkspace)
 
 		if railBtn("rail-write", lucide.SquarePen(), a.t("toolbar.writePost"), a.t("toolbar.writePost"), a.editing).Clicked() {
 			if a.mode == viewSite && a.selectedSiteID != "" {
@@ -113,17 +128,12 @@ func (a *App) viewNavRail(c *ui.Context) {
 			})
 		})
 		if pubBtn.Clicked() {
-			a.publicationHistory = publishHistoryState{open: true}
-			a.MarkPublicationJobsDirty()
-			a.refreshPublicationJobs()
+			a.openPlugin(publishTasksPluginID)
 		}
 
 		ui.Box(c).Width(20).Height(0.5).MarginY(2).Background(pal.line)
 
-		aiActive := a.toolsModal.open && a.toolsModal.tab == toolsTabAI
-		if railBtn("rail-ai", lucide.Sparkles(), a.t("nav.aiAssistant"), a.t("nav.aiAssistant"), aiActive).Clicked() {
-			a.openToolsModal(toolsTabAI)
-		}
+		viewPluginButtons(pluginRailTools)
 
 		trashActive := a.toolsModal.open && a.toolsModal.tab == toolsTabTrash
 		if railBtn("rail-trash", lucide.Trash2(), a.t("menu.trash"), a.t("menu.trash"), trashActive).Clicked() {
@@ -181,7 +191,9 @@ func (a *App) viewNavRail(c *ui.Context) {
 			}
 		}
 
-		settingsActive := a.settingsPopoverOpen || (a.toolsModal.open && a.toolsModal.tab != toolsTabAI && a.toolsModal.tab != toolsTabTrash)
+		settingsPlugin, pluginTab := a.pluginForSettingsTab(a.toolsModal.tab)
+		settingsActive := a.settingsPopoverOpen || (a.toolsModal.open && a.toolsModal.tab != toolsTabTrash &&
+			(!pluginTab || settingsPlugin.rail == pluginRailHidden))
 		settingsBtn := railBtn("sidebar-open-settings", lucide.Settings(), a.t("nav.settings"), a.t("nav.appSettings"), settingsActive)
 		if settingsBtn.Clicked() {
 			a.ipfsModal.open = false

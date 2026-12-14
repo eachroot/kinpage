@@ -87,6 +87,7 @@ type integrationsModalState struct {
 	tgChatID     string
 	tgToken      string
 	tgConfigured bool
+	tgPaused     bool
 	tgModalOpen  bool
 
 	// Aggregation.
@@ -127,7 +128,9 @@ func (a *App) loadIntegrationsState(site store.Site) {
 		}
 	}
 	var kinpinInfo services.KinpinConfigInfo
+	var telegram TelegramSummary
 	if a.backend != nil {
+		telegram, _ = a.backend.TelegramSummary(site.ID)
 		if loaded, err := a.backend.KinpinConfig(site.ID); err == nil {
 			kinpinInfo = loaded
 		}
@@ -154,6 +157,9 @@ func (a *App) loadIntegrationsState(site store.Site) {
 		kinpinSource:     kinpinInfo.Source,
 		kinpinLastURL:    kinpinInfo.LastURL,
 		kinpinConfigured: kinpinInfo.Configured,
+		tgConfigured:     telegram.Configured,
+		tgPaused:         telegram.Paused,
+		tgChatID:         telegram.ChatID,
 		aggSources:       strings.Join(site.Aggregation, "\n"),
 		web3Donate:       site.AcceptsDonation,
 		web3Message:      site.AcceptsDonationMessage,
@@ -722,7 +728,11 @@ func (a *App) viewIntTelegram(c *ui.Context) {
 		ui.Row(c).AlignItems(ui.Center).Justify(ui.SpaceBetween).Gap(12).AlignSelf(ui.Stretch).Children(func() {
 			ui.Column(c).Gap(3).Grow(1).MinWidth(0).Children(func() {
 				ui.Row(c).AlignItems(ui.Center).Gap(6).Children(func() {
-					ui.Box(c).Size(7, 7).Radius(4).Background(pal.green).Shrink(0)
+					dot := pal.green
+					if m.tgPaused {
+						dot = pal.muted
+					}
+					ui.Box(c).Size(7, 7).Radius(4).Background(dot).Shrink(0)
 					ui.Text(c, "Telegram").Font(macPlanetFont).FontSize(13).FontWeight(600).TextColor(pal.prefsInk)
 				})
 				if strings.TrimSpace(m.tgChatID) != "" {
@@ -734,7 +744,7 @@ func (a *App) viewIntTelegram(c *ui.Context) {
 					m.err = ""
 					m.tgModalOpen = true
 				}
-				if macSecondaryButton(c, "tg-retry", a.t("int.tg.retry"), pal) {
+				if !m.tgPaused && macSecondaryButton(c, "tg-retry", a.t("int.tg.retry"), pal) {
 					if n, err := a.backend.RetryTelegram(m.siteID); err != nil {
 						m.err = err.Error()
 					} else {
@@ -742,11 +752,23 @@ func (a *App) viewIntTelegram(c *ui.Context) {
 						m.msg = a.tf("int.tg.retryDone", n)
 					}
 				}
+				label := a.t("int.tg.pause")
+				if m.tgPaused {
+					label = a.t("int.tg.resume")
+				}
+				if macSecondaryButton(c, "tg-toggle", label, pal) {
+					if err := a.backend.SetTelegramPaused(m.siteID, !m.tgPaused); err != nil {
+						m.err = err.Error()
+					} else {
+						m.tgPaused, m.err, m.msg = !m.tgPaused, "", ""
+					}
+				}
 				if macSecondaryButton(c, "tg-disable", a.t("int.tg.disable"), pal) {
 					if err := a.backend.DisableTelegram(m.siteID); err != nil {
 						m.err = err.Error()
 					} else {
 						m.tgConfigured = false
+						m.tgPaused, m.tgChatID, m.tgToken = false, "", ""
 						m.err = ""
 						m.msg = a.t("int.tg.disabled")
 					}

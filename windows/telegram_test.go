@@ -12,6 +12,7 @@ import (
 	"windows/internal/backup"
 	"windows/internal/nativeui"
 	"windows/internal/publicgateway"
+	"windows/internal/publisher"
 	"windows/internal/services"
 	"windows/internal/sitegen"
 	"windows/internal/store"
@@ -151,6 +152,58 @@ func TestTelegramRetryRequiresPublishedSnapshotAndSkipsDrafts(t *testing.T) {
 	}
 	if _, err = lib.RetryTelegram(site.ID); err == nil || api.edits != 1 {
 		t.Fatal("unpublished update sent")
+	}
+}
+
+func TestTelegramPostPublishPausesWithoutLosingHistory(t *testing.T) {
+	lib, api, _, site := telegramLibrary(t)
+	if _, err := lib.SaveArticle(site.ID, "", "Published title", "Published body"); err != nil {
+		t.Fatal(err)
+	}
+	if err := lib.ConfigureTelegram(site.ID, "@example", appTelegramToken); err != nil {
+		t.Fatal(err)
+	}
+	s, err := lib.open()
+	if err != nil {
+		t.Fatal(err)
+	}
+	snapshot, _, _, err := s.PublicationSnapshot(site.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	result := publisher.Result{Revision: snapshot.ContentRevision, CID: "bafy-test", IPNS: "k51-test"}
+	if _, err := s.SetPublishedRevision(site.ID, result.IPNS, result.CID, result.Revision); err != nil {
+		t.Fatal(err)
+	}
+	var job store.PublishJob
+	job.Task.SiteID = site.ID
+	lib.runQueuedPostPublishPlugins(job, &result)
+	if result.TelegramWarning != "" || api.sends != 1 {
+		t.Fatalf("post-publish action did not send the published article: sends=%d, warning=%q", api.sends, result.TelegramWarning)
+	}
+	if err := lib.SetTelegramPaused(site.ID, true); err != nil {
+		t.Fatal(err)
+	}
+	info, err := lib.TelegramInfo(site.ID)
+	if err != nil || !info.Configured || !info.Paused || info.SyncedCount != 1 {
+		t.Fatalf("pausing removed configuration or delivery history: %+v, %v", info, err)
+	}
+	if _, err := lib.RetryTelegram(site.ID); err == nil {
+		t.Fatal("manual retry accepted while the action was paused")
+	}
+	if err := lib.SetTelegramPaused(site.ID, false); err != nil {
+		t.Fatal(err)
+	}
+	lib.runQueuedPostPublishPlugins(job, &result)
+	if result.TelegramWarning != "" || api.sends != 1 || api.edits != 0 {
+		t.Fatalf("resuming duplicated delivery: sends=%d, edits=%d, warning=%q", api.sends, api.edits, result.TelegramWarning)
+	}
+	if _, err := lib.SaveArticle(site.ID, "", "Later change", "Unpublished body"); err != nil {
+		t.Fatal(err)
+	}
+	lib.runQueuedPostPublishPlugins(job, &result)
+	if result.TelegramWarning == "" || api.sends != 1 || api.edits != 0 {
+		t.Fatalf("action used a revision that the job did not publish: %+v", result)
 	}
 }
 

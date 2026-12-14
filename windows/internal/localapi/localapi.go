@@ -61,6 +61,7 @@ type Backend struct {
 }
 
 type Server struct {
+	lifecycleMu    sync.Mutex
 	mu             sync.Mutex
 	backend        Backend
 	server         *http.Server
@@ -246,6 +247,17 @@ func (srv *Server) appendLog(entry LogEntry) {
 }
 
 func (srv *Server) Sync(root string) error {
+	return srv.sync(root, false)
+}
+
+// StartConfigured uses the plugin's enablement and the saved port and credentials.
+func (srv *Server) StartConfigured(root string) error {
+	return srv.sync(root, true)
+}
+
+func (srv *Server) sync(root string, pluginEnabled bool) error {
+	srv.lifecycleMu.Lock()
+	defer srv.lifecycleMu.Unlock()
 	sc, err := loadStoredConfig(root)
 	srv.configMu.Lock()
 	srv.configPath, srv.configInfo, srv.configSnapshot = "", nil, storedConfig{}
@@ -254,19 +266,14 @@ func (srv *Server) Sync(root string) error {
 		applog.Global.Append(applog.CategoryAPI, "读取本地 API 配置失败："+err.Error())
 		return err
 	}
-	srv.mu.Lock()
-	if srv.running {
-		_ = srv.stopLocked()
-	}
-	if !sc.Enabled {
-		srv.mu.Unlock()
+	_ = srv.stopListener()
+	if !pluginEnabled && !sc.Enabled {
 		return nil
 	}
 	ln, err := net.Listen("tcp", fmt.Sprintf("127.0.0.1:%d", sc.Port))
 	if err != nil {
 		err = fmt.Errorf("无法监听本地 API 端口 %d：%w", sc.Port, err)
 		applog.Global.Append(applog.CategoryAPI, err.Error())
-		srv.mu.Unlock()
 		return err
 	}
 	actualPort := ln.Addr().(*net.TCPAddr).Port
@@ -274,6 +281,7 @@ func (srv *Server) Sync(root string) error {
 		Handler:           srv.buildHandler(root),
 		ReadHeaderTimeout: 10 * time.Second,
 	}
+	srv.mu.Lock()
 	srv.listener = ln
 	srv.root = root
 	srv.server = httpSrv
@@ -289,28 +297,25 @@ func (srv *Server) Sync(root string) error {
 }
 
 func (srv *Server) Close() error {
-	srv.mu.Lock()
-	defer srv.mu.Unlock()
-	return srv.stopLocked()
+	srv.lifecycleMu.Lock()
+	defer srv.lifecycleMu.Unlock()
+	return srv.stopListener()
 }
 
-func (srv *Server) stopLocked() error {
-	if !srv.running {
+func (srv *Server) stopListener() error {
+	srv.mu.Lock()
+	httpSrv, listener := srv.server, srv.listener
+	srv.server, srv.listener, srv.running = nil, nil, false
+	srv.mu.Unlock()
+	if httpSrv == nil {
 		return nil
 	}
-	srv.running = false
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 	defer cancel()
-	var err error
-	if srv.server != nil {
-		err = srv.server.Shutdown(ctx)
-		srv.server = nil
-	}
-	if srv.listener != nil {
-		_ = srv.listener.Close()
-		srv.listener = nil
-	}
+	err := httpSrv.Shutdown(ctx)
+	_ = listener.Close()
 	if err != nil {
+		_ = httpSrv.Close()
 		applog.Global.Append(applog.CategoryAPI, "停止本地 API 时发生错误："+err.Error())
 	} else {
 		applog.Global.Append(applog.CategoryAPI, "本地 API 已停止")

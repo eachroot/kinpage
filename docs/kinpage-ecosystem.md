@@ -18,13 +18,13 @@ EachRoot（森邻，繁体写作「森鄰」）是一个围绕个人数字空间
 
 | 产品或服务 | 现有源码仓库 | 用途 | 规划中的产品入口 |
 | --- | --- | --- | --- |
-| **Kinpage · 邻页** | [kinpage](https://github.com/puremixlab/kinpage) | 在 Windows 上管理资料库、写作、阅读、生成站点并查看各目标的发布结果 | `page.eachroot.org` |
-| **Kinpage Mobile · 邻页移动端** | [kinpage-mobile](https://github.com/puremixlab/kinpage-mobile) | 在 Android 上离线写稿、读订阅，确认后交给桌面发布 | 与桌面端共用 `page.eachroot.org` |
-| **Kinpin · 邻存** | [kinpin](https://github.com/puremixlab/kinpin) | 固定并核验整站文件，提供托管网址与历史快照 | `pin.eachroot.org` |
-| **KinTalk · 邻语** | [kin-nostr-comments](https://github.com/puremixlab/kin-nostr-comments) | 在静态文章页运行 `comments.js`，让读者签名留言和回复 | `talk.eachroot.org` |
-| **Ethna Relay · 评论中继** | [kin-nostr-relay](https://github.com/puremixlab/kin-nostr-relay) | 存储公开的 Nostr 签名事件，按文章提供查询和实时订阅 | 与评论组件共用 `talk.eachroot.org` |
-| **KinLink · 邻通** | [kin-remote](https://github.com/puremixlab/kin-remote) | 手机端、桌面端和设备中继共同提供远程协作。此仓库实现中继 Ethna Remote，负责转发工作区查询、发布请求和回执 | `link.eachroot.org` |
-| **Ethna · 开放网关** | [ethna-gateway](https://github.com/puremixlab/ethna-gateway) | Ethna Gateway 提供浏览器访问，Ethna DNS 负责把 ENS 内容记录转换为 DNSLink 记录 | 沿用 [ethna.me](https://ethna.me/) |
+| **Kinpage · 邻页** | [kinpage](https://github.com/eachroot/kinpage) | 在 Windows 上管理资料库、写作、阅读、生成站点并查看各目标的发布结果 | `page.eachroot.org` |
+| **Kinpage Mobile · 邻页移动端** | [kinpage-mobile](https://github.com/eachroot/kinpage-mobile) | 在 Android 上离线写稿、读订阅，确认后交给桌面发布 | 与桌面端共用 `page.eachroot.org` |
+| **Kinpin · 邻存** | [kinpin](https://github.com/eachroot/kinpin) | 固定并核验整站文件，提供托管网址与历史快照 | `pin.eachroot.org` |
+| **KinTalk · 邻语** | [kin-nostr-comments](https://github.com/eachroot/kin-nostr-comments) | 在静态文章页运行 `comments.js`，让读者签名留言和回复 | `talk.eachroot.org` |
+| **Ethna Relay · 评论中继** | [kin-nostr-relay](https://github.com/eachroot/kin-nostr-relay) | 存储公开的 Nostr 签名事件，按文章提供查询和实时订阅 | 与评论组件共用 `talk.eachroot.org` |
+| **KinLink · 邻通** | [kin-remote](https://github.com/eachroot/kin-remote) | 手机端、桌面端和设备中继共同提供远程协作。此仓库实现中继 Ethna Remote，负责转发工作区查询、发布请求和回执 | `link.eachroot.org` |
+| **Ethna · 开放网关** | [ethna-gateway](https://github.com/eachroot/ethna-gateway) | Ethna Gateway 提供浏览器访问，Ethna DNS 负责把 ENS 内容记录转换为 DNSLink 记录 | 沿用 [ethna.me](https://ethna.me/) |
 
 ## 域名分配
 
@@ -145,10 +145,19 @@ Kinpin 递归固定站点，核验数据块和首页，核验通过才切换托�
 - **其他集成**按需选用。Pinnable、Filebase 提供其他固定方式，Telegram 和 X 用于文章同步，Plausible 用于访问统计。详见 [Windows 使用指南](../windows/README.md)。
 - **[Planet](https://github.com/Planetable/Planet)** 是 macOS 上游项目。邻页保留部分模板并支持 `.planet` 备份导入导出。[PureKit](https://github.com/puremixlab/purekit) 是同样基于 MyGo 的 Go 界面组件库。两者都无需随邻页安装。
 
-维护评论组件时，从 `kin-nostr-comments` 构建 `dist/comments.js`，同步到 Kinpage 的 [web/comments.js](../windows/internal/nostrcomments/web/comments.js) 与中继仓库的 [deploy/v1/comments.js](https://github.com/puremixlab/kin-nostr-relay/blob/main/deploy/v1/comments.js)，并核对三份 SHA-256。已发布站点要重新发布才能更新本地副本。
+维护评论组件时，从 `kin-nostr-comments` 构建 `dist/comments.js`，同步到 Kinpage 的 [web/comments.js](../windows/internal/nostrcomments/web/comments.js) 与中继仓库的 [deploy/v1/comments.js](https://github.com/eachroot/kin-nostr-relay/blob/main/deploy/v1/comments.js)，并核对三份 SHA-256。已发布站点要重新发布才能更新本地副本。
 
 ## 开源组织与后续方向
 
-现有七个仓库继续使用 `puremixlab` 下的地址。未来可考虑建立 `EachRoot` GitHub 组织，保留项目仓库名，并按需增设 `website`、`docs`、`plugins` 和 `themes`。迁移前需要核对源码依赖、构建流程和部署引用。
+七个项目已迁入 [EachRoot GitHub 组织](https://github.com/eachroot)，仓库名保持不变。各项目的源码入口见[产品命名与项目分工](#产品命名与项目分工)。迁移只涉及代码托管，已发布的网站、评论脚本和设备配对继续使用[现有服务地址](#现有服务地址)。
+
+如果本地已有克隆，先用 `git remote -v` 确认 `origin` 指向原官方仓库。以 Kinpage 为例，按原有连接方式选择一条命令即可，无需重新克隆。使用个人 fork 的贡献者可更新指向官方仓库的 `upstream`，保留自己的 `origin`。
+
+| 连接方式 | 更新 Kinpage 官方仓库地址 |
+| --- | --- |
+| HTTPS | `git remote set-url origin https://github.com/eachroot/kinpage.git` |
+| SSH | `git remote set-url origin git@github.com:eachroot/kinpage.git` |
+
+其他六个项目将命令中的 `kinpage.git` 换成对应仓库名加 `.git`。完成后可用 `git ls-remote origin refs/heads/main` 核对远程主分支。官网、文档、插件和主题可根据需要在组织下另建仓库。
 
 未来还可以围绕个人空间探索自主数字身份（Identity）、个人数据空间（Vault）、社交网络（Network）和个人 AI 助手（Agent）。这些方向尚未作为独立产品推出。

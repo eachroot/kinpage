@@ -10,7 +10,7 @@
 
 ## 运行中继
 
-公网中继入口为 `https://remote.ethna.me`，使用 `/remote/v1` 接口。已配对设备可通过 `https://connect.ethna.me` 继续连接。独立项目 [kin-remote](https://github.com/puremixlab/kin-remote) 提供中继源码、Docker Compose 和 Nginx 站点配置。重启中继后，桌面会重新连接，手机可继续按原任务 ID 查询。
+公网中继入口为 `https://remote.ethna.me`，使用 `/remote/v1` 接口。已配对设备可通过 `https://connect.ethna.me` 继续连接。独立项目 [kin-remote](https://github.com/eachroot/kin-remote) 提供中继源码、Docker Compose 和 Nginx 站点配置。重启中继后，桌面会重新连接，手机可继续按原任务 ID 查询。
 
 使用自托管中继时，在桌面设置中填写自己的 HTTPS 地址。发布方可在构建桌面程序时通过 Go 链接参数 `-X=main.remoteRelayOrigin=https://remote.ethna.me` 预置统一地址。这样的桌面版本中，用户在设置里启用连接后即可扫码。Windows 主动建立 WSS 连接，家庭路由器无需开放入站端口。手机从扫码得到同一个 HTTPS 地址，发布后的公开文章由站点的托管服务提供。
 

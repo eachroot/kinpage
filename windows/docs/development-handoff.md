@@ -4,7 +4,7 @@
 
 ## 工作区
 
-- 后续开发目录为 `D:\iip\planet-windows-open-source`。基线提交 `6c5cca5` 已推送到 `origin/main`，远程仓库为 `Stdq123/planet-windows`。[GitHub 提交](https://github.com/Stdq123/planet-windows/commit/6c5cca5e028cfde8037e574ceaa9eccf5c61cc19)
+- 后续开发目录为 `D:\iip\planet-windows-open-source`。基线提交 `6c5cca5` 已推送到 `origin/main`，当时的远程仓库为 `Stdq123/planet-windows`。[GitHub 提交](https://github.com/eachroot/kinpage/commit/6c5cca5e028cfde8037e574ceaa9eccf5c61cc19)
 - `D:\iip\Planet` 是 macOS 原版参考，`D:\iip\planet-windows` 是旧开发工作区。后续改动和提交都在 `planet-windows-open-source` 进行。
 - 项目是 macOS Planet 的独立 Windows 移植，目标是尽量覆盖原版功能。技术路线为 Go、MyGo、WebView2 和 TypeScript，明确排除 Electron 和 Swift。默认使用 PowerShell 和 UTF-8。
 

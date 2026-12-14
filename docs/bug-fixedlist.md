@@ -134,7 +134,7 @@
 
 - **优先级** P1
 - **状态** 已关闭。现阶段仅 Microsoft Store 渠道保留签名，其他分发渠道不签名。
-- **历史证据** GitHub 将 `v0.1.0` 标记为正式发布。当时下载的 NSIS 和 MSIX 均与公布的 SHA-256 一致，Windows 对两份文件均返回 `NotSigned`。 [发行页](https://github.com/eachroot/kinpage/releases/tag/v0.1.0)
+- **历史证据** GitHub 曾将 `v0.1.0` 标记为正式发布。当时下载的 NSIS 和 MSIX 均与公布的 SHA-256 一致，Windows 对两份文件均返回 `NotSigned`。原发行附件已无法通过该版本的发行页获取，仍可查阅 [v0.1.0 源码标签](https://github.com/eachroot/kinpage/tree/v0.1.0)。
 - **历史处置** 当时已在中英文下载入口标出 `v0.1.0` 的 NSIS、MSIX 未签名。本机证书库未找到代码签名证书。原处理计划是在下一稳定版核验第一方程序及分发包的签名和发布者。 [中文 README](../README_zh.md) · [英文 README](../README.md)
 - **原验收要求** 最终安装包需要对应的 SHA-256、源码清单和 Windows 10/11 原生安装、升级、卸载验收记录。 [发行规范](releasing.md)
 

@@ -121,7 +121,10 @@ func TestNostrTrialSnapshot(t *testing.T) {
 	if destination == "" || origin == "" {
 		t.Skip("set KINPAGE_NOSTR_TRIAL_OUTPUT and KINPAGE_NOSTR_TRIAL_ORIGIN")
 	}
-	relay := "wss://" + strings.TrimPrefix(strings.TrimRight(origin, "/"), "https://") + "/relay"
+	relay := os.Getenv("KINPAGE_NOSTR_TRIAL_RELAY")
+	if relay == "" {
+		relay = "wss://" + strings.TrimPrefix(strings.TrimRight(origin, "/"), "https://") + "/relay"
+	}
 	lib, root, site, article := nostrTrialSite(t, origin, relay)
 	if id := os.Getenv("KINPAGE_NOSTR_TRIAL_ARTICLE"); id != "" {
 		article.ID = id

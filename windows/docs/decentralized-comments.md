@@ -39,7 +39,7 @@ KinPin 按站点的 IPNS 或 ENS 来源固定和核验网站快照。`ethna-gate
 - Windows 上确认没有 Kinpage 进程。两个隔离浏览器会话通过符合 NIP-07 接口的测试签名器分别发送顶层评论和回复，中继均返回接收成功。新会话从公开文章和另一访问路径回读同一讨论串。
 - Windows 端用同一同步代码从中继查询并验签这两个事件，然后发布含归档的新版网站。部署更新后，中继仍返回原事件 ID，浏览器禁用 JavaScript 后也能直接读到静态归档中的评论和回复。仓库测试验证停用后重新构建时移除评论区，并保持发布缓存完整。
 
-复现试点快照时，从 `windows/` 使用 `TestNostrTrialSnapshot`。设置 `KINPAGE_NOSTR_TRIAL_ORIGIN` 为测试 HTTPS 站点地址，设置 `KINPAGE_NOSTR_TRIAL_OUTPUT` 为新输出目录。重新生成同一篇文章时传入首次输出的文章 ID 至 `KINPAGE_NOSTR_TRIAL_ARTICLE`。设置 `KINPAGE_NOSTR_TRIAL_ARCHIVE=1` 可从该站点的测试中继回读并归档已提交事件。测试中继部署示例限定一个讨论串。 [试点快照测试](../library_nostr_comments_test.go) · [试点中继](../testdata/nostr-trial-relay.mjs)
+复现试点快照时，从 `windows/` 使用 [试点快照测试](../library_nostr_comments_test.go) `TestNostrTrialSnapshot`。设置 `KINPAGE_NOSTR_TRIAL_ORIGIN` 为测试 HTTPS 站点地址，设置 `KINPAGE_NOSTR_TRIAL_OUTPUT` 为新输出目录。独立中继另设 `KINPAGE_NOSTR_TRIAL_RELAY` 为实际 WSS 地址，留空时沿用同域 `/relay` 试点。重新生成同一篇文章时传入首次输出的文章 ID 至 `KINPAGE_NOSTR_TRIAL_ARTICLE`。设置 `KINPAGE_NOSTR_TRIAL_ARCHIVE=1` 可从该中继回读并归档已提交事件。仅对合成测试文章使用此自动批准模式。
 
 ## 评论如何关联到文章
 
@@ -89,9 +89,22 @@ Windows 在发布暂存目录中生成每篇文章的 `comments.json`，并把�
 
 ## 服务端节点
 
-### 部署一台试点中继
+中继的代码、部署、数据库和运维由独立项目 `kin-nostr-relay` 管理。该项目根目录的 `README.md` 说明如何用 Compose 运行 strfry、配置 Nginx、验收及恢复数据。`trial/` 保留单讨论串 Cloudflare 测试中继。Windows 仓库只保留客户端、网站发布组件和测试快照生成器，构建桌面应用无需检出中继项目。
 
-1. **准备入口。** 用 Linux、Docker Compose 和 Nginx 部署独立的 Nostr 服务，首版候选为 strfry。拟议官方入口为 `wss://comments.ethna.me/`。配置 DNS、TLS 和 WebSocket Upgrade，验证长连接和重连。若沿用 `ethna.me`，核对现有 Cloudflare 通配 Worker 路由，确保评论流量命中中继。 [strfry](https://github.com/hoytech/strfry) · [网关部署说明](https://github.com/puremixlab/ethna-gateway#部署)
+### 接入独立中继
+
+1. 从文章 HTML 的 `data-comment-config` 取 `topic`，在中继的 `config/topics.txt` 中登记完整标识，或登记站点根地址以接受其下的 UUID 文章。当前锁定的 [strfry 索引](https://github.com/hoytech/strfry/blob/e96f967323b5a8ce375e0f3417d17722d8e15402/src/constants.h) 要求完整标识不超过 255 字节。已发布站点保留原根地址、文章 UUID 和尾斜杠。
+2. 先在测试文章上验证新中继的写入、回复、订阅和重启回读。迁移时先转存原始签名事件并核对新旧事件 ID。静态归档只包含已批准的评论，不能代替完整中继备份。
+3. 在「插件」启用「Nostr 评论」，打开对应站点设置，将中继改为已验收的 `wss://` 地址，保留评论标识根地址并重新发布。检查站点 CSP 的 `connect-src` 允许该地址。旧快照仍连接旧中继，切换期间需处理旧端新增留言。
+4. 关闭 Kinpage，在新页面用两位读者的签名器留言和回复。用新会话回读，再启动桌面端同步。自建首版仅接收登记范围内的 `kind:1111`，下文的撤回、双节点和自动回补属于后续验收项。
+
+### 自建节点验收
+
+本地已用 Docker 运行独立 strfry，Nginx 分别提供 HTTPS 测试文章和 WSS 中继。两个 Chrome 会话在没有 Kinpage 进程时通过 Notebook 文章页完成签名留言和回复，新会话正确回读。Windows 端使用仅对测试进程生效的证书信任设置，通过原同步代码读回并归档 6 条签名事件。另在空卷完成导入和 ID 核对，并将原 Cloudflare 试点的两条已公开归档迁入本地实例，重复执行未新增事件。这些结果限于本机，不代表公网域名、正式证书或异机容灾已经验收。
+
+### 公网部署与后续验收
+
+1. **准备入口。** 用 Linux、Docker Compose 和 Nginx 部署独立的 strfry 服务。拟议官方入口为 `wss://comments.ethna.me/`。配置 DNS、TLS 和 WebSocket Upgrade，验证长连接和重连。若沿用 `ethna.me`，核对现有 Cloudflare 通配 Worker 路由，确保评论流量命中中继。 [strfry](https://github.com/hoytech/strfry) · [网关部署说明](https://github.com/puremixlab/ethna-gateway#部署)
 2. **持久化与接入策略。** 锁定已验收的中继版本，把 LMDB 放入独立持久卷。试点手动登记可接受评论的站点与文章标识，开放读取。写入策略核对签名、事件类型、文章作用域和正文大小，限制每 IP、公钥和连接的频率与查询资源。写入节点同步登记规则；站点登记校验与读者的签名分开处理。 [strfry 插件接口](https://github.com/hoytech/strfry/blob/master/docs/plugins.md)
 3. **对外能力验证。** 验证 NIP-11 信息入口，以及 NIP-01 的 `EVENT`、`OK`、`REQ`、`EOSE` 和 `CLOSE`。用测试站点写入一条 `kind:1111` 评论，按大写 `#I` 查询。重启容器后，再查同一事件 ID。验证与本站评论匹配且由原作者签名的 `kind:5` 撤回事件能入库并参与节点同步。 [NIP-11](https://github.com/nostr-protocol/nips/blob/master/11.md) · [NIP-01](https://github.com/nostr-protocol/nips/blob/master/01.md)
 4. **备份与监控。** 定期导出 JSONL 到另一位置，同时备份节点配置和接入登记。配置磁盘用量、连接数、写入拒绝、读写探测及备份失败告警。用独立测试实例演练导入，校验原事件 ID 和签名仍有效，并检查撤回记录。部署交付包括 Compose、反代配置、写入策略、探测及恢复步骤。 [strfry 导入导出](https://github.com/hoytech/strfry#exporting-data)

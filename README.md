@@ -77,7 +77,9 @@
 
 ## Publishing Ecosystem
 
-Publishing a decentralized site from a desktop app traditionally stops working the moment your computer goes offline. Kinpage now connects three companion services into an end-to-end publishing pipeline so readers can open your ENS or IPNS site from any regular browser—even after you shut down your PC:
+The [EachRoot ecosystem guide (简体中文)](docs/kinpage-ecosystem.md) maps seven projects to their proposed product names and [domains](docs/kinpage-ecosystem.md#域名分配). It follows an article from an Android draft to desktop publishing, online hosting, and reader replies. Existing static sites can also [add Nostr comments with one script](https://comments.ethna.me/#guide).
+
+For sites published to IPFS, these services provide browser access, name resolution, and online hosting.
 
 1. **Public Gateway & Entry Portal — [`ethna.me`](https://ethna.me/)**
    Lets visitors open ENS and IPNS sites directly in a standard browser with zero extensions. The bilingual (English / Chinese) portal showcases how an ENS name like `puremix.eth` maps to an instant web address, supports direct address navigation, and ships with full share cards, SEO metadata, and regional access notices. Sites can be shared in two forms:
@@ -90,9 +92,9 @@ Publishing a decentralized site from a desktop app traditionally stops working t
    When the gateway resolves a `.eth` name such as `puremix.eth`, our self-hosted resolver queries Ethereum for its on-chain ENS Content Hash and translates it into a Kubo-compatible DNSLink `TXT` record pointing to the site's current IPNS name or CID. Backed by Redis caching on dedicated infrastructure, it keeps ENS-to-IPNS lookups fast and reliable.
 
 3. **Verified Pinning & Hosting — [Kinpin (`pin.ethna.me`)](https://pin.ethna.me/activate)**
-   Site owners sign in with a wallet, register an ENS or IPNS name with an activation code, and obtain a site token ([Activate](https://pin.ethna.me/activate) · [Site Settings](https://pin.ethna.me/settings)). Kinpin tracks every update and pins the full site bundle—pages, images, and stylesheets—on online servers. The live hosted URL switches atomically only after a new version is completely fetched and verified; while syncing, readers continue seeing the previous verified release, and every historical build retains its own snapshot URL. Kinpage integrates directly with the Kinpin API to trigger syncs and inspect verification status after publishing.
+   Site owners [register an ENS or IPNS name](https://pin.ethna.me/activate) and obtain a site token from the [console](https://pin.ethna.me/console). Kinpin tracks updates and pins the full site, including pages, images, and stylesheets. The hosted URL switches only after the new version has been fetched and verified. Readers can still access the previous version during a sync, and each historical snapshot has its own URL. Kinpage can trigger a sync and check verification status after publishing.
 
-**End-to-end workflow:** Write and publish in Kinpage as usual. Once Kinpin finishes verifying the latest revision (with *"Serve verified releases via public gateway"* enabled and your `.eth` record pointing to the same publishing source), you can turn off your computer—visitors opening `puremix.ethna.me` continue to receive every article and image directly from online servers.
+**Before shutting down your PC**, check that the root CID verified by Kinpin matches the version you just published. Readers can use the hosted URL. With *"Serve verified releases via public gateway"* enabled and `puremix.eth` still pointing to the same source, readers can also keep using `puremix.ethna.me`.
 
 ## Screenshots
 

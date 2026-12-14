@@ -35,7 +35,7 @@ func (b *nostrUIBackend) ReviewNostrComment(_, _ string, decision nostrcomments.
 }
 
 func TestNativeNostrPluginSiteSettingsAndInbox(t *testing.T) {
-	site := store.Site{ID: "site1", Name: "Notebook"}
+	site := store.Site{ID: "site1", Name: "Notebook", CustomCodeBodyEndEnabled: true, CustomCodeBodyEnd: `<script src="https://pin.ethna.me/comments.js"></script>`}
 	backend := &nostrUIBackend{
 		fakeBackend: fakeBackend{sites: []store.Site{site}},
 		config:      nostrcomments.Config{Enabled: true, Relay: "wss://trial.example", Root: "https://trial.example/"},
@@ -54,6 +54,15 @@ func TestNativeNostrPluginSiteSettingsAndInbox(t *testing.T) {
 	tt.Frame()
 	if err := tt.Click("Nostr 评论 (插件 · Nostr 评论)"); err != nil {
 		t.Fatal(err)
+	}
+	if !tt.HasText(app.t("nostr.legacyComments")) {
+		t.Fatal("site settings did not warn about the existing Kinpin script")
+	}
+	app.sites[0].CustomCodeBodyEndEnabled = false
+	app.sites[0].ContentRevision++
+	tt.Frame()
+	if tt.HasText(app.t("nostr.legacyComments")) {
+		t.Fatal("warning stayed visible after disabling the old script")
 	}
 	if err := tt.Click("同步评论"); err != nil {
 		t.Fatal(err)

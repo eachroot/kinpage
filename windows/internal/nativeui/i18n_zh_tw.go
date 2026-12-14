@@ -5,6 +5,7 @@ var i18nZhTW = map[string]string{
 	"nostr.title":                   "Nostr 評論",
 	"nostr.description":             "在站台設定開放公開留言和回覆，審核評論並隨站台封存。",
 	"nostr.enableSite":              "在已發佈的網站上開放評論",
+	"nostr.legacyComments":          "發佈時會略過 pin.ethna.me/comments.js，保留已儲存的自訂程式碼。舊留言不會自動移轉。",
 	"nostr.relay":                   "Nostr 中繼",
 	"nostr.root":                    "固定的 HTTPS 站台位址",
 	"nostr.rootHelp":                "用於關聯原討論串。已有 IPNS 位址的站台可以留空。",

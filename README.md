@@ -72,7 +72,7 @@
 ### Templates, Backups, Web3 & Integrations
 - **13 Built-In Templates** — Planet collection and KinPage original layouts, with sandboxed in-app previews and static HTML export.
 - **Portable Data** — `.planet` backup import/export and custom repository relocation.
-- **Hosting & Deployments** — **KinPin** (`pin.ethna.me`) verified hosting, Cloudflare Pages, SSH/rsync, Pinnable, and Filebase.
+- **Hosting & Deployments** — **KinPin** (`kinpin.eachroot.com`) verified hosting, Cloudflare Pages, SSH/rsync, Pinnable, and Filebase.
 - **Web3 & Social Sync** — Farcaster `.well-known/farcaster.json`, EIP-681 ETH creator tipping, Plausible analytics, Telegram, and X sync.
 
 ## Publishing Ecosystem
@@ -91,8 +91,8 @@ For sites published to IPFS, these services provide browser access, name resolut
 2. **Self-Hosted DNSLink Resolver — [`dns.ethna.me`](https://dns.ethna.me/dns-query?name=_dnslink.puremix.eth&type=TXT)**
    When the gateway resolves a `.eth` name such as `puremix.eth`, our self-hosted resolver queries Ethereum for its on-chain ENS Content Hash and translates it into a Kubo-compatible DNSLink `TXT` record pointing to the site's current IPNS name or CID. Backed by Redis caching on dedicated infrastructure, it keeps ENS-to-IPNS lookups fast and reliable.
 
-3. **Verified Pinning & Hosting — [KinPin (`pin.ethna.me`)](https://pin.ethna.me/activate)**
-   Site owners [register an ENS or IPNS name](https://pin.ethna.me/activate) and obtain a site token from the [console](https://pin.ethna.me/console). KinPin tracks updates and pins the full site, including pages, images, and stylesheets. The hosted URL switches only after the new version has been fetched and verified. Readers can still access the previous version during a sync, and each historical snapshot has its own URL. KinPage can trigger a sync and check verification status after publishing.
+3. **Verified Pinning & Hosting — [KinPin (`kinpin.eachroot.com`)](https://kinpin.eachroot.com/activate)**
+   Site owners [register an ENS or IPNS name](https://kinpin.eachroot.com/activate) and obtain a site token from the [console](https://kinpin.eachroot.com/console). KinPin tracks updates and pins the full site, including pages, images, and stylesheets. The hosted URL switches only after the new version has been fetched and verified. Readers can still access the previous version during a sync, and each historical snapshot has its own URL. KinPage can trigger a sync and check verification status after publishing.
 
 **Before shutting down your PC**, check that the root CID verified by KinPin matches the version you just published. Readers can use the hosted URL. With *"Serve verified releases via public gateway"* enabled and `puremix.eth` still pointing to the same source, readers can also keep using `puremix.ethna.me`.
 

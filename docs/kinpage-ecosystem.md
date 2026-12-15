@@ -41,7 +41,7 @@ EachRoot（森邻，繁体写作「森鄰」）是一个围绕个人数字空间
 
 ### 产品官网与服务地址
 
-产品官网和官方服务都用完整的小写产品名。`.org` 提供介绍、下载和文档，`.com` 用于官方服务。KinLink 已启用新中继。KinPin 正在验证登录与管理服务，仍使用[现有服务地址](#现有服务地址)。
+产品官网和官方服务都用完整的小写产品名。`.org` 提供介绍、下载和文档，`.com` 用于官方服务。KinLink 和 KinPin 已启用官方服务。已有配置可继续使用原地址，详见[现有服务地址](#现有服务地址)。
 
 | 产品 | 官网 | 规划服务域名 | 用途 |
 | --- | --- | --- | --- |
@@ -76,7 +76,7 @@ EachRoot（森邻，繁体写作「森鄰」）是一个围绕个人数字空间
 | --- | --- | --- |
 | 公共网关 | [ethna.me](https://ethna.me/)、`<名称>.ethna.me` | 单级 ENS 名称可通过对应子域访问。原生 IPNS 和多级 ENS 可走 `/ipns/<名称>/` |
 | DNSLink 解析 | `dns.ethna.me/dns-query` | 供 Kubo 等客户端查询 ENS 网站记录 |
-| KinPin 管理 | [pin.ethna.me](https://pin.ethna.me/) | 站点开通、工作台、同步和管理 API |
+| KinPin 管理 | [kinpin.eachroot.com](https://kinpin.eachroot.com/console) | 开通站点、登录、同步和管理 API。原管理地址 `pin.ethna.me` 仍兼容已有客户端，IPFS 直连地址保持不变 |
 | KinPin 托管 | `<slug>--pin.ethna.me`、`<slug>--<快照编号>--pin.ethna.me` | 分别访问当前已核验版本和指定快照，`slug` 是托管站点名 |
 | KinTalk-kit 网页评论 | [comments.ethna.me](https://comments.ethna.me/)、`https://comments.ethna.me/v1/comments.js` | 第三方静态网站可直接引入脚本。KinPage 在启用插件并为站点开放评论后，发布时自动打包本地脚本 |
 | KinTalk 评论中继 | `wss://comments.ethna.me/` | 浏览器直接连接，收发留言和回复 |
@@ -124,7 +124,7 @@ flowchart TB
 | 你想做什么 | 具体做法 | 怎样判断成功 |
 | --- | --- | --- |
 | 让读者用浏览器访问 | 在 [ethna.me](https://ethna.me/) 输入名称。单级 ENS 可分享 [puremix.ethna.me](https://puremix.ethna.me/)，原生 IPNS 和多级 ENS 可走 `/ipns/<名称>/` 路径 | 在浏览器打开文章并检查图片和样式。网关缓存可能被回收 |
-| 让在线节点保留整站 | 在 [KinPin 开通页](https://pin.ethna.me/activate) 登记 ENS 或 IPNS 来源，把站点令牌填入「站点设置 → 外部服务」 | 查看发布任务或 [KinPin 工作台](https://pin.ethna.me/console)，确认已核验快照的根 CID **等于本次发布的 CID** |
+| 让在线节点保留整站 | 在 [KinPin 开通页](https://kinpin.eachroot.com/activate) 登记 ENS 或 IPNS 来源，把站点令牌填入「站点设置 → 外部服务」 | 查看发布任务或 [KinPin 工作台](https://kinpin.eachroot.com/console)，确认已核验快照的根 CID **等于本次发布的 CID** |
 | 沿用单级 ENS 的网关网址 | 在 KinPin 开启「通过公共网关提供已核验版本」，保持 ENS 内容记录指向同一来源 | 有匹配快照时网关优先使用它。否则按当前名称记录解析。原生 IPNS 也可直接分享 KinPin 的托管网址 |
 | 使用现有网站空间 | 把生成的站点部署到 Cloudflare Pages 或通过 SSH/rsync 上传到自己的服务器 | 打开目标站点的 HTTPS 文章地址。此路径可独立于 KinPin 和 Ethna 使用 |
 

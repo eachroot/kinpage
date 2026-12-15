@@ -167,7 +167,8 @@ func TestKinpinServerOrigin(t *testing.T) {
 		want    string
 		wantErr bool
 	}{
-		{"", DefaultKinpinBaseURL, false},
+		{"", "https://kinpin.eachroot.com", false},
+		{"https://pin.ethna.me", "https://pin.ethna.me", false},
 		{"http://localhost:8790", "http://localhost:8790", false},
 		{"http://localhost:8790/", "http://localhost:8790", false},
 		{"http://127.0.0.1:8790", "http://127.0.0.1:8790", false},

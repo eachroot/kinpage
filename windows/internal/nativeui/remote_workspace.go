@@ -1,6 +1,7 @@
 package nativeui
 
 import (
+	"cmp"
 	"strings"
 	"time"
 
@@ -51,7 +52,7 @@ func (a *App) registerRemoteWorkspacePlugin(backend remoteWorkspaceBackend) {
 			view:     a.viewRemoteWorkspace,
 			refresh: func() {
 				if status, err := backend.RemoteWorkspaceStatus(); err == nil {
-					a.toolsModal.remote.relay = status.Relay
+					a.toolsModal.remote.relay = cmp.Or(status.Relay, backend.DefaultRemoteRelay())
 				}
 			},
 		},
@@ -83,11 +84,9 @@ func (a *App) viewRemoteWorkspace(c *ui.Context) {
 			ui.Box(c).Size(8, 8).Radius(4).Background(dot)
 			ui.Text(c, label).Font(macPlanetFont).FontWeight(600).FontSize(13).TextColor(pal.prefsInk)
 		})
-		if managedRelay == "" {
-			macField(c, a.t("settings.remote.address"), "", pal, func() {
-				ui.TextInput(c.Key("remote-relay-address"), &state.relay).Placeholder("https://").AlignSelf(ui.Stretch)
-			})
-		}
+		macField(c, a.t("settings.remote.address"), "", pal, func() {
+			ui.TextInput(c.Key("remote-relay-address"), &state.relay).Placeholder("https://").AlignSelf(ui.Stretch)
+		})
 		ui.Row(c).Gap(8).Wrap().Children(func() {
 			origin := strings.TrimSpace(state.relay)
 			if managedRelay != "" {

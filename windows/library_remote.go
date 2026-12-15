@@ -10,8 +10,8 @@ import (
 	"windows/internal/remoteworkspace"
 )
 
-// Set at build time for distributions that include a managed relay address.
-var remoteRelayOrigin string
+// Distributions can override this suggestion at build time. Saved relays take priority.
+var remoteRelayOrigin = "https://kinlink.eachroot.com"
 
 func (l *Library) openRemoteWorkspace(changed func()) bool {
 	root, err := mygo.App.Path(mygo.PathUserData)

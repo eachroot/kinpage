@@ -77,7 +77,7 @@
 
 ## 发布与在线访问生态
 
-[EachRoot（森邻）生态说明](docs/kinpage-ecosystem.md) 介绍七个项目的分工与[域名规划](docs/kinpage-ecosystem.md#域名分配)，并用一篇文章串起手机交稿、桌面发布、在线托管和读者留言。[KinLink](https://github.com/eachroot/kinlink) 负责设备协同，[KinTalk（邻语）](https://github.com/eachroot/kintalk) 提供评论服务，[KinTalk-kit](https://github.com/eachroot/kintalk-kit) 是网页评论组件。已有静态网站也可以[用一行脚本接入评论](docs/kinpage-ecosystem.md#给已有静态网站加评论)。
+[EachRoot（森邻）生态说明](docs/kinpage-ecosystem.md) 介绍七个项目的分工与[域名规划](docs/kinpage-ecosystem.md#域名分配)，并用一篇文章串起手机交稿、桌面发布、在线托管和读者留言。[KinLink](https://kinlink.eachroot.org/zh/) 负责设备协同，[KinTalk（邻语）](https://kintalk.eachroot.org/zh/) 提供评论服务，[KinTalk-kit](https://github.com/eachroot/kintalk-kit) 是网页评论组件。已有静态网站也可以[用一行脚本接入评论](docs/kinpage-ecosystem.md#给已有静态网站加评论)。
 
 使用 IPFS 发布时，以下服务分别负责浏览器访问、域名解析和在线托管。
 

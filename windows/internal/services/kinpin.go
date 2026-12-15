@@ -320,6 +320,10 @@ func KinpinSwarmAddress(server, peerID string) (string, bool) {
 	if port == "" {
 		port = "443"
 	}
+	// The managed API and its IPFS peer use different origins. Preserve custom endpoints.
+	if port == "443" && strings.EqualFold(host, "kinpin.eachroot.com") {
+		host = "pin.ethna.me"
+	}
 	// The Kubo RPC resolves DNS before dialing. Carry the hostname through TLS and HTTP.
 	protocol, tls := "dns", "/tls/sni/"+host
 	if ip := net.ParseIP(host); ip != nil {

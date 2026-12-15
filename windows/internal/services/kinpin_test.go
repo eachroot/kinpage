@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"strings"
 	"testing"
 )
@@ -349,5 +350,31 @@ func TestKinpinClientEndpointsAndSyncFlow(t *testing.T) {
 	}
 	if !KinpinSiteMatchesCID(status, cid) || status.Current == nil || status.Current.URL == "" {
 		t.Fatalf("expected verified snapshot matching CID, got %+v", status)
+	}
+}
+
+func TestKinpinImplicitSavedServerRemainsLocal(t *testing.T) {
+	root := t.TempDir()
+	path, err := configPath(root, "old-site", "kinpin", true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw, err := json.Marshal(Config{Name: "example", Token: "synthetic-old-token"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	sealed, err := protect(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, sealed, 0600); err != nil {
+		t.Fatal(err)
+	}
+	got, err := LoadConfig(root, "old-site", "kinpin")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Server != "http://localhost:8790" || got.Token != "synthetic-old-token" {
+		t.Fatal("the stored credential must remain bound to its original loopback endpoint")
 	}
 }

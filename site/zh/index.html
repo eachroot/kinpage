@@ -4,12 +4,14 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="theme-color" content="#FFFFFF" />
-  <title>邻页 · Kinpage — Windows 原生去中心化写作与阅读工具</title>
-  <meta name="description" content="邻页（Kinpage）是一款 Windows 原生桌面应用：在本地用 Markdown 写作，直接发布至 IPFS 与 ENS，也支持离线订阅阅读。" />
+  <title>邻页 · KinPage — Windows 原生去中心化写作与阅读工具</title>
+  <meta name="description" content="邻页（KinPage）是一款 Windows 原生桌面应用：在本地用 Markdown 写作，直接发布至 IPFS 与 ENS，也支持离线订阅阅读。" />
   <link rel="icon" type="image/svg+xml" href="../favicon.svg" />
   <link rel="icon" href="../favicon.ico" sizes="any" />
-  <link rel="alternate" hreflang="zh-CN" href="./" />
-  <link rel="alternate" hreflang="en" href="../" />
+  <link rel="canonical" href="https://kinpage.eachroot.org/zh/" />
+  <link rel="alternate" hreflang="en" href="https://kinpage.eachroot.org/" />
+  <link rel="alternate" hreflang="zh-CN" href="https://kinpage.eachroot.org/zh/" />
+  <link rel="alternate" hreflang="x-default" href="https://kinpage.eachroot.org/" />
   <link rel="stylesheet" href="../styles.css" />
 </head>
 <body>
@@ -25,7 +27,7 @@
           </svg>
         </span>
         <span>邻页</span>
-        <span class="brand-sub nav-hide-mobile">Kinpage</span>
+        <span class="brand-sub nav-hide-mobile">KinPage</span>
       </a>
 
       <nav class="header-nav" aria-label="主导航">
@@ -53,7 +55,7 @@
             <path fill="#333432" d="M56 32H160A24 24 0 0 1 184 56V76H96A16 16 0 0 0 80 92V144H56A24 24 0 0 1 32 120V56A24 24 0 0 1 56 32Z"/>
             <path fill="#4F6B5B" d="M56 32H160A24 24 0 0 1 184 56V76H96A16 16 0 0 0 80 92V144H56A24 24 0 0 1 32 120V56A24 24 0 0 1 56 32Z" transform="rotate(180 128 128)"/>
           </svg>
-          <span>Windows x64 原生应用 · v{{VERSION}} · MIT 开源</span>
+          <span>Windows x64 原生应用{{RELEASE_LABEL}} · MIT 开源</span>
         </div>
 
         <h1 class="display-title">
@@ -66,7 +68,7 @@
 
         <div class="hero-actions">
           <div class="download-split">
-            <a class="download-primary" href="https://github.com/eachroot/kinpage/releases/latest" target="_blank" rel="noopener noreferrer">
+            <a class="download-primary" href="{{SETUP_URL}}">
               下载 Windows 安装包
             </a>
             <button
@@ -84,13 +86,13 @@
             </button>
 
             <div id="download-menu" class="download-menu" role="menu" hidden>
-              <a class="download-menu-item" role="menuitem" href="https://apps.microsoft.com/detail/9NJ4SKP15ZSD?hl=zh-cn&gl=CN&mode=direct" target="_blank" rel="noopener noreferrer">
+              <a class="download-menu-item" role="menuitem" href="https://apps.microsoft.com/detail/9NJ4SKP15ZSD?hl=zh-cn&amp;mode=direct" target="_blank" rel="noopener noreferrer">
                 <span>Microsoft Store</span>
                 <span class="download-menu-meta">MSIX · 推荐</span>
               </a>
-              <a class="download-menu-item" role="menuitem" href="https://github.com/eachroot/kinpage/releases/latest" target="_blank" rel="noopener noreferrer">
+              <a class="download-menu-item" role="menuitem" href="{{RELEASE_URL}}" target="_blank" rel="noopener noreferrer">
                 <span>GitHub Releases</span>
-                <span class="download-menu-meta">x64 · v{{VERSION}}</span>
+                <span class="download-menu-meta">x64{{RELEASE_LABEL}}</span>
               </a>
               <div class="download-menu-divider"></div>
               <a class="download-menu-item" role="menuitem" href="https://github.com/eachroot/kinpage/blob/main/README_zh.md#%E4%BB%8E%E6%BA%90%E7%A0%81%E8%BF%90%E8%A1%8C" target="_blank" rel="noopener noreferrer">
@@ -104,10 +106,17 @@
             </div>
           </div>
 
-          <a class="btn-secondary" href="https://apps.microsoft.com/detail/9NJ4SKP15ZSD?hl=zh-cn&gl=CN&mode=direct" target="_blank" rel="noopener noreferrer">
+          <a class="btn-secondary" href="https://apps.microsoft.com/detail/9NJ4SKP15ZSD?hl=zh-cn&amp;mode=direct" target="_blank" rel="noopener noreferrer">
             Microsoft Store 获取
           </a>
         </div>
+        <details class="installer-info">
+          <summary>安装说明和文件校验</summary>
+          <p>已通过 Microsoft Store 安装？请在商店更新，沿用原应用身份。独立版 x64 安装程序由 GitHub 分发。</p>
+          <p>如需校验，在 PowerShell 中用 <code>Get-FileHash</code> 计算安装文件的 SHA-256，再逐位比对。</p>
+          {{CHECKSUM}}
+          <a href="{{RELEASE_URL}}">发布说明和其他文件 ↗</a>
+        </details>
 
         <div class="hero-sublinks">
           <a href="https://awesomemygo.dev/apps/planet-windows" target="_blank" rel="noopener noreferrer">Awesome MyGo</a>
@@ -129,7 +138,7 @@
                 data-view-tab
                 data-light-src="../assets/screenshots/zh/workspace-dashboard.png"
                 data-dark-src="../assets/screenshots/zh/workspace-dashboard-dark.png"
-                data-alt="邻页（Kinpage）原生写作台"
+                data-alt="邻页（KinPage）原生写作台"
                 data-caption="写作台 · 日期刊头、14 周写作热力条与 3D 成就徽章"
               >
                 写作台
@@ -142,7 +151,7 @@
                 data-view-tab
                 data-light-src="../assets/screenshots/zh/subscription-reader.png"
                 data-dark-src="../assets/screenshots/zh/subscription-reader-dark.png"
-                data-alt="邻页（Kinpage）三栏订阅阅读"
+                data-alt="邻页（KinPage）三栏订阅阅读"
                 data-caption="三栏阅读器 · 统一订阅 RSS、Atom、IPNS 与 .eth 站点"
               >
                 订阅阅读
@@ -155,7 +164,7 @@
                 data-view-tab
                 data-light-src="../assets/screenshots/zh/writing-editor.png"
                 data-dark-src="../assets/screenshots/zh/writing-editor-dark.png"
-                data-alt="邻页（Kinpage）Markdown 编辑器"
+                data-alt="邻页（KinPage）Markdown 编辑器"
                 data-caption="Markdown 编辑器 · 分栏预览、流程图渲染与拖拽附件"
               >
                 编辑器
@@ -168,7 +177,7 @@
                 data-view-tab
                 data-light-src="../assets/screenshots/zh/writing-achievements.png"
                 data-dark-src="../assets/screenshots/zh/writing-achievements-dark.png"
-                data-alt="邻页（Kinpage）写作荣誉墙"
+                data-alt="邻页（KinPage）写作荣誉墙"
                 data-caption="写作荣誉 · 纯本地统计的 3D 徽章与年度回顾"
               >
                 写作荣誉
@@ -187,7 +196,7 @@
                 <img
                   id="showcase-img"
                   src="../assets/screenshots/zh/workspace-dashboard.png"
-                  alt="邻页（Kinpage）原生写作台"
+                  alt="邻页（KinPage）原生写作台"
                   data-zoomable
                 />
               </div>
@@ -195,7 +204,7 @@
 
             <figcaption class="showcase-caption">
               <span id="showcase-caption">写作台 · 日期刊头、14 周写作热力条与 3D 成就徽章</span>
-              <span>点击截图可查看大图 · v{{VERSION}}</span>
+              <span>点击截图可查看大图{{RELEASE_LABEL}}</span>
             </figcaption>
           </figure>
         </div>
@@ -319,7 +328,7 @@
         <div class="band-header band-header-center">
           <h2 class="section-title">桌面端发布，全天候在线访问。</h2>
           <p class="lead">
-            配套公共网关、DNSLink 解析与 Kinpin 核验托管，即使关闭电脑，访客依然能用普通浏览器打开你的站点。
+            配套公共网关、DNSLink 解析与 KinPin 核验托管，即使关闭电脑，访客依然能用普通浏览器打开你的站点。
           </p>
         </div>
 
@@ -336,7 +345,7 @@
           </div>
           <div class="dark-card">
             <span class="dark-step-num">03</span>
-            <h3><a href="https://kinpin.eachroot.org/" target="_blank" rel="noopener noreferrer">KinPin 核验托管</a></h3>
+            <h3><a href="https://kinpin.eachroot.org/zh/" target="_blank" rel="noopener noreferrer">KinPin 核验托管</a></h3>
             <p>抓取并核验全站内容后原子切换上线，同时保留每个历史版本的快照链接。</p>
           </div>
         </div>
@@ -360,7 +369,7 @@
                 aria-label="切换公共网关核验托管状态预览"
                 data-on-label="已核验 · 关机后仍由 ethna.me 在线提供"
                 data-off-label="仅本机节点 · 应用运行时在线"
-                data-on-note="完成 Kinpin 核验后即可关闭电脑，访客通过 puremix.ethna.me 照常访问。"
+                data-on-note="完成 KinPin 核验后即可关闭电脑，访客通过 puremix.ethna.me 照常访问。"
                 data-off-note="未启用托管时，站点仅通过本机 Kubo 节点对外提供访问。"
               ></button>
             </div>
@@ -374,14 +383,14 @@
               <button class="copy-btn" type="button" data-copy-text="https://ethna.me/ipns/puremix.eth/" data-copied-label="已复制">复制</button>
             </div>
             <p id="gateway-note" class="snapshot-note">
-              完成 Kinpin 核验后即可关闭电脑，访客通过 puremix.ethna.me 照常访问。
+              完成 KinPin 核验后即可关闭电脑，访客通过 puremix.ethna.me 照常访问。
             </p>
           </div>
 
           <div class="dark-cta-col">
             <h3>发布完成，即可安心关机。</h3>
             <p>
-              点击发布后自动更新 IPNS 并触发 Kinpin 核验同步，最新内容随即通过 <code class="inline-code">ethna.me</code> 面向全球提供访问。
+              点击发布后自动更新 IPNS 并触发 KinPin 核验同步，最新内容随即通过 <code class="inline-code">ethna.me</code> 面向全球提供访问。
             </p>
             <div class="panel-actions">
               <a class="btn-dark-ghost" href="https://ethna.me/" target="_blank" rel="noopener noreferrer">访问 ethna.me</a>
@@ -417,7 +426,7 @@
               <p class="tile-kicker">托管与 Web3</p>
               <h3 class="tile-title">灵活的部署方式</h3>
               <p class="tile-desc">
-                支持 Kinpin、Cloudflare Pages、SSH/rsync、Pinnable、Filebase，以及 ENS <code class="inline-code">.eth</code>、Farcaster 与 Telegram / X 同步。
+                支持 KinPin、Cloudflare Pages、SSH/rsync、Pinnable、Filebase，以及 ENS <code class="inline-code">.eth</code>、Farcaster 与 Telegram / X 同步。
               </p>
             </div>
           </article>
@@ -467,7 +476,7 @@
                 <span class="faq-plus" aria-hidden="true">+</span>
               </button>
               <div class="faq-panel" id="faq-3" hidden>
-                启用 Kinpin 核验托管，或同步部署至 Cloudflare Pages / 自有服务器后，关机期间站点依然持续在线。
+                启用 KinPin 核验托管，或同步部署至 Cloudflare Pages / 自有服务器后，关机期间站点依然持续在线。
               </div>
             </div>
 
@@ -487,7 +496,7 @@
                 <span class="faq-plus" aria-hidden="true">+</span>
               </button>
               <div class="faq-panel" id="faq-5" hidden>
-                邻页遵循 MIT 协议免费开源，支持通过 <a class="text-link" href="https://apps.microsoft.com/detail/9NJ4SKP15ZSD?hl=zh-cn&gl=CN&mode=direct" target="_blank" rel="noopener noreferrer">Microsoft Store</a> 或 <a class="text-link" href="https://github.com/eachroot/kinpage/releases" target="_blank" rel="noopener noreferrer">GitHub Releases</a> 安装。
+                邻页遵循 MIT 协议免费开源，支持通过 <a class="text-link" href="https://apps.microsoft.com/detail/9NJ4SKP15ZSD?hl=zh-cn&amp;mode=direct" target="_blank" rel="noopener noreferrer">Microsoft Store</a> 或 <a class="text-link" href="https://github.com/eachroot/kinpage/releases" target="_blank" rel="noopener noreferrer">GitHub Releases</a> 安装。
               </div>
             </div>
           </div>
@@ -505,12 +514,12 @@
           </svg>
         </div>
         <h2 class="section-title">专注写作，回归内容本身。</h2>
-        <p class="lead">Windows x64 · v{{VERSION}} · MIT 开源免费</p>
+        <p class="lead">Windows x64{{RELEASE_LABEL}} · MIT 开源免费</p>
         <div class="hero-actions">
-          <a class="btn-primary-pill" href="https://github.com/eachroot/kinpage/releases/latest" target="_blank" rel="noopener noreferrer">
+          <a class="btn-primary-pill" href="{{SETUP_URL}}">
             下载 Windows 安装包
           </a>
-          <a class="btn-secondary" href="https://apps.microsoft.com/detail/9NJ4SKP15ZSD?hl=zh-cn&gl=CN&mode=direct" target="_blank" rel="noopener noreferrer">
+          <a class="btn-secondary" href="https://apps.microsoft.com/detail/9NJ4SKP15ZSD?hl=zh-cn&amp;mode=direct" target="_blank" rel="noopener noreferrer">
             Microsoft Store
           </a>
         </div>
@@ -529,7 +538,7 @@
                 <path fill="#4F6B5B" d="M56 32H160A24 24 0 0 1 184 56V76H96A16 16 0 0 0 80 92V144H56A24 24 0 0 1 32 120V56A24 24 0 0 1 56 32Z" transform="rotate(180 128 128)"/>
               </svg>
             </span>
-            <span>邻页 · Kinpage</span>
+            <span>邻页 · KinPage</span>
           </a>
           <p class="footer-tagline">Windows 原生去中心化写作与阅读工具。</p>
         </div>
@@ -548,8 +557,11 @@
           <h4>生态</h4>
           <ul class="footer-links">
             <li><a href="https://ethna.me/" target="_blank" rel="noopener noreferrer">ethna.me</a></li>
-            <li><a href="https://kinpin.eachroot.org/" target="_blank" rel="noopener noreferrer">KinPin</a></li>
-            <li><a href="https://apps.microsoft.com/detail/9NJ4SKP15ZSD?hl=zh-cn&gl=CN&mode=direct" target="_blank" rel="noopener noreferrer">Microsoft Store</a></li>
+            <li><a href="https://eachroot.org/zh/">EachRoot</a></li>
+            <li><a href="https://kinpin.eachroot.org/zh/">KinPin</a></li>
+            <li><a href="https://kintalk.eachroot.org/zh/">KinTalk</a></li>
+            <li><a href="https://kinlink.eachroot.org/zh/">KinLink</a></li>
+            <li><a href="https://apps.microsoft.com/detail/9NJ4SKP15ZSD?hl=zh-cn&amp;mode=direct" target="_blank" rel="noopener noreferrer">Microsoft Store</a></li>
             <li><a href="https://awesomemygo.dev/apps/planet-windows" target="_blank" rel="noopener noreferrer">Awesome MyGo</a></li>
           </ul>
         </div>
@@ -572,7 +584,7 @@
       </div>
 
       <div class="footer-bottom">
-        <span>© 2026 邻页 · Kinpage (puremixlab)</span>
+        <span>© 2026 邻页 · KinPage (puremixlab)</span>
         <span>受 <a class="text-link" href="https://github.com/Planetable/Planet" target="_blank" rel="noopener noreferrer">Planetable/Planet</a> 启发，针对 Windows 独立开发。</span>
       </div>
     </div>

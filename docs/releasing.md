@@ -99,6 +99,10 @@ bun run release:prepare -BundleDir $bundle -SourceManifest $sourceManifest -Rele
 
 申请代码签名服务不代表已获批准或已经签名。后续接入签名服务时，以最终程序和安装包的实际 Authenticode 审计结果为准。
 
+## 刷新产品官网下载入口
+
+正式版在 GitHub 发布后，从 `main` 运行 [Deploy GitHub Pages](../.github/workflows/pages.yml)（`gh workflow run pages.yml --ref main`）。部署只读取最新公开稳定版的标签、x64 安装包和 SHA-256。若元数据缺失或资产不匹配，构建会失败，原站继续服务。检查[英文首页](https://kinpage.eachroot.org/)和[中文首页](https://kinpage.eachroot.org/zh/)的下载链接、版本和校验值。商店更新沿用原产品入口。
+
 ## 出现问题时
 
 暂停推广问题版本及更新源。先保存安装包摘要、运行版本、错误信息和本机恢复证据，避免收集私钥或完整备份。安装中断按 [升级与恢复](../windows/docs/safe-upgrade.md) 使用同一包重试；资料库格式变更后不能直接换旧程序或覆盖资料目录。修复通过新版本发行，不移动已发布标签、不替换同版本安装包。

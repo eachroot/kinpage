@@ -1,16 +1,13 @@
+import { renderProductPage } from "./site-release";
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 
 const root = resolve(dirname(import.meta.path), "..");
 const siteSrc = join(root, "site");
 const siteDist = join(siteSrc, "dist");
-const releasePath = join(root, "windows", "release.json");
-
-const release = JSON.parse(readFileSync(releasePath, "utf8")) as { version?: string };
-if (!release.version || !/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(release.version)) {
-  throw new Error(`Invalid version in ${releasePath}`);
-}
-const version = release.version;
+const releaseFile = process.env.KINPAGE_SITE_RELEASE;
+if (process.env.GITHUB_ACTIONS && !releaseFile) throw new Error("Pages requires published release metadata");
+const published = releaseFile ? JSON.parse(readFileSync(releaseFile, "utf8")) : undefined;
 
 rmSync(siteDist, { recursive: true, force: true });
 mkdirSync(siteDist, { recursive: true });
@@ -27,7 +24,7 @@ for (const rel of staticFiles) {
   const dest = join(siteDist, rel);
   mkdirSync(dirname(dest), { recursive: true });
   if (rel.endsWith(".html")) {
-    const html = readFileSync(src, "utf8").replaceAll("{{VERSION}}", version);
+    const html = renderProductPage(readFileSync(src, "utf8"), published);
     writeFileSync(dest, html, "utf8");
   } else {
     cpSync(src, dest);
@@ -84,4 +81,4 @@ for (const localePrefix of ["", "en"]) {
 // Disable Jekyll processing on GitHub Pages.
 writeFileSync(join(siteDist, ".nojekyll"), "", "utf8");
 
-console.log(`Built Kinpage GitHub Pages site (v${version}) -> ${siteDist}`);
+console.log(`Built KinPage GitHub Pages site -> ${siteDist}`);

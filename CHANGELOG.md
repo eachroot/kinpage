@@ -4,6 +4,10 @@ User-facing changes are recorded here. Release entries use `MAJOR.MINOR.PATCH` w
 
 ## [Unreleased]
 
+### Website
+
+- Link both languages to the published Windows installer and its checksum. Keep Microsoft Store updates on the existing product page. Add links to all EachRoot product sites.
+
 ### Added
 
 - Add the built-in Nostr Comments plugin. Enable it per site to publish article comments and replies, with a native inbox for review and archiving.

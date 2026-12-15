@@ -14,6 +14,7 @@ User-facing changes are recorded here. Release entries use `MAJOR.MINOR.PATCH` w
 
 ### Changed
 
+- Update the links for [KinLink](https://github.com/eachroot/kinlink) device pairing, [KinTalk](https://github.com/eachroot/kintalk) comments, and the [KinTalk-kit](https://github.com/eachroot/kintalk-kit) web component.
 - Update repository, download, and issue links to [eachroot/kinpage](https://github.com/eachroot/kinpage) following the move to the EachRoot organization.
 - Publish Nostr comments with one site-local script. New configurations default to `wss://comments.ethna.me/` and existing custom relays are preserved.
 - Skip the retired `pin.ethna.me/comments.js` script in published Custom Code, even when Nostr comments are off. Saved snippets stay intact. Previous Kinpin comments do not migrate automatically.
@@ -52,7 +53,7 @@ User-facing changes are recorded here. Release entries use `MAJOR.MINOR.PATCH` w
 - Speed up repeated searches and related article lookups by reusing processed article text.
 - Reuse article summaries when redrawing subscription lists so scrolling through many entries is lighter.
 - Reuse document parsing while reading or previewing Markdown, and save split widths after the resize settles.
-- Moved the remote publishing relay and its Docker deployment configuration to the standalone [kin-remote](https://github.com/eachroot/kin-remote).
+- Moved the remote publishing relay and its Docker deployment configuration to the standalone [KinLink](https://github.com/eachroot/kinlink).
 - Redesigned the eight Kinpage built-in templates (v2: Gazette, Folio, Notebook, Dispatch, Revision, Airwaves, Waypoint, and Linkshelf) with distinct headers and list layouts, and refined shared typography, code blocks, tables, pagination, archive/topic views, dark mode, and print styles. Existing sites keep their installed v1 template until re-applied.
 - Polished the five upstream built-in templates (Plain, 8-bit, Grid, Platinum, and Sepia) for dark mode, code/table readability, keyboard focus rings, mobile layout, and link wrapping while preserving their original designs and verification compatibility.
 

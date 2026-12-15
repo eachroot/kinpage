@@ -1,25 +1,25 @@
-# Kinpage Windows 去中心化评论方案
+# KinPage Windows 去中心化评论方案
 
 **状态**　内置插件试点已接入 Windows 和公开文章页。下文同时记录首版实施范围与后续节点部署方案。
 
-首版面向使用 Kinpage 内置模板发布的 HTTPS 文章页。读者在文章页用 Nostr 身份留言或回复，Windows 离线期间由在线中继收件。站长在 Windows 同步和审核，批准公开归档的评论随站点发布。站长可以配置自己的中继，并保留可在其他节点验证的原始签名事件。 [原始讨论](https://share.google/aimode/b3r6lSXhfICtA8jat)
+首版面向使用 KinPage 内置模板发布的 HTTPS 文章页。读者在文章页用 Nostr 身份留言或回复，Windows 离线期间由在线中继收件。站长在 Windows 同步和审核，批准公开归档的评论随站点发布。站长可以配置自己的中继，并保留可在其他节点验证的原始签名事件。 [原始讨论](https://share.google/aimode/b3r6lSXhfICtA8jat)
 
 ```mermaid
 flowchart LR
     Reader["读者浏览器"] -->|"签名、投递和订阅"| Relay["Nostr 评论中继 A / B"]
-    Relay -->|"同步原始签名事件"| Windows["Kinpage Windows"]
+    Relay -->|"同步原始签名事件"| Windows["KinPage Windows"]
     Windows -->|"审核后生成站点快照"| Pin["IPFS / KinPin"]
     Pin -->|"文章与历史评论"| Reader
 ```
 
-KinPin 按站点的 IPNS 或 ENS 来源固定和核验网站快照。`ethna-gateway` 提供公开访问入口。`kin-remote` 的 `/remote/v1` 负责将已配对手机的请求转给在线桌面。新增的评论中继负责持久化评论事件和实时订阅。 [KinPin](https://github.com/eachroot/kinpin) · [ethna-gateway](https://github.com/eachroot/ethna-gateway) · [Windows 手机协同发布](mobile-publish-tasks.md#运行中继)
+KinPin 按站点的 IPNS 或 ENS 来源固定和核验网站快照。`ethna-gateway` 提供公开访问入口。[KinLink](https://github.com/eachroot/kinlink) 的 `/remote/v1` 负责将已配对手机的请求转给在线桌面。KinTalk 评论中继负责持久化评论事件和实时订阅。 [KinPin](https://github.com/eachroot/kinpin) · [ethna-gateway](https://github.com/eachroot/ethna-gateway) · [Windows 手机协同发布](mobile-publish-tasks.md#运行中继)
 
 ## 内置插件首版
 
 | 位置 | 接入方式 |
 | --- | --- |
 | Windows 插件清单 | 「Nostr 评论」默认关闭。在全局插件列表启用后，到「站点设置 → Nostr 评论」选择是否向该站点的读者开放评论。停用保留各站点的配置、已同步事件和审核记录。 |
-| 站点发布 | 主发布流程和手动部署在发送站点前执行同一个 Go 扩展。在 Kinpage 内置模板的文章页插入评论区、公开配置、已批准归档和一个本地脚本。 |
+| 站点发布 | 主发布流程和手动部署在发送站点前执行同一个 Go 扩展。在 KinPage 内置模板的文章页插入评论区、公开配置、已批准归档和一个本地脚本。 |
 | 读者浏览器 | 在已发布的 HTTPS 文章页查看评论、留言和回复。网页通过 NIP-07 请求签名，通过 WSS 直接读写中继。关闭桌面应用后，中继照常接收并提供评论。 |
 | 评论中继 | 未配置时默认使用 `wss://comments.ethna.me/`。站长可改为兼容的自建中继。再次启用站点评论会保留已保存的自定义中继和固定标识。 |
 
@@ -35,7 +35,7 @@ KinPin 按站点的 IPNS 或 ENS 来源固定和核验网站快照。`ethna-gate
 
 ### 站点本地脚本与普通静态网站
 
-独立项目 [kin-nostr-comments](https://github.com/eachroot/kin-nostr-comments) 提供浏览器组件。Kinpage 内置一份单文件版本，发布时将它和依赖许可证复制到站点的 `kinpage-plugins/nostr-comments/`。发布器在文章正文之后保留预渲染评论区和 `data-comment-config`，在 `</body>` 前添加以下引用。
+独立项目 [KinTalk-kit](https://github.com/eachroot/kintalk-kit) 提供浏览器组件。KinPage 内置一份单文件版本，发布时将它和依赖许可证复制到站点的 `kinpage-plugins/nostr-comments/`。发布器在文章正文之后保留预渲染评论区和 `data-comment-config`，在 `</body>` 前添加以下引用。
 
 ```html
 <script src="../kinpage-plugins/nostr-comments/comments.js" defer></script>
@@ -49,14 +49,14 @@ KinPin 按站点的 IPNS 或 ENS 来源固定和核验网站快照。`ethna-gate
 <script src="https://comments.ethna.me/v1/comments.js" defer></script>
 ```
 
-启用 Kinpage 插件的站点无需再插入上述远程脚本。旧版 `pin.ethna.me/comments.js` 已停用。生成网页时，Kinpage 会从 Head、Body 开头和 Body 结尾的自定义代码副本中跳过直接引用该地址的脚本标签，保留其他片段和本地保存的原文。此规则覆盖首页、文章和其他生成页面，关闭 Nostr 评论也不会恢复旧脚本。重新发布后才会更新在线页面。已发布的旧快照仍保留原引用。
+启用 KinPage 插件的站点无需再插入上述远程脚本。旧版 `pin.ethna.me/comments.js` 已停用。生成网页时，KinPage 会从 Head、Body 开头和 Body 结尾的自定义代码副本中跳过直接引用该地址的脚本标签，保留其他片段和本地保存的原文。此规则覆盖首页、文章和其他生成页面，关闭 Nostr 评论也不会恢复旧脚本。重新发布后才会更新在线页面。已发布的旧快照仍保留原引用。
 
-站点设置检测到旧脚本时会提示。旧 Kinpin 留言不会自动迁移到 Nostr。导入站点沿用原有的自定义代码限制，导入备份不会被改写。
+站点设置检测到旧脚本时会提示。旧 KinPin 留言不会自动迁移到 Nostr。导入站点沿用原有的自定义代码限制，导入备份不会被改写。
 
 ### 试点验收记录
 
 - 使用内置 **Notebook** 模板生成合成文章并部署到临时 Cloudflare Worker。独立的 SQLite Durable Object 中继验证并保存原始签名事件。
-- Windows 上确认没有 Kinpage 进程。两个隔离浏览器会话通过符合 NIP-07 接口的测试签名器分别发送顶层评论和回复，中继均返回接收成功。新会话从公开文章和另一访问路径回读同一讨论串。
+- Windows 上确认没有 KinPage 进程。两个隔离浏览器会话通过符合 NIP-07 接口的测试签名器分别发送顶层评论和回复，中继均返回接收成功。新会话从公开文章和另一访问路径回读同一讨论串。
 - Windows 端用同一同步代码从中继查询并验签这两个事件，然后发布含归档的新版网站。部署更新后，中继仍返回原事件 ID，浏览器禁用 JavaScript 后也能直接读到静态归档中的评论和回复。仓库测试验证停用后重新构建时移除评论区，并保持发布缓存完整。
 
 复现试点快照时，从 `windows/` 使用 [试点快照测试](../library_nostr_comments_test.go) `TestNostrTrialSnapshot`。设置 `KINPAGE_NOSTR_TRIAL_ORIGIN` 为测试 HTTPS 站点地址，设置 `KINPAGE_NOSTR_TRIAL_OUTPUT` 为新输出目录。独立中继另设 `KINPAGE_NOSTR_TRIAL_RELAY` 为实际 WSS 地址，留空时沿用同域 `/relay` 试点。重新生成同一篇文章时传入首次输出的文章 ID 至 `KINPAGE_NOSTR_TRIAL_ARTICLE`。设置 `KINPAGE_NOSTR_TRIAL_ARCHIVE=1` 可从该中继回读并归档已提交事件。仅对合成测试文章使用此自动批准模式。
@@ -109,18 +109,18 @@ Windows 在发布暂存目录中生成每篇文章的 `comments.json`，并把�
 
 ## 服务端节点
 
-中继的代码、部署、数据库和运维由独立项目 `kin-nostr-relay` 管理。该项目根目录的 `README.md` 说明如何用 Compose 运行 strfry、配置 Nginx、验收及恢复数据。`trial/` 保留单讨论串 Cloudflare 测试中继。Windows 仓库只保留客户端、网站发布组件和测试快照生成器，构建桌面应用无需检出中继项目。
+中继的代码、部署、数据库和运维由独立项目 [KinTalk](https://github.com/eachroot/kintalk) 管理。该项目根目录的 `README.md` 说明如何用 Compose 运行 strfry、配置 Nginx、验收及恢复数据。`trial/` 保留单讨论串 Cloudflare 测试中继。Windows 仓库只保留客户端、网站发布组件和测试快照生成器，构建桌面应用无需检出中继项目。
 
 ### 接入独立中继
 
 1. 从文章 HTML 的 `data-comment-config` 取 `topic`，在中继的 `config/topics.txt` 中登记完整标识，或登记站点根地址以接受其下的 UUID 文章。当前锁定的 [strfry 索引](https://github.com/hoytech/strfry/blob/e96f967323b5a8ce375e0f3417d17722d8e15402/src/constants.h) 要求完整标识不超过 255 字节。已发布站点保留原根地址、文章 UUID 和尾斜杠。
 2. 先在测试文章上验证新中继的写入、回复、订阅和重启回读。迁移时先转存原始签名事件并核对新旧事件 ID。静态归档只包含已批准的评论，不能代替完整中继备份。
 3. 在「插件」启用「Nostr 评论」，打开对应站点设置，将中继改为已验收的 `wss://` 地址，保留评论标识根地址并重新发布。检查站点 CSP 的 `connect-src` 允许该地址。旧快照仍连接旧中继，切换期间需处理旧端新增留言。
-4. 关闭 Kinpage，在新页面用两位读者的签名器留言和回复。用新会话回读，再启动桌面端同步。自建首版仅接收登记范围内的 `kind:1111`，下文的撤回、双节点和自动回补属于后续验收项。
+4. 关闭 KinPage，在新页面用两位读者的签名器留言和回复。用新会话回读，再启动桌面端同步。自建首版仅接收登记范围内的 `kind:1111`，下文的撤回、双节点和自动回补属于后续验收项。
 
 ### 自建节点验收
 
-本地已用 Docker 运行独立 strfry，Nginx 分别提供 HTTPS 测试文章和 WSS 中继。两个 Chrome 会话在没有 Kinpage 进程时通过 Notebook 文章页完成签名留言和回复，新会话正确回读。Windows 端使用仅对测试进程生效的证书信任设置，通过原同步代码读回并归档 6 条签名事件。另在空卷完成导入和 ID 核对，并将原 Cloudflare 试点的两条已公开归档迁入本地实例，重复执行未新增事件。这些结果限于本机，不代表公网域名、正式证书或异机容灾已经验收。
+本地已用 Docker 运行独立 strfry，Nginx 分别提供 HTTPS 测试文章和 WSS 中继。两个 Chrome 会话在没有 KinPage 进程时通过 Notebook 文章页完成签名留言和回复，新会话正确回读。Windows 端使用仅对测试进程生效的证书信任设置，通过原同步代码读回并归档 6 条签名事件。另在空卷完成导入和 ID 核对，并将原 Cloudflare 试点的两条已公开归档迁入本地实例，重复执行未新增事件。这些结果限于本机，不代表公网域名、正式证书或异机容灾已经验收。
 
 ### 公网部署与后续验收
 

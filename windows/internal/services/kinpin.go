@@ -17,7 +17,7 @@ import (
 	cidlib "github.com/ipfs/go-cid"
 )
 
-const DefaultKinpinBaseURL = "http://localhost:8790"
+const DefaultKinpinBaseURL = "https://kinpin.eachroot.com"
 
 var kinpinSlugPattern = regexp.MustCompile(`^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$`)
 var kinpinPeerIDPattern = regexp.MustCompile(`^[1-9A-HJ-NP-Za-km-z]{16,128}$`)

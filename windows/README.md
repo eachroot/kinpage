@@ -196,7 +196,7 @@ ENS 使用 Ethereum Universal Resolver 查询 IPFS/IPNS contenthash（默认 `ht
 
 选择 `eth.limo` 时，`puremix.eth` 的文章链接以 `https://puremix.eth.limo/` 开头。原生 IPNS 或 CID 链接使用 `ethna.me`。
 
-在「站点设置 → 发布偏好」中可直接绑定 `.eth` ENS 域名并一键复制 `ipns://` Content Hash；当配套使用 [`ethna.me`](https://ethna.me/) 公共网关、[`dns.ethna.me`](https://dns.ethna.me/dns-query?name=_dnslink.puremix.eth&type=TXT) 自建 DNSLink 解析与 [`pin.ethna.me`](https://pin.ethna.me/activate)（Kinpin）在线固定托管时，发布核验完成后即使关闭电脑，读者仍可通过子域名（如 [`puremix.ethna.me`](https://puremix.ethna.me/)）或 `/ipns/` 路径入口持续浏览整站图文内容。
+在「站点设置 → 发布偏好」中可直接绑定 `.eth` ENS 域名并一键复制 `ipns://` Content Hash；当配套使用 [`ethna.me`](https://ethna.me/) 公共网关、[`dns.ethna.me`](https://dns.ethna.me/dns-query?name=_dnslink.puremix.eth&type=TXT) 自建 DNSLink 解析与 [`kinpin.eachroot.com`](https://kinpin.eachroot.com/activate)（KinPin）在线固定托管时，发布核验完成后即使关闭电脑，读者仍可通过子域名（如 [`puremix.ethna.me`](https://puremix.ethna.me/)）或 `/ipns/` 路径入口持续浏览整站图文内容。
 
 ## 备份与模板
 
@@ -261,9 +261,9 @@ Sepia 提供颜色和文章编号设置。归档使用本机时区按月分组�
 
 SSH 需要 PATH 中有兼容 Cygwin 路径的 rsync 和 OpenSSH，并事先配置信任的主机密钥及非交互式认证；可选的远端多余文件删除默认关闭。操作结果不确定时自动重试暂停，请检查远端后手动重试。未设置域名或 IPNS 的站点若包含播客音频，需先配置域名或完成 IPNS 发布。两种服务目前仅用本地模拟验证，本机尚未安装 rsync。
 
-### Kinpin 核验托管与固定（`pin.ethna.me`）
+### KinPin 核验托管与固定（`kinpin.eachroot.com`）
 
-在「站点设置 → 外部服务」中可配置 [Kinpin（`pin.ethna.me`）](https://pin.ethna.me/activate)：使用钱包登录并凭开通码登记 ENS 或 IPNS 站点后获取站点令牌（[开通页](https://pin.ethna.me/activate) · [站点设置](https://pin.ethna.me/settings)），凭据由 Windows 当前用户的 DPAPI 加密保存。站点发布到 IPNS 后会自动触发 Kinpin 同步，把页面、图片与样式表完整抓取并核验；新版本核验通过后原子切换线上地址，同步期间读者仍可访问上一个已核验版本，历史版本保留独立快照链接。在 Kinpin 站点设置中开启「通过公共网关提供已核验版本」并与 `ethna.me` / `dns.ethna.me` 配合后，关闭电脑也不影响公网读者持续访问。
+在「站点设置 → 外部服务」中可配置 [KinPin（`kinpin.eachroot.com`）](https://kinpin.eachroot.com/activate)：使用钱包登录并凭开通码登记 ENS 或 IPNS 站点后获取站点令牌（[开通页](https://kinpin.eachroot.com/activate) · [站点设置](https://kinpin.eachroot.com/settings)），凭据由 Windows 当前用户的 DPAPI 加密保存。站点发布到 IPNS 后会自动触发 KinPin 同步，把页面、图片与样式表完整抓取并核验；新版本核验通过后原子切换线上地址，同步期间读者仍可访问上一个已核验版本，历史版本保留独立快照链接。在 KinPin 站点设置中开启「通过公共网关提供已核验版本」并与 `ethna.me` / `dns.ethna.me` 配合后，关闭电脑也不影响公网读者持续访问。
 
 ### Pinnable
 

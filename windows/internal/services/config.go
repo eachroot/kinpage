@@ -237,6 +237,11 @@ func LoadConfig(root, id, kind string) (Config, error) {
 		cfg.Server = origin
 	}
 	if kind == "kinpin" {
+		// Existing configurations with an implicit endpoint used the local server.
+		// Never forward their stored tokens to a newly suggested remote endpoint.
+		if strings.TrimSpace(cfg.Server) == "" {
+			cfg.Server = "http://localhost:8790"
+		}
 		origin, err := KinpinServerOrigin(cfg.Server)
 		if err != nil {
 			return Config{}, err

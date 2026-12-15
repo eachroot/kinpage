@@ -72,7 +72,7 @@
 ### 站点模板、备份、Web3 与外部集成
 - **13 套内置模板**：涵盖 Planet 原版及邻页原创版式，支持沙箱内嵌预览与静态 HTML 导出。
 - **数据可迁移**：支持 `.planet` 备份导入导出与数据仓库迁移。
-- **托管与部署**：集成 **KinPin**（`pin.ethna.me`）核验托管固定服务、Cloudflare Pages、SSH/rsync、Pinnable 与 Filebase。
+- **托管与部署**：集成 **KinPin**（`kinpin.eachroot.com`）核验托管固定服务、Cloudflare Pages、SSH/rsync、Pinnable 与 Filebase。
 - **Web3 与社交同步**：支持 Farcaster `.well-known/farcaster.json`、EIP-681 ETH 打赏、Plausible 统计、Telegram 与 X 同步。
 
 ## 发布与在线访问生态
@@ -91,8 +91,8 @@
 2. **自建 DNSLink 解析服务 — [`dns.ethna.me`](https://dns.ethna.me/dns-query?name=_dnslink.puremix.eth&type=TXT)**
    当网关需要解析 `puremix.eth` 等 ENS 域名时，独立部署的解析器会直接从以太坊读取该域名的 ENS Content Hash，并将其转译为 Kubo 可识别的 DNSLink `TXT` 记录，从而顺着 IPNS 名称或内容地址定位到最新站点版本。解析服务部署在自有服务器上，并通过 Redis 缓存加速重复查询。
 
-3. **KinPin 核验固定与托管服务 — [`pin.ethna.me`](https://pin.ethna.me/activate)**
-   站主在[开通页](https://pin.ethna.me/activate)登录并登记 ENS 或 IPNS 名称，从[工作台](https://pin.ethna.me/console)领取站点令牌。KinPin 跟踪站点更新，将文章、图片与样式表等全站资源一并固定到在线服务器。新版本完整下载并通过核验后才会切换托管网址指向的版本。同步期间读者仍可浏览上一版，也可通过快照链接访问历史版本。邻页发布后可自动触发同步并查看核验状态。
+3. **KinPin 核验固定与托管服务 — [`kinpin.eachroot.com`](https://kinpin.eachroot.com/activate)**
+   站主在[开通页](https://kinpin.eachroot.com/activate)登录并登记 ENS 或 IPNS 名称，从[工作台](https://kinpin.eachroot.com/console)领取站点令牌。KinPin 跟踪站点更新，将文章、图片与样式表等全站资源一并固定到在线服务器。新版本完整下载并通过核验后才会切换托管网址指向的版本。同步期间读者仍可浏览上一版，也可通过快照链接访问历史版本。邻页发布后可自动触发同步并查看核验状态。
 
 **关机前**，在发布任务中确认 KinPin 核验的根 CID 与本次发布一致。读者可通过 KinPin 的托管网址访问该版本。若已开启「通过公共网关提供已核验版本」，且 `puremix.eth` 仍指向同一发布源，读者也可继续使用 `puremix.ethna.me`。
 

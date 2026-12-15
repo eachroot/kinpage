@@ -39,6 +39,19 @@ EachRoot（森邻，繁体写作「森鄰」）是一个围绕个人数字空间
 
 `eachroot.me` 仅作为品牌保护的备选域名，不规划统一的个人博客子域名。
 
+### 产品官网与服务地址
+
+产品官网和官方服务都用完整的小写产品名。`.org` 提供介绍、下载和文档，`.com` 用于官方服务。下表的产品服务域名尚未启用，配置客户端时请使用[现有服务地址](#现有服务地址)。
+
+| 产品 | 官网 | 规划服务域名 | 用途 |
+| --- | --- | --- | --- |
+| KinPage | [kinpage.eachroot.org](https://kinpage.eachroot.org/) | `kinpage.eachroot.com` | 预留，桌面版和移动版共用产品入口 |
+| KinPin | [kinpin.eachroot.org](https://kinpin.eachroot.org/) | `kinpin.eachroot.com` | 登录、工作台和站点管理 API |
+| KinTalk | [kintalk.eachroot.org](https://kintalk.eachroot.org/) | `kintalk.eachroot.com` | 预留给站主管理，网页组件 KinTalk-kit 共用产品入口 |
+| KinLink | [kinlink.eachroot.org](https://kinlink.eachroot.org/) | `kinlink.eachroot.com` | 手机与桌面之间的设备中继 |
+
+公共网关、DNSLink、托管网址、快照、IPFS 节点直连和 Nostr 评论中继沿用 `ethna.me`。产品官网和服务分开部署，站主仍可自建服务。
+
 ### 个人站点由站主掌握
 
 **发布个人站点无需申请 EachRoot 账号或子域名。** 站主可以用自己的 IPNS 名称持续发布，给站点绑定自己控制的 ENS 名称，或用独立域名指向自己选择的服务器。

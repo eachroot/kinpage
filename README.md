@@ -77,7 +77,7 @@
 
 ## Publishing Ecosystem
 
-The [EachRoot ecosystem guide (简体中文)](docs/kinpage-ecosystem.md) covers seven repositories and their [domains](docs/kinpage-ecosystem.md#域名分配). It follows an article from an Android draft to desktop publishing, online hosting, and reader replies. [KinLink](https://github.com/eachroot/kinlink) connects paired devices. [KinTalk](https://github.com/eachroot/kintalk) handles comments and replies through the [KinTalk-kit](https://github.com/eachroot/kintalk-kit) web component. Existing static sites can also [add Nostr comments with one script](https://comments.ethna.me/#guide).
+The [EachRoot ecosystem guide (简体中文)](docs/kinpage-ecosystem.md) covers seven repositories and their [domains](docs/kinpage-ecosystem.md#域名分配). It follows an article from an Android draft to desktop publishing, online hosting, and reader replies. [KinLink](https://kinlink.eachroot.org/) connects paired devices. [KinTalk](https://kintalk.eachroot.org/) handles comments and replies through the [KinTalk-kit](https://github.com/eachroot/kintalk-kit) web component. Existing static sites can also [add Nostr comments with one script](https://kintalk.eachroot.org/#guide).
 
 For sites published to IPFS, these services provide browser access, name resolution, and online hosting.
 

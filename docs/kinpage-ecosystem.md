@@ -28,7 +28,7 @@ EachRoot（森邻，繁体写作「森鄰」）是一个围绕个人数字空间
 
 ## 域名分配
 
-产品官网提供介绍和接入指南。仓库改名不改变客户端、网页脚本和已配对设备使用的服务地址。例如，使用 KinTalk-kit 托管脚本的文章页仍从 `comments.ethna.me` 加载脚本。
+四个产品均有独立官网。[KinLink 配对指南](https://kinlink.eachroot.org/zh/#guide)介绍如何连接手机与桌面，[KinTalk 接入指南](https://kintalk.eachroot.org/zh/#guide)介绍如何添加文章评论。仓库改名不改变客户端、网页脚本和已配对设备使用的服务地址。例如，使用 KinTalk-kit 托管脚本的文章页仍从 `comments.ethna.me` 加载脚本。
 
 | 根域名 | 分工 | 启用计划 |
 | --- | --- | --- |
@@ -78,7 +78,7 @@ EachRoot（森邻，繁体写作「森鄰」）是一个围绕个人数字空间
 | DNSLink 解析 | `dns.ethna.me/dns-query` | 供 Kubo 等客户端查询 ENS 网站记录 |
 | KinPin 管理 | [kinpin.eachroot.com](https://kinpin.eachroot.com/console) | 开通站点、登录、同步和管理 API。原管理地址 `pin.ethna.me` 仍兼容已有客户端，IPFS 直连地址保持不变 |
 | KinPin 托管 | `<slug>--pin.ethna.me`、`<slug>--<快照编号>--pin.ethna.me` | 分别访问当前已核验版本和指定快照，`slug` 是托管站点名 |
-| KinTalk-kit 网页评论 | [comments.ethna.me](https://comments.ethna.me/)、`https://comments.ethna.me/v1/comments.js` | 第三方静态网站可直接引入脚本。KinPage 在启用插件并为站点开放评论后，发布时自动打包本地脚本 |
+| KinTalk-kit 网页评论 | [接入指南](https://kintalk.eachroot.org/zh/#guide)、`https://comments.ethna.me/v1/comments.js` | 第三方静态网站可直接引入脚本。KinPage 在启用插件并为站点开放评论后，发布时自动打包本地脚本 |
 | KinTalk 评论中继 | `wss://comments.ethna.me/` | 浏览器直接连接，收发留言和回复 |
 | KinLink 设备中继 | `kinlink.eachroot.com` | 已配对的设备保留原地址，包括 `remote.ethna.me`、`connect.ethna.me` 和自建中继 |
 
@@ -144,7 +144,7 @@ KinLink 设备中继 只转发给在线桌面。KinTalk 评论中继 会保存�
 
 ## 给已有静态网站加评论
 
-在 HTTPS 文章模板的正文后放入一行，每页一次。可以先看[接入示例](https://comments.ethna.me/#guide)。
+在 HTTPS 文章模板的正文后放入一行，每页一次。可以先看[接入示例](https://kintalk.eachroot.org/zh/#demo)。
 
 ```html
 <script src="https://comments.ethna.me/v1/comments.js" defer></script>

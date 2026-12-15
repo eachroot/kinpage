@@ -3,7 +3,7 @@
 <a href="docs/branding/README.md">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/branding/kinpage-horizontal-reversed.svg">
-    <img src="docs/branding/kinpage-horizontal-color.svg" alt="邻页 · Kinpage" width="320">
+    <img src="docs/branding/kinpage-horizontal-color.svg" alt="邻页 · KinPage" width="320">
   </picture>
 </a>
 
@@ -41,10 +41,10 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/workspace-dashboard-dark.png">
-  <img src="docs/screenshots/workspace-dashboard.png" alt="邻页（Kinpage）原生写作台，展示最左图标菜单栏、冷灰递进侧边栏、日期刊头、可拖拽 3D 写作徽章、日/周/月写作热力条、草稿大纸面与 3:2 活版印纸文章卡片" width="900">
+  <img src="docs/screenshots/workspace-dashboard.png" alt="邻页（KinPage）原生写作台，展示最左图标菜单栏、冷灰递进侧边栏、日期刊头、可拖拽 3D 写作徽章、日/周/月写作热力条、草稿大纸面与 3:2 活版印纸文章卡片" width="900">
 </picture>
 
-<p><sub><strong>邻页 · Kinpage</strong> — 基于 macOS 原版 <a href="https://github.com/Planetable/Planet">Planetable/Planet</a> 独立开发的 Windows 原生桌面应用，采用 MyGo 原生界面构建。</sub></p>
+<p><sub><strong>邻页 · KinPage</strong> — 基于 macOS 原版 <a href="https://github.com/Planetable/Planet">Planetable/Planet</a> 独立开发的 Windows 原生桌面应用，采用 MyGo 原生界面构建。</sub></p>
 
 </div>
 
@@ -72,12 +72,12 @@
 ### 站点模板、备份、Web3 与外部集成
 - **13 套内置模板**：涵盖 Planet 原版及邻页原创版式，支持沙箱内嵌预览与静态 HTML 导出。
 - **数据可迁移**：支持 `.planet` 备份导入导出与数据仓库迁移。
-- **托管与部署**：集成 **Kinpin**（`pin.ethna.me`）核验托管固定服务、Cloudflare Pages、SSH/rsync、Pinnable 与 Filebase。
+- **托管与部署**：集成 **KinPin**（`pin.ethna.me`）核验托管固定服务、Cloudflare Pages、SSH/rsync、Pinnable 与 Filebase。
 - **Web3 与社交同步**：支持 Farcaster `.well-known/farcaster.json`、EIP-681 ETH 打赏、Plausible 统计、Telegram 与 X 同步。
 
 ## 发布与在线访问生态
 
-[EachRoot（森邻）生态说明](docs/kinpage-ecosystem.md) 介绍七个项目的分工与[域名规划](docs/kinpage-ecosystem.md#域名分配)，并用一篇文章串起手机交稿、桌面发布、在线托管和读者留言。已有静态网站也可以[用一行脚本接入评论](docs/kinpage-ecosystem.md#给已有静态网站加评论)。
+[EachRoot（森邻）生态说明](docs/kinpage-ecosystem.md) 介绍七个项目的分工与[域名规划](docs/kinpage-ecosystem.md#域名分配)，并用一篇文章串起手机交稿、桌面发布、在线托管和读者留言。[KinLink](https://github.com/eachroot/kinlink) 负责设备协同，[KinTalk（邻语）](https://github.com/eachroot/kintalk) 提供评论服务，[KinTalk-kit](https://github.com/eachroot/kintalk-kit) 是网页评论组件。已有静态网站也可以[用一行脚本接入评论](docs/kinpage-ecosystem.md#给已有静态网站加评论)。
 
 使用 IPFS 发布时，以下服务分别负责浏览器访问、域名解析和在线托管。
 
@@ -91,10 +91,10 @@
 2. **自建 DNSLink 解析服务 — [`dns.ethna.me`](https://dns.ethna.me/dns-query?name=_dnslink.puremix.eth&type=TXT)**
    当网关需要解析 `puremix.eth` 等 ENS 域名时，独立部署的解析器会直接从以太坊读取该域名的 ENS Content Hash，并将其转译为 Kubo 可识别的 DNSLink `TXT` 记录，从而顺着 IPNS 名称或内容地址定位到最新站点版本。解析服务部署在自有服务器上，并通过 Redis 缓存加速重复查询。
 
-3. **Kinpin 核验固定与托管服务 — [`pin.ethna.me`](https://pin.ethna.me/activate)**
-   站主在[开通页](https://pin.ethna.me/activate)登录并登记 ENS 或 IPNS 名称，从[工作台](https://pin.ethna.me/console)领取站点令牌。Kinpin 跟踪站点更新，将文章、图片与样式表等全站资源一并固定到在线服务器。新版本完整下载并通过核验后才会切换托管网址指向的版本。同步期间读者仍可浏览上一版，也可通过快照链接访问历史版本。邻页发布后可自动触发同步并查看核验状态。
+3. **KinPin 核验固定与托管服务 — [`pin.ethna.me`](https://pin.ethna.me/activate)**
+   站主在[开通页](https://pin.ethna.me/activate)登录并登记 ENS 或 IPNS 名称，从[工作台](https://pin.ethna.me/console)领取站点令牌。KinPin 跟踪站点更新，将文章、图片与样式表等全站资源一并固定到在线服务器。新版本完整下载并通过核验后才会切换托管网址指向的版本。同步期间读者仍可浏览上一版，也可通过快照链接访问历史版本。邻页发布后可自动触发同步并查看核验状态。
 
-**关机前**，在发布任务中确认 Kinpin 核验的根 CID 与本次发布一致。读者可通过 Kinpin 的托管网址访问该版本。若已开启「通过公共网关提供已核验版本」，且 `puremix.eth` 仍指向同一发布源，读者也可继续使用 `puremix.ethna.me`。
+**关机前**，在发布任务中确认 KinPin 核验的根 CID 与本次发布一致。读者可通过 KinPin 的托管网址访问该版本。若已开启「通过公共网关提供已核验版本」，且 `puremix.eth` 仍指向同一发布源，读者也可继续使用 `puremix.ethna.me`。
 
 ## 界面预览
 
@@ -103,7 +103,7 @@
     <td width="50%" align="center" valign="top">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/subscription-reader-dark.png">
-        <img src="docs/screenshots/subscription-reader.png" alt="邻页（Kinpage）订阅阅读界面，展示左侧图标菜单栏、侧栏导航、带计数胶囊的文章列表与图文正文" width="100%">
+        <img src="docs/screenshots/subscription-reader.png" alt="邻页（KinPage）订阅阅读界面，展示左侧图标菜单栏、侧栏导航、带计数胶囊的文章列表与图文正文" width="100%">
       </picture>
       <br />
       <sub><strong>订阅阅读视图</strong> — 左侧图标菜单栏、侧栏导航、紧凑计数胶囊顶栏与原生图文阅读视图。</sub>
@@ -129,7 +129,7 @@
     <td width="50%" align="center" valign="top">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/settings-dark.png">
-        <img src="docs/screenshots/settings.png" alt="邻页（Kinpage）分层全局设置窗口，展示多语言与公共 IPFS 网关切换" width="100%">
+        <img src="docs/screenshots/settings.png" alt="邻页（KinPage）分层全局设置窗口，展示多语言与公共 IPFS 网关切换" width="100%">
       </picture>
       <br />
       <sub><strong>分层设置与多语言</strong> — 即时切换简体中文、繁體中文、English、公共 IPFS 网关、应用图标与桌面小宠。</sub>
@@ -139,7 +139,7 @@
     <td width="50%" align="center" valign="top">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/writing-achievements-dark.png">
-        <img src="docs/screenshots/writing-achievements.png" alt="邻页（Kinpage）写作荣誉墙，展示无框 3D 写作徽章、奖杯等级、累计进度与成就编号" width="100%">
+        <img src="docs/screenshots/writing-achievements.png" alt="邻页（KinPage）写作荣誉墙，展示无框 3D 写作徽章、奖杯等级、累计进度与成就编号" width="100%">
       </picture>
       <br />
       <sub><strong>写作荣誉墙</strong> — 本地统计生成的无框 3D 写作徽章展示，附奖杯等级、里程碑进度与成就编号。</sub>
@@ -147,7 +147,7 @@
     <td width="50%" align="center" valign="top">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/year-review-dark.png">
-        <img src="docs/screenshots/year-review.png" alt="邻页（Kinpage）本地四章节年度写作回顾" width="100%">
+        <img src="docs/screenshots/year-review.png" alt="邻页（KinPage）本地四章节年度写作回顾" width="100%">
       </picture>
       <br />
       <sub><strong>年度写作回顾</strong> — 纯本地生成的四章节写作节律叙事回顾，不上传任何数据。</sub>
@@ -187,7 +187,7 @@ bun run dev
 | `bun run check:docs` | 仅修改[文档白名单](docs/git-workflow.md#纯文档检查)时的轻量检查（仅需 Git 和 Bun） |
 | `bun run security:check` | 运行依赖漏洞安全扫描（需联网） |
 | `bun run build:exe` | 快速仅打包 `Kinpage.exe` 及运行资源到 `windows/build/exe/windows-amd64/`（跳过安装包制作） |
-| `bun run build` | 构建程序与独立安装包，输出到 `windows/build/windows-amd64/`（构建前先关闭 Kinpage/Kubo） |
+| `bun run build` | 构建程序与独立安装包，输出到 `windows/build/windows-amd64/`（构建前先关闭 KinPage/Kubo） |
 
 ## 技术栈
 
@@ -206,7 +206,7 @@ bun run dev
 
 ## 致谢
 
-邻页（Kinpage）是基于 [Planetable/Planet](https://github.com/Planetable/Planet) 独立开发的 Windows 移植版本，感谢上游项目以及 [MyGo](https://github.com/egoist/mygo) 和 [IPFS Kubo](https://github.com/ipfs/kubo) 社区。
+邻页（KinPage）是基于 [Planetable/Planet](https://github.com/Planetable/Planet) 独立开发的 Windows 移植版本，感谢上游项目以及 [MyGo](https://github.com/egoist/mygo) 和 [IPFS Kubo](https://github.com/ipfs/kubo) 社区。
 
 ## 许可证
 

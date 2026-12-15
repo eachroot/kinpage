@@ -10,7 +10,7 @@
 
 ## 运行中继
 
-公网中继入口为 `https://remote.ethna.me`，使用 `/remote/v1` 接口。已配对设备可通过 `https://connect.ethna.me` 继续连接。独立项目 [kin-remote](https://github.com/eachroot/kin-remote) 提供中继源码、Docker Compose 和 Nginx 站点配置。重启中继后，桌面会重新连接，手机可继续按原任务 ID 查询。
+公网中继入口为 `https://remote.ethna.me`，使用 `/remote/v1` 接口。已配对设备可通过 `https://connect.ethna.me` 继续连接。独立项目 [KinLink](https://github.com/eachroot/kinlink) 提供中继源码、Docker Compose 和 Nginx 站点配置。重启中继后，桌面会重新连接，手机可继续按原任务 ID 查询。
 
 使用自托管中继时，在桌面设置中填写自己的 HTTPS 地址。发布方可在构建桌面程序时通过 Go 链接参数 `-X=main.remoteRelayOrigin=https://remote.ethna.me` 预置统一地址。这样的桌面版本中，用户在设置里启用连接后即可扫码。Windows 主动建立 WSS 连接，家庭路由器无需开放入站端口。手机从扫码得到同一个 HTTPS 地址，发布后的公开文章由站点的托管服务提供。
 
@@ -29,7 +29,7 @@
 - `GET /v0/mobile/publish-tasks` 和 `GET /v0/mobile/publish-tasks/{taskId}` 查询任务记录。任务请求校验所选桌面 ID。
 - 旧版移动端专用的站点列表和同步发文接口也接入共享队列。新版按任务 ID 查询发布进度。
 
-任务记录了此次发布的站点 CID。配置 Kinpin 的站点在桌面读取远端快照时比对该 CID，匹配后提供核验时间和 HTTPS 文章链接。核验超时会在原任务中显示失败原因。
+任务记录了此次发布的站点 CID。配置 KinPin 的站点在桌面读取远端快照时比对该 CID，匹配后提供核验时间和 HTTPS 文章链接。核验超时会在原任务中显示失败原因。
 
 工作区返回 `publishImagesVersion: 1` 时支持随稿提交一张 JPEG。带图请求以 `{"markdown":"正文","jpeg":"Base64 图片"}` 作为 `content`，图片上限为 512 KiB。桌面把图片与文章放进同一个站点快照，并在发布前核对图片摘要。首次持久化带图任务时资料库升级到第 6 版，原始数据保留在 `library-before-v6-*.json`。
 
@@ -40,8 +40,8 @@
 ```powershell
 $env:KINPAGE_MOBILE_CLIENT_DIR = 'D:\src\kinpage-mobile-typescript'
 go test . -run '^TestMobileClientSharedPublishIntegration$' -count=1 -v
-$env:KINPAGE_RELAY_BINARY = 'D:\src\kin-remote\kin-remote.exe'
+$env:KINPAGE_RELAY_BINARY = 'D:\src\kinlink\kin-remote.exe'
 go test ./internal/remoteworkspace -run '^TestPairedMobileClientRecoversSharedPublication$' -count=1 -v
 ```
 
-联调用移动客户端的 HTTP 和 SQLite 代码，经测试 HTTPS 连接访问 Windows 工作区。中继用例在配对和发布成功持久化后各丢一次回执。重开两端资料库后，手机用原操作键恢复原任务，桌面仍只有一篇文章和一条任务。该用例还从桌面排入一条独立任务，从手机查询两条记录，再撤销手机权限。发布执行使用测试结果。匹配 Kinpin 快照、拒绝较早快照和重启恢复核验由 Windows 发布队列测试覆盖。
+联调用移动客户端的 HTTP 和 SQLite 代码，经测试 HTTPS 连接访问 Windows 工作区。中继用例在配对和发布成功持久化后各丢一次回执。重开两端资料库后，手机用原操作键恢复原任务，桌面仍只有一篇文章和一条任务。该用例还从桌面排入一条独立任务，从手机查询两条记录，再撤销手机权限。发布执行使用测试结果。匹配 KinPin 快照、拒绝较早快照和重启恢复核验由 Windows 发布队列测试覆盖。

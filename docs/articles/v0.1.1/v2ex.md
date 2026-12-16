@@ -4,8 +4,8 @@
 
 **先坦白说明**：这个项目的代码**不是我一行行手写的，而是全程借助 AI Agent 工具写出来的**——我负责提需求、定界面与交互细节、做实测和验收，Agent 工具负责写代码、补测试和修问题。
 
-- **GitHub**：https://github.com/puremixlab/kinpage
-- **Releases**：https://github.com/puremixlab/kinpage/releases
+- **GitHub**：https://github.com/eachroot/kinpage
+- **Releases**：https://github.com/eachroot/kinpage/releases
 - **平台**：Windows 10 / 11 x64（独立安装包 + MSIX 打包支持）
 
 ---

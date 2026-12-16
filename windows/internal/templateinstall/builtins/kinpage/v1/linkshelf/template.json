@@ -1,7 +1,7 @@
 {
   "name": "Linkshelf",
   "description": "An annotated link collection with visible destinations.",
-  "author": "Kinpage contributors",
+  "author": "KinPage contributors",
   "version": "1.0.0",
   "idealItemsPerPage": 12,
   "generateIndexPagination": true,

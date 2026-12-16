@@ -71,14 +71,15 @@ type PublishFailure struct {
 
 // PublishJob contains the local execution checkpoints for a public task.
 type PublishJob struct {
-	Task          PublishTask     `json:"task"`
-	OperationID   string          `json:"operationId,omitempty"`
-	RequestDigest string          `json:"requestDigest,omitempty"`
-	MobileImage   string          `json:"mobileImage,omitempty"`
-	Stage         int32           `json:"stage,omitempty"`
-	NativeResult  json.RawMessage `json:"nativeResult,omitempty"`
-	ArticlePath   string          `json:"articlePath,omitempty"`
-	VerifyUntil   int64           `json:"verifyUntil,omitempty"`
+	Task               PublishTask     `json:"task"`
+	OperationID        string          `json:"operationId,omitempty"`
+	RequestDigest      string          `json:"requestDigest,omitempty"`
+	MobileImage        string          `json:"mobileImage,omitempty"`
+	Stage              int32           `json:"stage,omitempty"`
+	NativeResult       json.RawMessage `json:"nativeResult,omitempty"`
+	ArticlePath        string          `json:"articlePath,omitempty"`
+	VerifyUntil        int64           `json:"verifyUntil,omitempty"`
+	PostPublishPending bool            `json:"postPublishPending,omitempty"`
 }
 
 type PublishSite struct {

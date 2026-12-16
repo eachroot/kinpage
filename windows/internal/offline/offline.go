@@ -267,7 +267,7 @@ func PinWithPreviousContext(ctx context.Context, root, source string, feed, prev
 			if err != nil {
 				return feeds.Feed{}, "", err
 			}
-			req.Header.Set("User-Agent", "Kinpage/0.1")
+			req.Header.Set("User-Agent", "KinPage/0.1")
 			previousAsset, hasPrevious := old[entry.url]
 			if hasPrevious && strings.HasPrefix(previousAsset.ContentType, entry.kind+"/") {
 				f, e := Open(root, previousAsset)

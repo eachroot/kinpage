@@ -13,7 +13,7 @@ import (
 	"windows/internal/store"
 )
 
-const nostrCommentsPluginID = "kinpage.nostr-comments"
+const nostrCommentsPluginID = "kinpage.kintalk"
 const siteSettingsTabNostrComments = 12
 
 type nostrCommentsBackend interface {
@@ -72,7 +72,7 @@ func (a *App) registerNostrCommentsPlugin(backend nostrCommentsBackend) {
 		},
 		siteSettings: &nativePluginSiteSettings{
 			tab:      siteSettingsTabNostrComments,
-			keywords: []string{"nostr", "comments", "relay", "评论", "留言", "中继", "評論", "中繼"},
+			keywords: []string{"kintalk", "邻语", "鄰語", "nostr", "comments", "relay", "评论", "留言", "中继", "評論", "中繼"},
 			view:     func(c *ui.Context) { a.viewNostrCommentsSettings(c, backend) },
 		},
 	})
@@ -81,7 +81,7 @@ func (a *App) registerNostrCommentsPlugin(backend nostrCommentsBackend) {
 func (a *App) viewNostrCommentsSettings(c *ui.Context, backend nostrCommentsBackend) {
 	siteID, state, pal := a.siteSettings.siteID, &a.siteSettings.nostrComments, a.pal
 	if site := a.findSiteByID(siteID); site != nil && (!state.loaded || state.legacyCheckedRevision != site.ContentRevision) {
-		_, state.legacyComments = sitegen.WithoutKinpinComments(*site)
+		_, state.legacyComments = sitegen.WithoutKinPinComments(*site)
 		state.legacyCheckedRevision = site.ContentRevision
 	}
 	if !state.loaded {

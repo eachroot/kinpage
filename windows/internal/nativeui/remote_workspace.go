@@ -1,6 +1,7 @@
 package nativeui
 
 import (
+	"cmp"
 	"strings"
 	"time"
 
@@ -10,7 +11,7 @@ import (
 	"windows/internal/remoteworkspace"
 )
 
-const remoteWorkspacePluginID = "kinpage.mobile-remote"
+const remoteWorkspacePluginID = "kinpage.kinlink"
 
 type remoteWorkspaceBackend interface {
 	RemoteWorkspaceStatus() (remoteworkspace.Status, error)
@@ -47,11 +48,11 @@ func (a *App) registerRemoteWorkspacePlugin(backend remoteWorkspaceBackend) {
 		dialogs: a.viewRevokeRemoteDevice,
 		settings: &nativePluginSettings{
 			tab: toolsTabRemote, targetID: "global-remote-workspace",
-			keywords: []string{"phone", "relay", "pairing", "qr", "远程", "遠端", "配对", "配對", "中继", "中繼"},
+			keywords: []string{"kinlink", "邻通", "鄰通", "phone", "relay", "pairing", "qr", "远程", "遠端", "配对", "配對", "中继", "中繼"},
 			view:     a.viewRemoteWorkspace,
 			refresh: func() {
 				if status, err := backend.RemoteWorkspaceStatus(); err == nil {
-					a.toolsModal.remote.relay = status.Relay
+					a.toolsModal.remote.relay = cmp.Or(status.Relay, backend.DefaultRemoteRelay())
 				}
 			},
 		},
@@ -71,7 +72,6 @@ func (a *App) viewRemoteWorkspace(c *ui.Context) {
 	}
 	m := &a.toolsModal
 	state := &m.remote
-	managedRelay := backend.DefaultRemoteRelay()
 	macHighlightCard(c, pal, m.highlightID == "global-remote-workspace", func() {
 		label, dot := a.t("settings.remote.off"), pal.muted
 		if status.Connected {
@@ -83,16 +83,11 @@ func (a *App) viewRemoteWorkspace(c *ui.Context) {
 			ui.Box(c).Size(8, 8).Radius(4).Background(dot)
 			ui.Text(c, label).Font(macPlanetFont).FontWeight(600).FontSize(13).TextColor(pal.prefsInk)
 		})
-		if managedRelay == "" {
-			macField(c, a.t("settings.remote.address"), "", pal, func() {
-				ui.TextInput(c.Key("remote-relay-address"), &state.relay).Placeholder("https://").AlignSelf(ui.Stretch)
-			})
-		}
+		macField(c, a.t("settings.remote.address"), "", pal, func() {
+			ui.TextInput(c.Key("remote-relay-address"), &state.relay).Placeholder("https://").AlignSelf(ui.Stretch)
+		})
 		ui.Row(c).Gap(8).Wrap().Children(func() {
 			origin := strings.TrimSpace(state.relay)
-			if managedRelay != "" {
-				origin = managedRelay
-			}
 			if origin != "" && origin != status.Relay && macSecondaryButton(c, "remote-relay-connect", a.t("settings.remote.enable"), pal) {
 				a.setRemoteRelay(backend, origin)
 			}

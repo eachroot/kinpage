@@ -15,7 +15,7 @@ import (
 	"windows/resources"
 )
 
-const shortcutName = "Kinpage.lnk"
+const shortcutName = "KinPage.lnk"
 
 var (
 	getCurrentPackageFamilyName = windows.NewLazySystemDLL("kernel32.dll").NewProc("GetCurrentPackageFamilyName")
@@ -49,12 +49,12 @@ func Apply(icon resources.AppIcon, create bool) (bool, error) {
 	length := uint32(len(name))
 	code, _, _ := getCurrentPackageFamilyName.Call(uintptr(unsafe.Pointer(&length)), uintptr(unsafe.Pointer(&name[0])))
 	var target shortcutTarget
-	iconDir := filepath.Join(local, "Kinpage", "DesktopIcons")
+	iconDir := filepath.Join(local, "KinPage", "DesktopIcons")
 	switch syscall.Errno(code) {
 	case 0:
 		family := windows.UTF16ToString(name[:])
-		// The app ID comes from msix/AppxManifest.template.xml. The family
-		// and ID survive updates to the package's versioned install path.
+		// Keep the exact Application Id from the original Store manifest.
+		// Existing pinned shortcuts use this AUMID across package updates.
 		target.appID = family + "!Kinpage"
 		iconDir = filepath.Join(local, "Packages", family, "LocalState", "DesktopIcons")
 	case windows.APPMODEL_ERROR_NO_PACKAGE:
@@ -69,7 +69,7 @@ func Apply(icon resources.AppIcon, create bool) (bool, error) {
 }
 
 // CreateInstalled creates the current user's desktop shortcut pointing to exe
-// with the managed classic icon if no Kinpage.lnk already exists on the Desktop.
+// with the managed classic icon if no KinPage.lnk already exists on the Desktop.
 // Existing shortcuts (including user-customized icons or other apps) are never overwritten.
 func CreateInstalled(exe string) error {
 	cleanup, err := initCOM()
@@ -85,7 +85,7 @@ func CreateInstalled(exe string) error {
 	if err != nil {
 		return err
 	}
-	return createInstalledAt(filepath.Join(desktop, shortcutName), filepath.Join(local, "Kinpage", "DesktopIcons"), exe)
+	return createInstalledAt(filepath.Join(desktop, shortcutName), filepath.Join(local, "KinPage", "DesktopIcons"), exe)
 }
 
 func createInstalledAt(path, iconDir, exe string) error {

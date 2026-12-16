@@ -10,15 +10,15 @@ import (
 	"windows/internal/remoteworkspace"
 )
 
-// Set at build time for distributions that include a managed relay address.
-var remoteRelayOrigin string
+// Pre-fill KinLink settings without connecting until the user opts in.
+var remoteRelayOrigin = "https://kinlink.eachroot.com"
 
 func (l *Library) openRemoteWorkspace(changed func()) bool {
 	root, err := mygo.App.Path(mygo.PathUserData)
 	if err == nil {
 		name, _ := os.Hostname()
 		if name == "" {
-			name = "Kinpage · Windows"
+			name = "KinPage · Windows"
 		}
 		l.remoteWorkspace, err = remoteworkspace.OpenHost(root, name, func() (string, error) {
 			s, err := l.open()

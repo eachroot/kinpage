@@ -7,7 +7,7 @@ import (
 )
 
 const (
-	CategoryKinpage = "Kinpage"
+	CategoryKinPage = "KinPage"
 	CategoryIPFS    = "IPFS"
 	CategoryAPI     = "API"
 )

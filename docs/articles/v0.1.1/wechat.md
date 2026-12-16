@@ -84,7 +84,7 @@ v0.1.1 内置了 **13 套站点模板**（含 8 套邻页原创模板），覆�
 
 邻页（Kinpage）完全免费，采用 **MIT 协议开源**，支持 **Windows 10 / 11（x64）**：
 
-- **项目开源地址**：`https://github.com/puremixlab/kinpage`
+- **项目开源地址**：`https://github.com/eachroot/kinpage`
 - **安装包下载**：前往 GitHub Releases 页面下载（提供独立安装包与 MSIX 打包支持）
 
 > 提示：目前首个正式版仍为未签名安装包，下载时可对照 Release 页面的 SHA-256 校验值；如遇 Windows SmartScreen 提示，核对校验值后放行即可。

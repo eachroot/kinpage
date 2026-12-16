@@ -38,7 +38,7 @@ try {
         # Windows PowerShell's Start-Process may expose a null ExitCode for a
         # fast GUI process. Own the native Process handle through completion.
         $taskVersionProcess=New-Object System.Diagnostics.Process
-        $taskVersionProcess.StartInfo.FileName=Join-Path $taskPayload 'Kinpage.exe'
+        $taskVersionProcess.StartInfo.FileName=Join-Path $taskPayload 'KinPage.exe'
         $taskVersionProcess.StartInfo.Arguments='--planet-version'
         $taskVersionProcess.StartInfo.WorkingDirectory=$taskPayload
         $taskVersionProcess.StartInfo.UseShellExecute=$false
@@ -51,7 +51,7 @@ try {
         [IO.File]::WriteAllText($taskVersionOutput,$taskObservedVersion,[Text.UTF8Encoding]::new($false))
         if ($taskObservedExit -ne 0 -or $taskObservedVersion -cne $taskReleaseVersion) { throw "Built app version check failed: exit=[$taskObservedExit], observed=[$taskObservedVersion], expected=[$taskReleaseVersion]." }
     } finally { if($taskVersionProcess){$taskVersionProcess.Dispose()}; $env:APPDATA=$taskPreviousAppData; $env:LOCALAPPDATA=$taskPreviousLocal }
-    $taskFiles = @('Kinpage.exe','ipfs.exe','icon.png','kubo-LICENSE.txt','kubo-LICENSE-MIT.txt','kubo-LICENSE-APACHE.txt','LICENSE-PLANET.txt','THIRD-PARTY-NOTICES.txt','KUBO-BUILDINFO.txt','KUBO-DEPENDENCY-LICENSES.txt')
+    $taskFiles = @('KinPage.exe','ipfs.exe','icon.png','kubo-LICENSE.txt','kubo-LICENSE-MIT.txt','kubo-LICENSE-APACHE.txt','LICENSE-PLANET.txt','THIRD-PARTY-NOTICES.txt','KUBO-BUILDINFO.txt','KUBO-DEPENDENCY-LICENSES.txt')
     foreach ($taskName in $taskFiles) {
         $taskSource = Join-Path $taskPayload $taskName
         if (-not (Test-Path -LiteralPath $taskSource -PathType Leaf)) { throw "Build payload missing: $taskName" }

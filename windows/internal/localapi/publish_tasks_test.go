@@ -60,6 +60,31 @@ func TestProtectedPublishWorkspace(t *testing.T) {
 		len(workspace.Sites) != 1 || workspace.Sites[0].ID != site.ID || !workspace.Sites[0].CanPublish {
 		t.Fatalf("workspace: %d %s", rec.Code, rec.Body)
 	}
+	for _, tc := range []struct {
+		current, old string
+		want         int
+	}{
+		{workspace.DesktopID, "", 200},
+		{"", workspace.DesktopID, 200},
+		{workspace.DesktopID, workspace.DesktopID, 200},
+		{workspace.DesktopID, "wrong", 412},
+		{"wrong", workspace.DesktopID, 412},
+		{"", "", 412},
+	} {
+		req := httptest.NewRequest(http.MethodGet, "/v0/mobile/publish-tasks", nil)
+		req.SetBasicAuth("Planet", "test-passcode")
+		if tc.current != "" {
+			req.Header.Set(DesktopIDHeader, tc.current)
+		}
+		if tc.old != "" {
+			req.Header.Set("X-Kinpage-Desktop-Id", tc.old)
+		}
+		rec := httptest.NewRecorder()
+		handler.ServeHTTP(rec, req)
+		if rec.Code != tc.want {
+			t.Fatalf("header transition %+v: got %d", tc, rec.Code)
+		}
+	}
 }
 
 func TestMobilePublishReceiptRecoveryOverTLS(t *testing.T) {
@@ -85,7 +110,7 @@ func TestMobilePublishReceiptRecoveryOverTLS(t *testing.T) {
 	handler := api.buildHandler(root)
 	var dropped atomic.Bool
 	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Method == http.MethodPost && r.Header.Get("X-Kinpage-Desktop-Id") == strings.ToLower(id) &&
+		if r.Method == http.MethodPost && r.Header.Get("X-KinLink-Desktop-Id") == strings.ToLower(id) &&
 			dropped.CompareAndSwap(false, true) {
 			rec := httptest.NewRecorder()
 			handler.ServeHTTP(rec, r)
@@ -110,7 +135,7 @@ func TestMobilePublishReceiptRecoveryOverTLS(t *testing.T) {
 		}
 		req.Close = true
 		req.SetBasicAuth("Planet", "test-passcode")
-		req.Header.Set("X-Kinpage-Desktop-Id", desktopID)
+		req.Header.Set("X-KinLink-Desktop-Id", desktopID)
 		req.Header.Set("Idempotency-Key", testMobileOperation)
 		return server.Client().Do(req)
 	}

@@ -24,7 +24,7 @@ func nostrTrialSite(t *testing.T, origin, relay string) (*Library, string, store
 	t.Cleanup(func() { mygo.App.SetPath(mygo.PathUserData, "") })
 	lib := &Library{}
 	lib.SetNostrCommentsPluginEnabled(true)
-	site, err := lib.CreateSite("Kinpage Nostr Trial", "A synthetic publication used to test Nostr comments.")
+	site, err := lib.CreateSite("KinPage Nostr Trial", "A synthetic publication used to test Nostr comments.")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -36,7 +36,7 @@ func nostrTrialSite(t *testing.T, origin, relay string) (*Library, string, store
 	if err != nil || prefill.Enabled || prefill.Relay != nostrcomments.DefaultRelay {
 		t.Fatalf("unexpected initial comment settings: %+v, %v", prefill, err)
 	}
-	article, err := lib.SaveArticle(site.ID, "", "A field note on small things", "This is a synthetic article published by Kinpage for the Nostr comments trial.\n\nLeave a comment or reply using a Nostr browser signer.")
+	article, err := lib.SaveArticle(site.ID, "", "A field note on small things", "This is a synthetic article published by KinPage for the Nostr comments trial.\n\nLeave a comment or reply using a Nostr browser signer.")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -69,7 +69,7 @@ func nostrTestEvent(t *testing.T, topic, content string) nostrcomments.Event {
 
 func TestNostrDefaultRelayAndCustomRelaySurviveReenable(t *testing.T) {
 	lib, _, site, _ := nostrTrialSite(t, "https://journal.example", " ")
-	if cfg := site.NostrComments; cfg.Relay != "wss://comments.ethna.me/" || !cfg.Enabled {
+	if cfg := site.NostrComments; cfg.Relay != "wss://kintalk.eachroot.com/" || !cfg.Enabled {
 		t.Fatalf("missing default relay: %+v", cfg)
 	}
 	if _, err := lib.ConfigureNostrComments(site.ID, nostrcomments.Config{Enabled: true, Relay: "https://invalid.example/"}); err == nil {
@@ -89,7 +89,7 @@ func TestNostrDefaultRelayAndCustomRelaySurviveReenable(t *testing.T) {
 	}
 }
 
-func TestNostrWidgetReplacesOnlyRetiredKinpinScript(t *testing.T) {
+func TestNostrWidgetReplacesOnlyRetiredKinPinScript(t *testing.T) {
 	lib, root, site, article := nostrTrialSite(t, "https://journal.example", "")
 	const custom = `<script>const mark = "</body>"</script>`
 	const old = `<script defer src="https://pin.ethna.me/comments.js" data-slug="blog" data-site="demo"></script>`
@@ -114,11 +114,11 @@ func TestNostrWidgetReplacesOnlyRetiredKinpinScript(t *testing.T) {
 			}
 			rendered := string(page)
 			if strings.Contains(rendered, "pin.ethna.me/comments.js") || !strings.Contains(rendered, custom) {
-				t.Fatalf("%s: only the retired Kinpin script should be skipped", file)
+				t.Fatalf("%s: only the retired KinPin script should be skipped", file)
 			}
-			widget := strings.Index(rendered, "../kinpage-plugins/nostr-comments/comments.js")
+			widget := strings.Index(rendered, "../kinpage-plugins/kintalk/comments.js")
 			if enabled && filepath.Dir(file) == article.ID {
-				if widget < strings.Index(rendered, custom) || !strings.Contains(rendered, `"relay":"wss://comments.ethna.me/"`) {
+				if widget < strings.Index(rendered, custom) || !strings.Contains(rendered, `"relay":"wss://kintalk.eachroot.com/"`) {
 					t.Fatal("expected the local widget after retained custom code with the default relay configured")
 				}
 			} else if widget >= 0 {
@@ -157,7 +157,7 @@ func TestNostrCommentsStagedAndRemovedWithoutMutatingCache(t *testing.T) {
 	}
 	lib.SetNostrCommentsPluginEnabled(false)
 	before := stage(site)
-	if strings.Contains(string(before), "data-kinpage-comments") || strings.Contains(string(before), "comments.js") {
+	if strings.Contains(string(before), "data-kintalk-comments") || strings.Contains(string(before), "comments.js") {
 		t.Fatal("disabled plugin wrote a comment panel")
 	}
 	lib.SetNostrCommentsPluginEnabled(true)
@@ -171,12 +171,12 @@ func TestNostrCommentsStagedAndRemovedWithoutMutatingCache(t *testing.T) {
 		t.Fatal(err)
 	}
 	rendered := string(stage(site))
-	for _, expected := range []string{"data-kinpage-comments", topic, site.NostrComments.Relay, "archived &lt;script&gt;", hidden.ID} {
+	for _, expected := range []string{"data-kintalk-comments", topic, site.NostrComments.Relay, "archived &lt;script&gt;", hidden.ID} {
 		if !strings.Contains(rendered, expected) {
 			t.Errorf("published article does not contain %q", expected)
 		}
 	}
-	const script = `<script src="../kinpage-plugins/nostr-comments/comments.js" defer></script>`
+	const script = `<script src="../kinpage-plugins/kintalk/comments.js" defer></script>`
 	if strings.Count(rendered, "comments.js") != 1 || !strings.Contains(rendered, script+"\n</body>") ||
 		strings.Index(rendered, script) < strings.Index(rendered, "data-comment-config") ||
 		strings.Contains(rendered, "comments.css") || strings.Contains(rendered, "verify.js") {
@@ -186,6 +186,11 @@ func TestNostrCommentsStagedAndRemovedWithoutMutatingCache(t *testing.T) {
 	scriptBytes, err := os.ReadFile(filepath.Join(staged, path))
 	if err != nil {
 		t.Fatal(err)
+	}
+	// The publisher and its embedded kit must reuse the same panel. Otherwise
+	// the kit inserts a second form and leaves the archived thread disconnected.
+	if !bytes.Contains(scriptBytes, []byte(`[data-kintalk-comments]`)) {
+		t.Fatal("embedded widget cannot reuse the published KinTalk panel")
 	}
 	localBytes, err := os.ReadFile(filepath.Join("internal", "nostrcomments", "web", "comments.js"))
 	if err != nil || len(scriptBytes) == 0 || !bytes.Equal(scriptBytes, localBytes) {

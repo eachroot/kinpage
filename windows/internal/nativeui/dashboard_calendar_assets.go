@@ -20,7 +20,7 @@ import (
 )
 
 // Embed only the lightweight 365-day quote metadata (~450 KB).
-// All calendar illustration style folders live externally on disk so Kinpage.exe
+// All calendar illustration style folders live externally on disk so KinPage.exe
 // stays lean and fast to build while supporting all 6 full 365-day art styles.
 //
 //go:embed assets/calendar/calendar_365.json
@@ -159,7 +159,7 @@ func resolveCalendarImagesRoot() string {
 
 	// 3. Per-user local data directories.
 	if localAppData := strings.TrimSpace(os.Getenv("LOCALAPPDATA")); localAppData != "" {
-		candidates = append(candidates, filepath.Join(localAppData, "Kinpage", "calendar", "images"))
+		candidates = append(candidates, filepath.Join(localAppData, "KinPage", "calendar", "images"))
 	}
 	if appData := strings.TrimSpace(os.Getenv("APPDATA")); appData != "" {
 		candidates = append(candidates, filepath.Join(appData, "Planet", "calendar", "images"))

@@ -247,7 +247,7 @@ func Verify(root string) error {
 			{files: sepiaFilesLegacy, assetsHash: "146e7dffea1e9fcca7b3470cbd5d1d9bc710520a4d8de16bb7cccb6544540bd1"},
 		}
 	default:
-		return verifyKinpage(root, b)
+		return verifyKinPage(root, b)
 	}
 	var lastErr error
 	for _, rev := range revisions {

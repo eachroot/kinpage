@@ -12,7 +12,7 @@ import (
 
 func TestArticleOutlineInjectedIntoDefaultAndTemplatePages(t *testing.T) {
 	now := time.Date(2026, 12, 2, 12, 0, 0, 0, time.UTC)
-	site := store.Site{ID: "site-1", Name: "Kinpage", About: "Notes"}
+	site := store.Site{ID: "site-1", Name: "KinPage", About: "Notes"}
 	art := store.Article{
 		ID:       "art-1",
 		SiteID:   "site-1",

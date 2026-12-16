@@ -192,9 +192,9 @@ if ($effectiveLanguages.Count -eq 0) {
     throw 'MSIX config must declare at least one language.'
 }
 
-$isPlaceholderPublisher = ($effectivePublisher -eq 'CN=KinpageLocalDev') -or ($effectivePublisher -match 'REPLACE-WITH')
+$isPlaceholderPublisher = ($effectivePublisher -eq 'CN=KinPageLocalDev') -or ($effectivePublisher -match 'REPLACE-WITH')
 if ($Store -and $isPlaceholderPublisher) {
-    throw "Store MSIX packaging requires your real Partner Center Publisher ID (current: '$effectivePublisher'). Update windows/msix/msix.config.json or pass -Publisher."
+    throw "Store MSIX packaging requires your real Partner Center Publisher ID. Check the selected configuration."
 }
 if (-not $Store -and $isPlaceholderPublisher) {
     Write-Warning "Using local development Publisher '$effectivePublisher'. Replace it with your Partner Center Publisher ID before submitting to Microsoft Store."
@@ -207,6 +207,15 @@ $resolvedMsixVersion = Resolve-MsixVersion `
     -IsPrerelease $isPrereleaseVersion `
     -AllowPrereleaseFlag ([bool]$AllowPrerelease)
 
+if ($Store -and ($effectivePackageName -cne $config.packageName -or
+                 $effectivePublisher -cne $config.publisher -or
+                 $effectivePublisherDisplay -cne $config.publisherDisplayName)) {
+    throw 'Store identity mismatch. Use the existing Partner Center identity in msix.config.json. For a separate product, pass its own complete -ConfigPath.'
+}
+if ($Store -and [string]::IsNullOrWhiteSpace($effectivePublisherDisplay)) {
+    throw 'Store packaging requires the Partner Center PublisherDisplayName.'
+}
+
 if ([string]::IsNullOrWhiteSpace($PayloadDir)) {
     $PayloadDir = Join-Path $projectRoot 'build/windows-amd64'
 }
@@ -215,7 +224,7 @@ if (-not (Test-Path -LiteralPath $PayloadDir -PathType Container)) {
 }
 
 $requiredPayloadFiles = @(
-    'Kinpage.exe',
+    'KinPage.exe',
     'ipfs.exe',
     'icon.png',
     'kubo-LICENSE.txt',
@@ -263,7 +272,7 @@ if (-not $SkipVersionProbe) {
         $env:APPDATA = $probeProfile
         $env:LOCALAPPDATA = $probeProfile
         $versionProc = New-Object System.Diagnostics.Process
-        $versionProc.StartInfo.FileName = Join-Path $PayloadDir 'Kinpage.exe'
+        $versionProc.StartInfo.FileName = Join-Path $PayloadDir 'KinPage.exe'
         $versionProc.StartInfo.Arguments = '--planet-version'
         $versionProc.StartInfo.WorkingDirectory = $PayloadDir
         $versionProc.StartInfo.UseShellExecute = $false
@@ -289,7 +298,10 @@ if (-not $SkipVersionProbe) {
 }
 
 foreach ($fileName in $requiredPayloadFiles) {
-    Copy-Item -LiteralPath (Join-Path $PayloadDir $fileName) -Destination (Join-Path $StageDir $fileName) -Force
+    # Preserve the original Store activation path while shipping the same
+    # binary as the standalone build. Keep the payload directory unchanged.
+    $packagedName = if ($fileName -ceq 'KinPage.exe') { 'Kinpage.exe' } else { $fileName }
+    Copy-Item -LiteralPath (Join-Path $PayloadDir $fileName) -Destination (Join-Path $StageDir $packagedName) -Force
 }
 
 $assetSpecs = @(

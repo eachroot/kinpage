@@ -29,13 +29,13 @@ func TestPublicationWorkerResumesHostingWithoutRepublishing(t *testing.T) {
 				t.Fatalf("started task %q, want %q", job.Task.TaskID, task.TaskID)
 			}
 			return publisher.Result{
-				CID: queueTestCID, IPNS: queueTestIPNS, KinpinConfigured: true, ArticlePath: "Field-Notes/",
+				CID: queueTestCID, IPNS: queueTestIPNS, KinPinConfigured: true, ArticlePath: "Field-Notes/",
 			}, nil
 		},
 		gateway: func() string { return publicgateway.Default },
 		postPublish: func(job store.PublishJob, result *publisher.Result) {
 			postRuns++
-			if job.Task.Result.Hosted == nil || job.Task.Result.Hosted.CID != queueTestCID || !result.KinpinHasCurrent {
+			if job.Task.Result.Hosted == nil || job.Task.Result.Hosted.CID != queueTestCID || !result.KinPinHasCurrent {
 				t.Fatal("post-publish ran before the correct CID was verified")
 			}
 		},
@@ -70,7 +70,7 @@ func TestPublicationWorkerResumesHostingWithoutRepublishing(t *testing.T) {
 	}
 	snapshots := 0
 	queue.verifyEvery = time.Millisecond
-	queue.kinpinStatus = func(_ context.Context, siteID string) (services.KinpinSite, error) {
+	queue.kinpinStatus = func(_ context.Context, siteID string) (services.KinPinSite, error) {
 		if siteID != site.ID {
 			t.Fatalf("verifying wrong site: %q", siteID)
 		}
@@ -83,7 +83,7 @@ func TestPublicationWorkerResumesHostingWithoutRepublishing(t *testing.T) {
 		if snapshots == 1 {
 			cid = "bafybeigdyrzt5sfp7udm7hu76uh7y26nf3efuylqabf3oclgtqy55fbzdi"
 		}
-		return services.KinpinSite{URL: "https://site.example.org/", Current: &services.KinpinSnapshot{
+		return services.KinPinSite{URL: "https://site.example.org/", Current: &services.KinPinSnapshot{
 			Path: "/ipfs/" + cid, VerifiedAt: "2026-12-02T02:00:01Z", URL: "https://snapshot.example.org/",
 		}}, nil
 	}

@@ -328,9 +328,9 @@ func (l *Library) FilebaseStatus(siteID string) (services.PinStatus, error) {
 	return status, nil
 }
 
-// ConfigureKinpin saves the Kinpage Hosting (Kinpin) API base URL, site slug,
+// ConfigureKinPin saves the KinPin (KinPin) API base URL, site slug,
 // optional source (ENS/IPNS), and Bearer token encrypted for the current user.
-func (l *Library) ConfigureKinpin(siteID, server, slug, source, token string) error {
+func (l *Library) ConfigureKinPin(siteID, server, slug, source, token string) error {
 	l.publicMu.Lock()
 	defer l.publicMu.Unlock()
 	s, err := l.open()
@@ -344,17 +344,17 @@ func (l *Library) ConfigureKinpin(siteID, server, slug, source, token string) er
 	if err != nil {
 		return err
 	}
-	origin, err := services.KinpinServerOrigin(server)
+	origin, err := services.KinPinServerOrigin(server)
 	if err != nil {
 		return err
 	}
 	slug = strings.ToLower(strings.TrimSpace(slug))
-	if !services.ValidKinpinSlug(slug) {
-		return errors.New("Kinpin 站点标识（slug）无效：需为 1-40 位小写字母、数字或连字符，首尾为字母或数字且不含连续连字符")
+	if !services.ValidKinPinSlug(slug) {
+		return errors.New("KinPin 站点标识（slug）无效：需为 1-40 位小写字母、数字或连字符，首尾为字母或数字且不含连续连字符")
 	}
 	source = strings.TrimSpace(source)
-	if source != "" && !services.ValidKinpinSource(source) {
-		return errors.New("Kinpin 来源名称无效")
+	if source != "" && !services.ValidKinPinSource(source) {
+		return errors.New("KinPin 来源名称无效")
 	}
 	token = strings.TrimSpace(token)
 	old, err := services.LoadConfig(root, siteID, "kinpin")
@@ -363,10 +363,10 @@ func (l *Library) ConfigureKinpin(siteID, server, slug, source, token string) er
 	}
 	if token == "" {
 		if old.Token == "" {
-			return errors.New("请输入 Kinpin 管理令牌")
+			return errors.New("请输入 KinPin 管理令牌")
 		}
 		if old.Server != origin {
-			return errors.New("更换 Kinpin 服务地址时请重新输入管理令牌")
+			return errors.New("更换 KinPin 服务地址时请重新输入管理令牌")
 		}
 		token = old.Token
 	}
@@ -374,10 +374,10 @@ func (l *Library) ConfigureKinpin(siteID, server, slug, source, token string) er
 		Name:         slug,
 		Token:        token,
 		Server:       origin,
-		KinpinSource: source,
+		KinPinSource: source,
 	}
 	if old.Server == origin {
-		cfg.KinpinSwarmPeerID = old.KinpinSwarmPeerID
+		cfg.KinPinSwarmPeerID = old.KinPinSwarmPeerID
 	}
 	if old.Server == origin && old.Name == slug {
 		cfg.LastURL = old.LastURL
@@ -386,7 +386,7 @@ func (l *Library) ConfigureKinpin(siteID, server, slug, source, token string) er
 	return services.SaveConfig(root, siteID, "kinpin", cfg)
 }
 
-func (l *Library) DisableKinpin(siteID string) error {
+func (l *Library) DisableKinPin(siteID string) error {
 	l.publicMu.Lock()
 	defer l.publicMu.Unlock()
 	s, err := l.open()
@@ -403,39 +403,39 @@ func (l *Library) DisableKinpin(siteID string) error {
 	return services.SaveConfig(root, siteID, "kinpin", services.Config{})
 }
 
-func (l *Library) KinpinConfig(siteID string) (services.KinpinConfigInfo, error) {
+func (l *Library) KinPinConfig(siteID string) (services.KinPinConfigInfo, error) {
 	l.publicMu.Lock()
 	defer l.publicMu.Unlock()
 	s, err := l.open()
 	if err != nil {
-		return services.KinpinConfigInfo{}, err
+		return services.KinPinConfigInfo{}, err
 	}
 	if _, _, _, err = s.PublicationSnapshot(siteID); err != nil {
-		return services.KinpinConfigInfo{}, err
+		return services.KinPinConfigInfo{}, err
 	}
 	root, err := mygo.App.Path(mygo.PathUserData)
 	if err != nil {
-		return services.KinpinConfigInfo{}, err
+		return services.KinPinConfigInfo{}, err
 	}
 	cfg, err := services.LoadConfig(root, siteID, "kinpin")
 	if err != nil {
-		return services.KinpinConfigInfo{}, err
+		return services.KinPinConfigInfo{}, err
 	}
 	if cfg.Token == "" {
-		return services.KinpinConfigInfo{}, nil
+		return services.KinPinConfigInfo{}, nil
 	}
-	return services.KinpinConfigInfo{
+	return services.KinPinConfigInfo{
 		Configured: true,
 		Server:     cfg.Server,
 		Slug:       cfg.Name,
-		Source:     cfg.KinpinSource,
+		Source:     cfg.KinPinSource,
 		LastURL:    cfg.LastURL,
 		LastCID:    cfg.LastCID,
 	}, nil
 }
 
-func (l *Library) TestKinpinConnection(siteID, server, token string) error {
-	origin, err := services.KinpinServerOrigin(server)
+func (l *Library) TestKinPinConnection(siteID, server, token string) error {
+	origin, err := services.KinPinServerOrigin(server)
 	if err != nil {
 		return err
 	}
@@ -454,79 +454,79 @@ func (l *Library) TestKinpinConnection(siteID, server, token string) error {
 		}
 	}
 	if token == "" {
-		return errors.New("请输入 Kinpin 管理令牌")
+		return errors.New("请输入 KinPin 管理令牌")
 	}
-	return services.NewClient().KinpinVerify(origin, token)
+	return services.NewClient().KinPinVerify(origin, token)
 }
 
-func (l *Library) RequestKinpinSync(siteID string) (services.KinpinSite, error) {
+func (l *Library) RequestKinPinSync(siteID string) (services.KinPinSite, error) {
 	l.publicMu.Lock()
 	defer l.publicMu.Unlock()
 	s, err := l.open()
 	if err != nil {
-		return services.KinpinSite{}, err
+		return services.KinPinSite{}, err
 	}
 	site, _, _, err := s.PublicationSnapshot(siteID)
 	if err != nil {
-		return services.KinpinSite{}, err
+		return services.KinPinSite{}, err
 	}
 	root, err := mygo.App.Path(mygo.PathUserData)
 	if err != nil {
-		return services.KinpinSite{}, err
+		return services.KinPinSite{}, err
 	}
 	cfg, err := services.LoadConfig(root, siteID, "kinpin")
 	if err != nil {
-		return services.KinpinSite{}, err
+		return services.KinPinSite{}, err
 	}
 	if cfg.Token == "" {
-		return services.KinpinSite{}, errors.New("请先配置 Kinpin")
+		return services.KinPinSite{}, errors.New("请先配置 KinPin")
 	}
 	node := l.getNode()
-	if cfg.KinpinSwarmPeerID != "" {
-		l.scheduleKinpinConnect(node, cfg.Server, cfg.KinpinSwarmPeerID)
+	if cfg.KinPinSwarmPeerID != "" {
+		l.scheduleKinPinConnect(node, cfg.Server, cfg.KinPinSwarmPeerID)
 	}
-	res, err := services.SyncKinpinPublished(root, siteID, site.IPNS, site.Domain, site.LastPublishedCID, services.NewClient())
-	if err == nil && res.SwarmPeerID != "" && res.SwarmPeerID != cfg.KinpinSwarmPeerID {
-		l.scheduleKinpinConnect(node, cfg.Server, res.SwarmPeerID)
+	res, err := services.SyncKinPinPublished(root, siteID, site.IPNS, site.Domain, site.LastPublishedCID, services.NewClient())
+	if err == nil && res.SwarmPeerID != "" && res.SwarmPeerID != cfg.KinPinSwarmPeerID {
+		l.scheduleKinPinConnect(node, cfg.Server, res.SwarmPeerID)
 	}
 	return res, err
 }
 
-func (l *Library) KinpinStatus(siteID string) (services.KinpinSite, error) {
+func (l *Library) KinPinStatus(siteID string) (services.KinPinSite, error) {
 	return l.kinpinStatus(context.Background(), siteID)
 }
 
-func (l *Library) kinpinStatus(ctx context.Context, siteID string) (services.KinpinSite, error) {
+func (l *Library) kinpinStatus(ctx context.Context, siteID string) (services.KinPinSite, error) {
 	l.publicMu.Lock()
 	defer l.publicMu.Unlock()
 	s, err := l.open()
 	if err != nil {
-		return services.KinpinSite{}, err
+		return services.KinPinSite{}, err
 	}
 	if _, _, _, err = s.PublicationSnapshot(siteID); err != nil {
-		return services.KinpinSite{}, err
+		return services.KinPinSite{}, err
 	}
 	root, err := mygo.App.Path(mygo.PathUserData)
 	if err != nil {
-		return services.KinpinSite{}, err
+		return services.KinPinSite{}, err
 	}
 	cfg, err := services.LoadConfig(root, siteID, "kinpin")
 	if err != nil {
-		return services.KinpinSite{}, err
+		return services.KinPinSite{}, err
 	}
 	if cfg.Token == "" {
-		return services.KinpinSite{}, errors.New("请先配置 Kinpin")
+		return services.KinPinSite{}, errors.New("请先配置 KinPin")
 	}
-	status, err := services.NewClient().KinpinSiteStatusContext(ctx, cfg.Server, cfg.Token, cfg.Name)
+	status, err := services.NewClient().KinPinSiteStatusContext(ctx, cfg.Server, cfg.Token, cfg.Name)
 	if err != nil {
-		return services.KinpinSite{}, err
+		return services.KinPinSite{}, err
 	}
 	updated := cfg
 	if status.URL != "" {
 		updated.LastURL = status.URL
 	}
-	if services.ValidKinpinPeerID(status.SwarmPeerID) {
-		updated.KinpinSwarmPeerID = status.SwarmPeerID
+	if services.ValidKinPinPeerID(status.SwarmPeerID) {
+		updated.KinPinSwarmPeerID = status.SwarmPeerID
 	}
 	if updated != cfg {
 		_ = services.SaveConfig(root, siteID, "kinpin", updated)

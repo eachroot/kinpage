@@ -19,7 +19,7 @@ var kinpageVersions = []string{
 func kinpageLatest() string { return kinpageVersions[0] }
 
 func kinpageSource(id string) string {
-	for _, item := range templatecatalog.Kinpage() {
+	for _, item := range templatecatalog.KinPage() {
 		if item.ID == id {
 			return kinpageLatest() + "/" + id
 		}
@@ -27,24 +27,33 @@ func kinpageSource(id string) string {
 	return ""
 }
 
-func verifyKinpage(root string, metadata []byte) error {
+func verifyKinPage(root string, metadata []byte) error {
 	metadata = normalizeTemplateText(metadata)
 	for _, version := range kinpageVersions {
-		for _, item := range templatecatalog.Kinpage() {
+		for _, item := range templatecatalog.KinPage() {
 			source := version + "/" + item.ID
 			expected, err := bundled.ReadFile(source + "/template.json")
 			if err != nil {
 				return err
 			}
-			if bytes.Equal(metadata, normalizeTemplateText(expected)) {
-				return verifyKinpageFiles(root, version, source)
+			expected = normalizeTemplateText(expected)
+			// The two shipped revisions also exist with the pre-EachRoot author
+			// spelling. Match only that exact variant, never arbitrary JSON edits.
+			if !bytes.Equal(metadata, expected) {
+				if version != "builtins/kinpage/v1" && version != "builtins/kinpage/v2" {
+					continue
+				}
+				expected = bytes.Replace(expected, []byte(`"author": "KinPage contributors"`), []byte(`"author": "Kinpage contributors"`), 1)
+			}
+			if bytes.Equal(metadata, expected) {
+				return verifyKinPageFiles(root, version, source)
 			}
 		}
 	}
 	return errors.New("模板信息与已验证版本不同")
 }
 
-func verifyKinpageFiles(root, version, source string) error {
+func verifyKinPageFiles(root, version, source string) error {
 	for _, name := range []string{"templates", "assets"} {
 		files := map[string]string{}
 		for _, dir := range []string{version + "/common/" + name, source + "/" + name} {

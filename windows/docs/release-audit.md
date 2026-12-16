@@ -32,10 +32,11 @@ powershell -NoProfile -File scripts/audit-release.ps1 -BundleDir $releaseDir
 ```powershell
 docker build --tag planet-release-audit:local scripts/release-audit
 $releaseDir = Read-Host '粘贴构建结束时显示的发行目录'
-$installer = Join-Path $releaseDir 'planet-windows-safe-setup-0.2.0-amd64.exe'
+$version = (Get-Content -Raw -Encoding UTF8 release.json | ConvertFrom-Json).version
+$installer = Join-Path $releaseDir "kinpage-safe-setup-$version-amd64.exe"
 powershell -NoProfile -File scripts/test-installer-isolated.ps1 -Installer $installer -SafeChecks
 # 可选：验证新版拒绝覆盖指定的旧安装包。
-powershell -NoProfile -File scripts/test-installer-isolated.ps1 -Installer $installer -SafeChecks -PreviousInstaller 'build/phase11/windows-amd64/planet-windows-setup-0.1.0-amd64.exe'
+powershell -NoProfile -File scripts/test-installer-isolated.ps1 -Installer $installer -SafeChecks -PreviousInstaller (Read-Host '粘贴旧版 Kinpage 非安全安装包的路径，例如 kinpage-setup-0.1.7-amd64.exe')
 ```
 
 执行安装器的容器禁用网络，根文件系统只读，Wine 前缀与注册表位于容器内临时文件系统；安装包和测试脚本均只读挂载。Wine 8 缺少 Go 运行时需要的系统 DLL，因此镜像内编译了只供测试使用的随机数兼容层；该 DLL 仅放入临时 Wine 前缀，不进入发行包。`-SafeChecks` 检查冲突目录、同名文件、其他进程、锁与修改过的文件、快捷方式以及保留用户数据。指定旧包时检查拒绝覆盖该包，不能证明旧版数据迁移。
@@ -48,7 +49,7 @@ powershell -NoProfile -File scripts/test-installer-isolated.ps1 -Installer $inst
 
 其中四项没有根目录许可文件的模块使用限定的补充证据。证据包括 `ipfs/bbloom` 的源码 MIT 与 CC0 声明、`p2p-forge/client` 的嵌套许可证，以及 `goissue34681`、`base32` 的 Go Authors 声明与对应上游 Go BSD 文本。补充规则固定模块版本、h1、源码修订及文件 SHA-256。`p2p-forge` 规则绑定经过包依赖核对、仅链接 client 的 Windows x64 Kubo 0.43.2 源码重编译产物。重新收集可运行 `go run scripts/release-audit/kubo-notices.go -output docs/kubo-dependency-licenses.txt`，存在缺项时返回非零并保留证据文件。
 
-在 `windows/` 使用已生成的独立发行目录执行 `powershell -NoProfile -File scripts/audit-release.ps1 -BundleDir $bundle -KuboScanPath $evidencePath`，其中 `$evidencePath` 指向一个新 JSON 文件。验证 MSIX 时再传入 `-MsixPath $msix`。审计对比各包内外的十项共有文件，扫描确认相同的 Kubo 二进制，并记录各包和 Kubo 文件的 SHA-256 与 govulncheck 输出。Windows 原生安装验收工作流会为 NSIS 和 MSIX 保存这份证据。符号级匹配仍需结合默认配置逐条评估。
+在 `windows/` 使用已生成的独立发行目录执行 `powershell -NoProfile -File scripts/audit-release.ps1 -BundleDir $bundle -KuboScanPath $evidencePath`，其中 `$evidencePath` 指向一个新 JSON 文件。验证 MSIX 时再传入 `-MsixPath $msix`。审计对比各包内外的十项共有文件。商店包保留 `Kinpage.exe` 启动路径，独立版使用 `KinPage.exe`，两者的文件内容必须完全相同。审计还会扫描确认相同的 Kubo 二进制，并记录各包和 Kubo 文件的 SHA-256 与 govulncheck 输出。Windows 原生安装验收工作流会为 NSIS 和 MSIX 保存这份证据。符号级匹配仍需结合默认配置逐条评估。
 
 五个内置模板保留原固定版本、来源、署名和已有许可文本；按维护者决定，本项目不再以模板待审状态阻止 alpha 发布，不因此替上游授予新的许可。go-ethereum 库使用 LGPL-3.0，对应源码与重建方法见[源码与重建说明](../../docs/rebuilding-release.md)。这些材料说明收集范围，不代表嵌套子目录、前端其他文件或各项许可证义务均已完成全面法律审查。
 

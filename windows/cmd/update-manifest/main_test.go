@@ -133,7 +133,7 @@ func TestSignProducesVerifiableEnvelopeAndInstallerDigest(t *testing.T) {
 		t.Fatal(err)
 	}
 	digest := sha256.Sum256(content)
-	if release.Schema != 1 || release.App != "dev.puremixlab.kinpage" || release.Platform != "windows-amd64" || release.Version != "1.2.3" || release.MinimumVersion != "0.2.0" || release.URL != "https://downloads.example.test/setup.exe" || release.SHA256 != hex.EncodeToString(digest[:]) || release.Size != int64(len(content)) {
+	if release.Schema != 1 || release.App != "org.eachroot.kinpage" || release.Platform != "windows-amd64" || release.Version != "1.2.3" || release.MinimumVersion != "0.2.0" || release.URL != "https://downloads.example.test/setup.exe" || release.SHA256 != hex.EncodeToString(digest[:]) || release.Size != int64(len(content)) {
 		t.Fatalf("unexpected release: %+v", release)
 	}
 	if release.PublishedAt.Before(before) || release.PublishedAt.After(time.Now().UTC().Add(time.Second)) || release.ExpiresAt.Sub(release.PublishedAt) != 7*24*time.Hour {
@@ -145,6 +145,27 @@ func TestSignProducesVerifiableEnvelopeAndInstallerDigest(t *testing.T) {
 	after, err := os.ReadFile(out)
 	if err != nil || !bytes.Equal(data, after) {
 		t.Fatalf("existing envelope changed: %v", err)
+	}
+	previousOut := filepath.Join(dir, "previous.json")
+	previousArgs := append(append([]string(nil), args[:len(args)-1]...), previousOut, "-for-previous-identity")
+	if err := run(append(previousArgs, "-version", "0.2.0"), &output); err == nil {
+		t.Fatal("offered a same-version replacement to installed clients")
+	}
+	if err := run(previousArgs, &output); err != nil {
+		t.Fatal(err)
+	}
+	previousData, err := os.ReadFile(previousOut)
+	if err != nil || json.Unmarshal(previousData, &envelope) != nil {
+		t.Fatal("missing transition envelope", err)
+	}
+	previousPayload, _ := base64.StdEncoding.DecodeString(envelope.Payload)
+	previousSignature, _ := base64.StdEncoding.DecodeString(envelope.Signature)
+	if !ed25519.Verify(ed25519.PrivateKey(private).Public().(ed25519.PublicKey), previousPayload, previousSignature) ||
+		json.Unmarshal(previousPayload, &release) != nil || release.App != "dev.puremixlab.kinpage" || release.SHA256 != hex.EncodeToString(digest[:]) {
+		t.Fatal("invalid transition envelope")
+	}
+	if _, err := updates.Verify(previousData, updates.Config{FeedURL: "https://downloads.example.test/previous.json", PublicKey: public}, "0.2.0", time.Now()); err == nil {
+		t.Fatal("new client should not accept a feed for the previous identity")
 	}
 }
 

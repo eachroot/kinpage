@@ -52,7 +52,7 @@
 
 邻页是完全开源的（MIT 协议），代码和 Windows 安装包都在这里：
 
-- GitHub：https://github.com/puremixlab/kinpage
-- 下载页：https://github.com/puremixlab/kinpage/releases
+- GitHub：https://github.com/eachroot/kinpage
+- 下载页：https://github.com/eachroot/kinpage/releases
 
 如果你也喜欢在安静的地方写字和阅读，欢迎把它放到你的 Windows 桌面上试一试。

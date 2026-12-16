@@ -24,8 +24,8 @@ import (
 
 var manifestBase64 string // set by -ldflags from the actual build payload
 
-var stateKey = `Software\Kinpage\InstallerState`
-var uninstallKey = `Software\Microsoft\Windows\CurrentVersion\Uninstall\dev.puremixlab.kinpage`
+var stateKey = `Software\KinPage\InstallerState`
+var uninstallKey = `Software\Microsoft\Windows\CurrentVersion\Uninstall\org.eachroot.kinpage`
 
 func manifest() (map[string]string, error) {
 	b, err := base64.StdEncoding.DecodeString(manifestBase64)
@@ -93,13 +93,13 @@ func checkInstall(path string) error {
 	if err != nil {
 		return err
 	}
-	for _, key := range []string{stateKey, uninstallKey, updateKey} {
+	for _, key := range []string{stateKey, uninstallKey, previousUninstallKey(), updateKey} {
 		exists, err := existsKey(key)
 		if err != nil {
 			return err
 		}
 		if exists {
-			return errors.New("an existing Kinpage installation is registered; automatic upgrade is not supported")
+			return errors.New("an existing KinPage installation is registered; automatic upgrade is not supported")
 		}
 	}
 	entries, err := os.ReadDir(path)
@@ -290,7 +290,11 @@ func checkUpgrade(path string) error {
 	if err != nil {
 		return err
 	}
-	uninstall, err := registry.OpenKey(registry.CURRENT_USER, uninstallKey, registry.QUERY_VALUE)
+	registration, err := installedRegistration()
+	if err != nil {
+		return err
+	}
+	uninstall, err := registry.OpenKey(registry.CURRENT_USER, registration, registry.QUERY_VALUE)
 	if err != nil {
 		return errors.New("registered safe installation not found")
 	}
@@ -422,7 +426,7 @@ func createShortcut(installDir, source, destination string) error {
 	if err != nil {
 		return err
 	}
-	if !strings.EqualFold(filepath.Base(destination), "Kinpage.lnk") {
+	if !strings.EqualFold(filepath.Base(destination), "KinPage.lnk") {
 		return errors.New("unexpected shortcut name")
 	}
 	directory, err := safeDirectory(filepath.Dir(destination))
@@ -490,7 +494,7 @@ func createShortcut(installDir, source, destination string) error {
 	return k.SetStringValue("ShortcutPath", destination)
 }
 
-// createDesktopShortcut creates Kinpage.lnk on the user's Desktop using the
+// createDesktopShortcut creates KinPage.lnk on the user's Desktop using the
 // managed classic icon without overwriting any existing shortcut.
 func createDesktopShortcut(installDir string) error {
 	installDir, err := safeDirectory(installDir)
@@ -506,7 +510,7 @@ func createDesktopShortcut(installDir string) error {
 	if err != nil || !strings.EqualFold(filepath.Clean(location), installDir) {
 		return errors.New("registered installation path does not match")
 	}
-	return desktopshortcut.CreateInstalled(filepath.Join(installDir, "Kinpage.exe"))
+	return desktopshortcut.CreateInstalled(filepath.Join(installDir, "KinPage.exe"))
 }
 
 func removeShortcut(installDir, destination string) error {
@@ -514,7 +518,7 @@ func removeShortcut(installDir, destination string) error {
 	if err != nil {
 		return err
 	}
-	if !strings.EqualFold(filepath.Base(destination), "Kinpage.lnk") {
+	if !strings.EqualFold(filepath.Base(destination), "KinPage.lnk") {
 		return errors.New("unexpected shortcut name")
 	}
 	directory, err := safeDirectory(filepath.Dir(destination))
@@ -612,7 +616,7 @@ func run() error {
 		if err := checkUninstall(os.Args[2], files); err != nil {
 			return err
 		}
-		return desktopshortcut.RemoveInstalled(filepath.Join(os.Args[2], "Kinpage.exe"))
+		return desktopshortcut.RemoveInstalled(filepath.Join(os.Args[2], "KinPage.exe"))
 	default:
 		return errors.New("unknown installer guard operation")
 	}

@@ -8,13 +8,13 @@ Unicode true
   !endif
   !include "${HOOK}"
 !endif
-Name "Kinpage uninstall hook test"
+Name "KinPage uninstall hook test"
 OutFile "${OUTPUT}"
-InstallDir "$LOCALAPPDATA\Programs\Kinpage test"
+InstallDir "$LOCALAPPDATA\Programs\KinPage test"
 RequestExecutionLevel user
 Section
   SetOutPath "$INSTDIR"
-  FileOpen $0 "$INSTDIR\Kinpage.exe" w
+  FileOpen $0 "$INSTDIR\KinPage.exe" w
   FileWrite $0 "test-only payload"
   FileClose $0
   FileOpen $0 "$INSTDIR\ipfs.exe" w

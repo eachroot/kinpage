@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/gorilla/websocket"
+	"windows/internal/localapi"
 	"windows/internal/services"
 )
 
@@ -275,7 +276,7 @@ func (h *Host) handle(ctx context.Context, origin, hostID string, req request) r
 		return frameError(req.ID, http.StatusBadRequest, "invalid_publication")
 	}
 	forward.Header.Set("Content-Type", "application/json")
-	forward.Header.Set("X-Kinpage-Desktop-Id", req.DesktopID)
+	forward.Header.Set(localapi.DesktopIDHeader, req.DesktopID)
 	forward.Header.Set("Idempotency-Key", req.OperationID)
 	w := &responseBuffer{header: make(http.Header)}
 	h.mobile.ServeHTTP(w, forward)

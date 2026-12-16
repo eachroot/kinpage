@@ -6,6 +6,7 @@ User-facing changes are recorded here. Release entries use `MAJOR.MINOR.PATCH` w
 
 ### Fixed
 
+- Reuse the published KinTalk comment panel and its archived thread instead of inserting a second form on the same article.
 - Keep confirmed publication receipts when a plugin stops or a follow-up step fails. Retry only unfinished work after a restart. Verify the hosted root CID and verification time before showing a successful result.
 - Isolate plugin startup and shutdown failures, support retrying cancelled idea captures and preserve a custom KinLink address when enabling the relay.
 - Remove diagonal link arrows from the dashboard and built-in templates. Distinguish the Microsoft Store channel from the standalone Windows download on the product site.

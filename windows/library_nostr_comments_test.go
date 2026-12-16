@@ -187,6 +187,11 @@ func TestNostrCommentsStagedAndRemovedWithoutMutatingCache(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// The publisher and its embedded kit must reuse the same panel. Otherwise
+	// the kit inserts a second form and leaves the archived thread disconnected.
+	if !bytes.Contains(scriptBytes, []byte(`[data-kintalk-comments]`)) {
+		t.Fatal("embedded widget cannot reuse the published KinTalk panel")
+	}
 	localBytes, err := os.ReadFile(filepath.Join("internal", "nostrcomments", "web", "comments.js"))
 	if err != nil || len(scriptBytes) == 0 || !bytes.Equal(scriptBytes, localBytes) {
 		t.Fatalf("published widget differs from the bundled script: %v", err)

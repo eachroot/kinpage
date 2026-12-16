@@ -72,7 +72,6 @@ func (a *App) viewRemoteWorkspace(c *ui.Context) {
 	}
 	m := &a.toolsModal
 	state := &m.remote
-	managedRelay := backend.DefaultRemoteRelay()
 	macHighlightCard(c, pal, m.highlightID == "global-remote-workspace", func() {
 		label, dot := a.t("settings.remote.off"), pal.muted
 		if status.Connected {
@@ -89,9 +88,6 @@ func (a *App) viewRemoteWorkspace(c *ui.Context) {
 		})
 		ui.Row(c).Gap(8).Wrap().Children(func() {
 			origin := strings.TrimSpace(state.relay)
-			if managedRelay != "" {
-				origin = managedRelay
-			}
 			if origin != "" && origin != status.Relay && macSecondaryButton(c, "remote-relay-connect", a.t("settings.remote.enable"), pal) {
 				a.setRemoteRelay(backend, origin)
 			}

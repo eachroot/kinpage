@@ -28,29 +28,29 @@ EachRoot（森邻，繁体写作「森鄰」）是一个围绕个人数字空间
 
 ## 域名分配
 
-四个产品均有独立官网。[KinLink 配对指南](https://kinlink.eachroot.org/zh/#guide)介绍如何连接手机与桌面，[KinTalk 接入指南](https://kintalk.eachroot.org/zh/#guide)介绍如何添加文章评论。仓库改名不改变客户端、网页脚本和已配对设备使用的服务地址。例如，使用 KinTalk-kit 托管脚本的文章页仍从 `comments.ethna.me` 加载脚本。
+四个产品均有独立官网。[KinLink 配对指南](https://kinlink.eachroot.org/zh/#guide)介绍如何连接手机与桌面，[KinTalk 接入指南](https://kintalk.eachroot.org/zh/#guide)介绍如何添加文章评论。
 
-| 根域名 | 分工 | 启用计划 |
+| 根域名 | 分工 | 用途 |
 | --- | --- | --- |
 | `eachroot.org` | 开源生态官网，介绍理念、产品、文档与社区 | 优先建设首页和上表中的产品页 |
-| `eachroot.com` | 账号、管理和中心化 API 的规划入口 | 各服务完成迁移前继续使用现有地址 |
+| `eachroot.com` | 官方产品服务 | 管理、API、IPFS 节点直连、评论和设备中继、脚本分发 |
 | `eachroot.dev` | 面向开发者的文档和工具 | 随开发接口与插件能力开放而启用 |
-| `ethna.me` | 网关、解析、托管和中继 | 保留现有入口及兼容地址 |
+| `ethna.me` | 公开内容与解析 | ENS、IPNS、DNSLink、KinPin 托管站点与快照 |
 
 `eachroot.me` 仅作为品牌保护的备选域名，不规划统一的个人博客子域名。
 
 ### 产品官网与服务地址
 
-产品官网和官方服务都用完整的小写产品名。`.org` 提供介绍、下载和文档，`.com` 用于官方服务。KinLink 和 KinPin 已启用官方服务。已有配置可继续使用原地址，详见[现有服务地址](#现有服务地址)。
+产品官网和官方服务都用完整的小写产品名。`.org` 提供介绍、下载和文档，`.com` 用于官方服务。详见[现有服务地址](#现有服务地址)。
 
-| 产品 | 官网 | 规划服务域名 | 用途 |
+| 产品 | 官网 | 服务域名 | 用途 |
 | --- | --- | --- | --- |
 | KinPage | [kinpage.eachroot.org](https://kinpage.eachroot.org/) | `kinpage.eachroot.com` | 预留，桌面版和移动版共用产品入口 |
-| KinPin | [kinpin.eachroot.org](https://kinpin.eachroot.org/) | `kinpin.eachroot.com` | 登录、工作台和站点管理 API |
-| KinTalk | [kintalk.eachroot.org](https://kintalk.eachroot.org/) | `kintalk.eachroot.com` | 预留给站主管理，网页组件 KinTalk-kit 共用产品入口 |
+| KinPin | [kinpin.eachroot.org](https://kinpin.eachroot.org/) | `kinpin.eachroot.com` | 登录、工作台、站点管理 API 和 IPFS 直连 |
+| KinTalk | [kintalk.eachroot.org](https://kintalk.eachroot.org/) | `kintalk.eachroot.com` | Nostr 评论中继，网页组件 KinTalk-kit 共用产品入口 |
 | KinLink | [kinlink.eachroot.org](https://kinlink.eachroot.org/) | `kinlink.eachroot.com` | 手机与桌面之间的设备中继 |
 
-公共网关、DNSLink、托管网址、快照、IPFS 节点直连和 Nostr 评论中继沿用 `ethna.me`。产品官网和服务分开部署，站主仍可自建服务。
+`ethna.me` 只用于公共网关、DNSLink、托管网址和快照。官方服务使用 `eachroot.com`，站主也可选择自建服务。
 
 ### 个人站点由站主掌握
 
@@ -76,11 +76,11 @@ EachRoot（森邻，繁体写作「森鄰」）是一个围绕个人数字空间
 | --- | --- | --- |
 | 公共网关 | [ethna.me](https://ethna.me/)、`<名称>.ethna.me` | 单级 ENS 名称可通过对应子域访问。原生 IPNS 和多级 ENS 可走 `/ipns/<名称>/` |
 | DNSLink 解析 | `dns.ethna.me/dns-query` | 供 Kubo 等客户端查询 ENS 网站记录 |
-| KinPin 管理 | [kinpin.eachroot.com](https://kinpin.eachroot.com/console) | 开通站点、登录、同步和管理 API。原管理地址 `pin.ethna.me` 仍兼容已有客户端，IPFS 直连地址保持不变 |
+| KinPin 管理与直连 | [kinpin.eachroot.com](https://kinpin.eachroot.com/console)、`wss://kinpin.eachroot.com/` | HTTPS 用于登录和管理，发布时用 WSS 连接 IPFS 节点 |
 | KinPin 托管 | `<slug>--pin.ethna.me`、`<slug>--<快照编号>--pin.ethna.me` | 分别访问当前已核验版本和指定快照，`slug` 是托管站点名 |
-| KinTalk-kit 网页评论 | [接入指南](https://kintalk.eachroot.org/zh/#guide)、`https://comments.ethna.me/v1/comments.js` | 第三方静态网站可直接引入脚本。KinPage 在启用插件并为站点开放评论后，发布时自动打包本地脚本 |
-| KinTalk 评论中继 | `wss://comments.ethna.me/` | 浏览器直接连接，收发留言和回复 |
-| KinLink 设备中继 | `kinlink.eachroot.com` | 已配对的设备保留原地址，包括 `remote.ethna.me`、`connect.ethna.me` 和自建中继 |
+| KinTalk-kit 网页评论 | [接入指南](https://kintalk.eachroot.org/zh/#guide)、`https://cdn.eachroot.com/kintalk/v1/comments.js` | 第三方静态网站可直接引入脚本。KinPage 在启用插件并为站点开放评论后，发布时自动打包本地脚本 |
+| KinTalk 评论中继 | `wss://kintalk.eachroot.com/` | 浏览器直接连接，收发留言和回复 |
+| KinLink 设备中继 | `https://kinlink.eachroot.com` | 如使用已停用的官方中继，请先核对待交稿件和已受理的任务，再在桌面选择 `https://kinlink.eachroot.com`，用手机扫描新二维码重新配对。自建中继地址由使用者选择。 |
 
 发布产品官网时保留服务地址，避免旧文章失去评论、已安装的客户端无法同步，或已配对的设备需要重新连接。更新产品名称也无需改变已发布文章的讨论标识。
 
@@ -137,7 +137,7 @@ KinPin 递归固定站点，核验数据块和首页，核验通过才切换托�
 在「设置 → 更多设置 → 插件」启用「Nostr 评论」，为目标站点选择内置模板，例如 Notebook。在「站点设置 → Nostr 评论」勾选「在发布的网站上开放评论」，保存并重新发布。没有 IPNS 的站点要填写固定的 HTTPS 评论标识根地址。
 
 - **打开文章**时，浏览器加载随站点发布的 `kinpage-plugins/nostr-comments/comments.js`。KinPage 自动把脚本放在文章页的 `body` 末尾，无需手工添加。
-- **参与讨论**时，组件默认连接 `wss://comments.ethna.me/`。阅读公开讨论无需签名。留言和回复由读者用 NIP-07 签名器确认，浏览器将签名事件直接交给中继。中继基于 strfry 和 Go 写入策略运行。
+- **参与讨论**时，组件默认连接 `wss://kintalk.eachroot.com/`。阅读公开讨论无需签名。留言和回复由读者用 NIP-07 签名器确认，浏览器将签名事件直接交给中继。中继基于 strfry 和 Go 写入策略运行。
 - **保留讨论**时，站主可以在桌面同步、批准归档或隐藏评论，再次发布。批准的内容随 HTML 一起提供，中继暂时不可达时仍可阅读这些归档。隐藏只改变本站的展示，已公开的事件可能仍在其他副本中。
 
 KinLink 设备中继 只转发给在线桌面。KinTalk 评论中继 会保存公开事件。关闭桌面会暂停新的交稿受理，已经发布的网页仍可以连接评论中继。更换域名时保留原文章讨论标识，更换中继时另行迁移历史。详见[评论接入与归档](../windows/docs/decentralized-comments.md)。
@@ -147,7 +147,7 @@ KinLink 设备中继 只转发给在线桌面。KinTalk 评论中继 会保存�
 在 HTTPS 文章模板的正文后放入一行，每页一次。可以先看[接入示例](https://kintalk.eachroot.org/zh/#demo)。
 
 ```html
-<script src="https://comments.ethna.me/v1/comments.js" defer></script>
+<script src="https://cdn.eachroot.com/kintalk/v1/comments.js" defer></script>
 ```
 
 这条路径只用到网页组件和兼容的 Nostr 中继。站点可自托管脚本，用 `data-relay` 指向自建中继。默认按文章规范网址区分讨论，仅靠查询参数区分文章的网站应为每篇提供独立的 canonical 或明确的 `data-topic`。KinPage 生成的评论页已有本地脚本，请勿重复引入。
@@ -162,7 +162,7 @@ KinLink 设备中继 只转发给在线桌面。KinTalk 评论中继 会保存�
 
 ## 开源组织与后续方向
 
-七个项目已迁入 [EachRoot GitHub 组织](https://github.com/eachroot)。设备中继、评论服务与网页组件的仓库分别为 `kinlink`、`kintalk` 和 `kintalk-kit`。各项目的源码入口见[产品命名与项目分工](#产品命名与项目分工)。迁移只涉及代码托管，已发布的网站、评论脚本和设备配对继续使用[现有服务地址](#现有服务地址)。
+七个项目已迁入 [EachRoot GitHub 组织](https://github.com/eachroot)。设备中继、评论服务与网页组件的仓库分别为 `kinlink`、`kintalk` 和 `kintalk-kit`。各项目的源码入口见[产品命名与项目分工](#产品命名与项目分工)。部署和配对请使用[现有服务地址](#现有服务地址)。
 
 如果本地已有克隆，先用 `git remote -v` 确认 `origin` 指向原官方仓库。以 KinPage 为例，按原有连接方式选择一条命令即可，无需重新克隆。使用个人 fork 的贡献者可更新指向官方仓库的 `upstream`，保留自己的 `origin`。
 

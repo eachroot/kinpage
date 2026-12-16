@@ -183,8 +183,8 @@ test("explicit unsigned prerelease records its policy and prominent distribution
   expect(notes.indexOf("security prompts")).toBeLessThan(notes.indexOf("Released fix."));
 });
 
-test("unsigned prerelease opt-in distinguishes signed and partially unsigned payloads", () => {
-  for (const mode of ["", "app-unsigned", "installer-unsigned"]) {
+for (const mode of ["", "app-unsigned", "installer-unsigned"]) {
+  test(`unsigned prerelease opt-in reports ${mode || "signed"} payloads`, () => {
     const f = fixture("0.0.1-alpha.1");
     const result = f.run(true, mode, true);
     if (result.exitCode !== 0) throw new Error(result.stderr.toString());
@@ -193,8 +193,8 @@ test("unsigned prerelease opt-in distinguishes signed and partially unsigned pay
     expect(manifest.unsignedPrerelease).toBe(mode !== "");
     expect(manifest.firstPartySigningStatus).toBe(mode ? "unsigned" : "valid");
     expect(readFileSync(join(output, "release-notes.md"), "utf8").includes("UNSIGNED PRERELEASE")).toBe(mode !== "");
-  }
-});
+  });
+}
 
 test("unsigned exception rejects stable releases and draft preparation", () => {
   for (const [version, release] of [["0.3.0", true], ["0.0.1-alpha.1", false]] as const) {

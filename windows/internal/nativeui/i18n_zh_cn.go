@@ -5,7 +5,7 @@ var i18nZhCN = map[string]string{
 	"nostr.title":                   "Nostr 评论",
 	"nostr.description":             "在站点设置开启公开留言和回复，审核并随站点归档评论。",
 	"nostr.enableSite":              "在发布的网站上开放评论",
-	"nostr.legacyComments":          "发布时会跳过 pin.ethna.me/comments.js，保留已保存的自定义代码。旧留言不会自动迁移。",
+	"nostr.legacyComments":          "发布时会跳过已停用的评论脚本，保留已保存的自定义代码。旧留言不会自动迁移。",
 	"nostr.relay":                   "Nostr 中继",
 	"nostr.root":                    "固定的 HTTPS 站点地址",
 	"nostr.rootHelp":                "用于关联原讨论串。已有 IPNS 地址的站点可以留空。",

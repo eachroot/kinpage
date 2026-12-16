@@ -20,16 +20,16 @@ func TestKinpinSwarmAddress(t *testing.T) {
 		ok     bool
 	}{
 		{
-			name:   "official management origin uses the dedicated IPFS endpoint",
+			name:   "official IPFS peer uses the service origin",
 			server: "https://kinpin.eachroot.com",
 			peerID: peerID,
-			want:   "/dns/pin.ethna.me/tcp/443/tls/sni/pin.ethna.me/ws/p2p/" + peerID, ok: true,
+			want:   "/dns/kinpin.eachroot.com/tcp/443/tls/sni/kinpin.eachroot.com/ws/p2p/" + peerID, ok: true,
 		},
 		{
 			name:   "official origin with explicit TLS port",
 			server: "https://kinpin.eachroot.com:443",
 			peerID: peerID,
-			want:   "/dns/pin.ethna.me/tcp/443/tls/sni/pin.ethna.me/ws/p2p/" + peerID, ok: true,
+			want:   "/dns/kinpin.eachroot.com/tcp/443/tls/sni/kinpin.eachroot.com/ws/p2p/" + peerID, ok: true,
 		},
 		{
 			name:   "custom service port retains configured host",
@@ -169,7 +169,7 @@ func TestKinpinServerOrigin(t *testing.T) {
 		wantErr bool
 	}{
 		{"", "https://kinpin.eachroot.com", false},
-		{"https://pin.ethna.me", "https://pin.ethna.me", false},
+		{"https://pin.example.org", "https://pin.example.org", false},
 		{"http://localhost:8790", "http://localhost:8790", false},
 		{"http://localhost:8790/", "http://localhost:8790", false},
 		{"http://127.0.0.1:8790", "http://127.0.0.1:8790", false},

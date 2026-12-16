@@ -163,6 +163,8 @@ function Get-InstalledSnapshot {
         $taskSnapshot[$taskName] = Get-NativeHash (Join-Path $taskInstall $taskName)
     }
     $taskSnapshot.shortcut = Get-NativeHash $taskShortcut
+    $taskSnapshot.desktopShortcut = Get-NativeHash $taskDesktopShortcut
+    $taskSnapshot.desktopIcon = Get-NativeHash $taskManagedIcon
     $taskSnapshot.userData = Get-NativeHash $taskUserSentinel
     return ($taskSnapshot | ConvertTo-Json -Compress)
 }
@@ -202,6 +204,23 @@ try {
     $taskShell = New-Object -ComObject WScript.Shell
     try { Assert-Native ($taskShell.CreateShortcut($taskShortcut).TargetPath -ieq (Join-Path $taskInstall 'KinPage.exe')) 'Shortcut target differs.' }
     finally { [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($taskShell) }
+    # The installer creates the desktop shortcut. Verify the real artifact
+    # before testing reinstall and removal. Never replace it with a fixture.
+    Assert-Native (Test-Path -LiteralPath $taskDesktopShortcut -PathType Leaf) 'Desktop shortcut missing.'
+    $taskIconSource = Join-Path $PSScriptRoot '../resources/icon.ico'
+    $taskIconDir = Join-Path $taskLocalData 'DesktopIcons'
+    $taskIconDigest = (Get-NativeHash $taskIconSource).Substring(0, 16)
+    $taskManagedIcon = Join-Path $taskIconDir "classic-$taskIconDigest.ico"
+    Assert-Native ((Get-NativeHash $taskManagedIcon) -ceq (Get-NativeHash $taskIconSource)) 'Desktop icon differs.'
+    $taskShell = New-Object -ComObject WScript.Shell
+    try {
+        $taskLink = $taskShell.CreateShortcut($taskDesktopShortcut)
+        try {
+            Assert-Native ($taskLink.TargetPath -ieq (Join-Path $taskInstall 'KinPage.exe')) 'Desktop shortcut target differs.'
+            $taskLinkIcon = ($taskLink.IconLocation -replace ',\s*0$', '').Trim('"')
+            Assert-Native ($taskLinkIcon -ieq $taskManagedIcon) 'Desktop shortcut uses an unexpected icon.'
+        } finally { [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($taskLink) }
+    } finally { [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($taskShell) }
     Add-NativeResult 'fresh-install-payload-registration-shortcut'
 
     $taskVersionProcess = [Diagnostics.Process]::new()
@@ -249,13 +268,6 @@ try {
     Assert-Installed
     Add-NativeResult 'tampered-file-reinstall-and-uninstall-refused'
 
-    $taskIconSource = Join-Path $PSScriptRoot '../resources/icon.ico'
-    $taskIconDir = Join-Path $taskLocalData 'DesktopIcons'
-    [IO.Directory]::CreateDirectory($taskIconDir) | Out-Null
-    $taskIconDigest = (Get-NativeHash $taskIconSource).Substring(0, 16)
-    $taskManagedIcon = Join-Path $taskIconDir "classic-$taskIconDigest.ico"
-    Copy-Item -LiteralPath $taskIconSource -Destination $taskManagedIcon
-    New-TestDesktopShortcut (Join-Path $taskInstall 'KinPage.exe') $taskManagedIcon
     $taskUnknownHash = Get-NativeHash $taskUnknown
     Invoke-NativeUninstall
     foreach ($taskName in ($taskPayloadNames + @('Uninstall.exe'))) {
@@ -268,10 +280,13 @@ try {
     Assert-Native ((Get-NativeHash $taskUserSentinel) -ceq $taskUserHash) 'Uninstall changed synthetic user data.'
 
     $taskInstall = Join-Path $taskRoot 'installed-foreign-shortcut'
-    Invoke-NativeSetup $taskInstall $true
-    Assert-Installed
+    # Simulate a pre-existing shortcut with the same name and icon but a
+    # different target. Both setup and uninstall must leave it untouched.
     New-TestDesktopShortcut $taskForeignFile $taskManagedIcon
     $taskForeignShortcutHash = Get-NativeHash $taskDesktopShortcut
+    Invoke-NativeSetup $taskInstall $true
+    Assert-Installed
+    Assert-Native ((Get-NativeHash $taskDesktopShortcut) -ceq $taskForeignShortcutHash) 'Setup changed the foreign desktop shortcut.'
     Invoke-NativeUninstall
     Assert-Native (-not (Test-Path -LiteralPath $taskUninstallKey)) 'Second uninstall did not complete.'
     Assert-Native ((Get-NativeHash $taskDesktopShortcut) -ceq $taskForeignShortcutHash) 'Uninstall changed the foreign desktop shortcut.'

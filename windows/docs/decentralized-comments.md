@@ -21,7 +21,7 @@ KinPin 按站点的 IPNS 或 ENS 来源固定和核验网站快照。`ethna-gate
 | Windows 插件清单 | 「Nostr 评论」默认关闭。在全局插件列表启用后，到「站点设置 → Nostr 评论」选择是否向该站点的读者开放评论。停用保留各站点的配置、已同步事件和审核记录。 |
 | 站点发布 | 主发布流程和手动部署在发送站点前执行同一个 Go 扩展。在 KinPage 内置模板的文章页插入评论区、公开配置、已批准归档和一个本地脚本。 |
 | 读者浏览器 | 在已发布的 HTTPS 文章页查看评论、留言和回复。网页通过 NIP-07 请求签名，通过 WSS 直接读写中继。关闭桌面应用后，中继照常接收并提供评论。 |
-| 评论中继 | 未配置时默认使用 `wss://comments.ethna.me/`。站长可改为兼容的自建中继。再次启用站点评论会保留已保存的自定义中继和固定标识。 |
+| 评论中继 | 未配置时默认使用 `wss://kintalk.eachroot.com/`。站长可改为兼容的自建中继。再次启用站点评论会保留已保存的自定义中继和固定标识。 |
 
 当前发布队列会把同一份暂存目录交给所有自动发布目标，Pages 和 SSH 的手动部署则另行暂存。评论扩展要覆盖两个入口，并在 CID 计算和任何目标上传前完成。生成阶段使用已保存的配置和已有归档。中继离线时，网站仍可发布并显示已有归档。 [主发布入口](../library_publish.go) · [手动部署](../deployment.go) · [发布前扩展设计](plugin-system.md#发布前中后的分工)
 
@@ -43,13 +43,13 @@ KinPin 按站点的 IPNS 或 ENS 来源固定和核验网站快照。`ethna-gate
 
 脚本包含样式和验签逻辑，读取该页的固定 `topic`、中继、已批准事件和隐藏列表。发布和浏览文章均无需从外部脚本服务器下载组件。实时留言与回复仍需连接中继。没有 JavaScript 时，读者也能阅读快照里已批准的历史评论。
 
-普通静态网站可参考[评论中继首页的示例](https://comments.ethna.me/)，将以下脚本放到文章模板中希望显示评论的位置。
+普通静态网站可参考[KinTalk 接入示例](https://kintalk.eachroot.org/zh/#guide)，将以下脚本放到文章模板中希望显示评论的位置。
 
 ```html
-<script src="https://comments.ethna.me/v1/comments.js" defer></script>
+<script src="https://cdn.eachroot.com/kintalk/v1/comments.js" defer></script>
 ```
 
-启用 KinPage 插件的站点无需再插入上述远程脚本。旧版 `pin.ethna.me/comments.js` 已停用。生成网页时，KinPage 会从 Head、Body 开头和 Body 结尾的自定义代码副本中跳过直接引用该地址的脚本标签，保留其他片段和本地保存的原文。此规则覆盖首页、文章和其他生成页面，关闭 Nostr 评论也不会恢复旧脚本。重新发布后才会更新在线页面。已发布的旧快照仍保留原引用。
+启用 KinPage 插件的站点无需再插入上述远程脚本。旧版 `pin.ethna.me/comments.js` 和 `comments.ethna.me/v1/comments.js` 均已停用。生成网页时，KinPage 会从 Head、Body 开头和 Body 结尾的自定义代码副本中跳过直接引用该地址的脚本标签，保留其他片段和本地保存的原文。此规则覆盖首页、文章和其他生成页面，关闭 Nostr 评论也不会恢复旧脚本。重新发布后才会更新在线页面。已发布的旧快照仍保留原引用。
 
 站点设置检测到旧脚本时会提示。旧 KinPin 留言不会自动迁移到 Nostr。导入站点沿用原有的自定义代码限制，导入备份不会被改写。
 
@@ -124,7 +124,7 @@ Windows 在发布暂存目录中生成每篇文章的 `comments.json`，并把�
 
 ### 公网部署与后续验收
 
-1. **准备入口。** 用 Linux、Docker Compose 和 Nginx 部署独立的 strfry 服务。拟议官方入口为 `wss://comments.ethna.me/`。配置 DNS、TLS 和 WebSocket Upgrade，验证长连接和重连。若沿用 `ethna.me`，核对现有 Cloudflare 通配 Worker 路由，确保评论流量命中中继。 [strfry](https://github.com/hoytech/strfry) · [网关部署说明](https://github.com/eachroot/ethna-gateway#部署)
+1. **准备入口。** 用 Linux、Docker Compose 和 Nginx 部署独立的 strfry 服务。官方入口为 `wss://kintalk.eachroot.com/`。配置 DNS、TLS 和 WebSocket Upgrade，验证长连接和重连。[strfry](https://github.com/hoytech/strfry) · [网关部署说明](https://github.com/eachroot/ethna-gateway#部署)
 2. **持久化与接入策略。** 锁定已验收的中继版本，把 LMDB 放入独立持久卷。试点手动登记可接受评论的站点与文章标识，开放读取。写入策略核对签名、事件类型、文章作用域和正文大小，限制每 IP、公钥和连接的频率与查询资源。写入节点同步登记规则；站点登记校验与读者的签名分开处理。 [strfry 插件接口](https://github.com/hoytech/strfry/blob/master/docs/plugins.md)
 3. **对外能力验证。** 验证 NIP-11 信息入口，以及 NIP-01 的 `EVENT`、`OK`、`REQ`、`EOSE` 和 `CLOSE`。用测试站点写入一条 `kind:1111` 评论，按大写 `#I` 查询。重启容器后，再查同一事件 ID。验证与本站评论匹配且由原作者签名的 `kind:5` 撤回事件能入库并参与节点同步。 [NIP-11](https://github.com/nostr-protocol/nips/blob/master/11.md) · [NIP-01](https://github.com/nostr-protocol/nips/blob/master/01.md)
 4. **备份与监控。** 定期导出 JSONL 到另一位置，同时备份节点配置和接入登记。配置磁盘用量、连接数、写入拒绝、读写探测及备份失败告警。用独立测试实例演练导入，校验原事件 ID 和签名仍有效，并检查撤回记录。部署交付包括 Compose、反代配置、写入策略、探测及恢复步骤。 [strfry 导入导出](https://github.com/hoytech/strfry#exporting-data)

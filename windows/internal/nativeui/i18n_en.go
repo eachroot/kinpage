@@ -5,7 +5,7 @@ var i18nEn = map[string]string{
 	"nostr.title":                   "Nostr Comments",
 	"nostr.description":             "Enable public comments in site settings, review replies, and archive them with the site.",
 	"nostr.enableSite":              "Allow comments on published articles",
-	"nostr.legacyComments":          "Publishing skips pin.ethna.me/comments.js and keeps your saved custom code. Previous comments do not migrate automatically.",
+	"nostr.legacyComments":          "Publishing skips retired comment scripts and keeps your saved custom code. Previous comments do not migrate automatically.",
 	"nostr.relay":                   "Nostr relay",
 	"nostr.root":                    "Permanent HTTPS site address",
 	"nostr.rootHelp":                "Keeps the original discussion together. Sites with an IPNS address can leave this blank.",

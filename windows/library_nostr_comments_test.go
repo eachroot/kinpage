@@ -69,7 +69,7 @@ func nostrTestEvent(t *testing.T, topic, content string) nostrcomments.Event {
 
 func TestNostrDefaultRelayAndCustomRelaySurviveReenable(t *testing.T) {
 	lib, _, site, _ := nostrTrialSite(t, "https://journal.example", " ")
-	if cfg := site.NostrComments; cfg.Relay != "wss://comments.ethna.me/" || !cfg.Enabled {
+	if cfg := site.NostrComments; cfg.Relay != "wss://kintalk.eachroot.com/" || !cfg.Enabled {
 		t.Fatalf("missing default relay: %+v", cfg)
 	}
 	if _, err := lib.ConfigureNostrComments(site.ID, nostrcomments.Config{Enabled: true, Relay: "https://invalid.example/"}); err == nil {
@@ -118,7 +118,7 @@ func TestNostrWidgetReplacesOnlyRetiredKinpinScript(t *testing.T) {
 			}
 			widget := strings.Index(rendered, "../kinpage-plugins/nostr-comments/comments.js")
 			if enabled && filepath.Dir(file) == article.ID {
-				if widget < strings.Index(rendered, custom) || !strings.Contains(rendered, `"relay":"wss://comments.ethna.me/"`) {
+				if widget < strings.Index(rendered, custom) || !strings.Contains(rendered, `"relay":"wss://kintalk.eachroot.com/"`) {
 					t.Fatal("expected the local widget after retained custom code with the default relay configured")
 				}
 			} else if widget >= 0 {

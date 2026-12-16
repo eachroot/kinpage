@@ -33,7 +33,7 @@ func (b *relaySettingsBackend) SetRemoteWorkspacePaused(paused bool) error {
 }
 
 func TestKinLinkRelaySettingsSurviveRestart(t *testing.T) {
-	const legacy = "https://remote.ethna.me"
+	const legacy = "https://paired.example.test"
 	for _, tc := range []struct {
 		name, saved, input, want string
 		invalid                  bool
@@ -60,7 +60,7 @@ func TestKinLinkRelaySettingsSurviveRestart(t *testing.T) {
 					t.Fatal(err)
 				}
 				path := filepath.Join(root, "integrations", "remote", "devices.json")
-				device := `[{"id":"old-phone","name":"Paired phone","relay":"https://remote.ethna.me"}]`
+				device := `[{"id":"old-phone","name":"Paired phone","relay":"https://paired.example.test"}]`
 				if err := os.WriteFile(path, []byte(device), 0600); err != nil {
 					t.Fatal(err)
 				}

@@ -18,10 +18,12 @@ User-facing changes are recorded here. Release entries use `MAJOR.MINOR.PATCH` w
 
 ### Changed
 
+- Use `kinpin.eachroot.com` for the official management API and IPFS WebSocket. If you used a retired official relay, update your KinTalk relay and republish with the original discussion ID, or scan a fresh KinLink pairing code after checking pending tasks.
+
 - Update the links for [KinLink](https://github.com/eachroot/kinlink) device pairing, [KinTalk](https://github.com/eachroot/kintalk) comments, and the [KinTalk-kit](https://github.com/eachroot/kintalk-kit) web component.
 - Update repository, download, and issue links to [eachroot/kinpage](https://github.com/eachroot/kinpage) following the move to the EachRoot organization.
-- Publish Nostr comments with one site-local script. New configurations default to `wss://comments.ethna.me/` and existing custom relays are preserved.
-- Skip the retired `pin.ethna.me/comments.js` script in published Custom Code, even when Nostr comments are off. Saved snippets stay intact. Previous Kinpin comments do not migrate automatically.
+- Publish Nostr comments with one site-local script. New configurations default to `wss://kintalk.eachroot.com/` and existing custom relays are preserved.
+- Skip the two retired hosted comment scripts in published Custom Code, even when Nostr comments are off. Saved snippets stay intact. Previous Kinpin comments do not migrate automatically.
 - Manage Amo Desktop Pet from the plugin list or system tray, retaining its saved visibility and position.
 - Manage Read Aloud, Writing Calendar, and video compression as built-in plugins so their actions can be turned off independently.
 - Register SSH and Cloudflare Pages as site publication targets. Run Telegram sync after successful publication and allow pausing it per site while keeping its settings and history.

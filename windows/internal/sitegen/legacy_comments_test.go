@@ -18,9 +18,11 @@ func TestStripKinpinCommentsOnlyRemovesLegacyScripts(t *testing.T) {
 <script src="https://other.example/comments.js"></script>
 <script src="https://pin.ethna.me:9443/comments.js"></script>
 <script src="https://pin.ethna.me/comments.js.map"></script>
-<script src="https://comments.ethna.me/v1/comments.js"></script>
+<script src="https://cdn.eachroot.com/kintalk/v1/comments.js"></script>
+<script src="https://comments.ethna.me.example/v1/comments.js"></script>
 <a href="https://pin.ethna.me/comments.js">link</a>`
 	for _, tag := range []string{
+		`<script src="https://comments.ethna.me/v1/comments.js?version=1"></script>`,
 		old, `<SCRIPT SRC='//PIN.ETHNA.ME/comments.js'>fallback</SCRIPT>`,
 		`<script src=https://pin.ethna.me:443/comments.js></script>`,
 		`<script src="http://pin.ethna.me/comments.js"></script>`,

@@ -76,7 +76,12 @@ func isKinpinCommentsScript(token html.Token) bool {
 			continue
 		}
 		src, err := url.Parse(strings.TrimSpace(attr.Val))
-		if err != nil || src.User != nil || !strings.EqualFold(src.Hostname(), "pin.ethna.me") || src.EscapedPath() != "/comments.js" {
+		if err != nil || src.User != nil {
+			return false
+		}
+		retired := (strings.EqualFold(src.Hostname(), "pin.ethna.me") && src.EscapedPath() == "/comments.js") ||
+			(strings.EqualFold(src.Hostname(), "comments.ethna.me") && src.EscapedPath() == "/v1/comments.js")
+		if !retired {
 			return false
 		}
 		switch src.Scheme {

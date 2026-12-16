@@ -1,10 +1,10 @@
-# 邻页（Kinpage）使用指南
+# 邻页（KinPage）使用指南
 
 在 Windows 上写博客、发布到 IPFS，并订阅和阅读喜欢的网站。
 
 > **上游项目（原版）：[Planetable/Planet](https://github.com/Planetable/Planet)**
 >
-> 邻页（Kinpage，原名 Planet Windows）基于上述上游项目，是独立开发的 Windows 原生应用，兼容 `.planet` 备份与 Local API。
+> 邻页（KinPage，原名 Planet Windows）基于上述上游项目，是独立开发的 Windows 原生应用，兼容 `.planet` 备份与 Local API。
 
 [最新发行版](https://github.com/eachroot/kinpage/releases/latest) · [MSIX 商店打包说明](docs/msix-packaging.md) · [简体中文主页](../README_zh.md) · [English README](../README.md) · [贡献指南](../CONTRIBUTING.md)
 
@@ -32,7 +32,7 @@
 ### 下载与安装
 
 1. 准备 Windows x64 和 WebView2 Runtime。
-2. 在[最新发行版](https://github.com/eachroot/kinpage/releases/latest)的 Assets 中下载 Windows x64 安装包（`kinpage-safe-setup-<版本号>-amd64.exe`），用同一版本的 `SHA256SUMS.txt` 核对文件摘要。首次安装请选择空目录，完成后从开始菜单打开 **Kinpage**。
+2. 在[最新发行版](https://github.com/eachroot/kinpage/releases/latest)的 Assets 中下载 Windows x64 安装包（`kinpage-safe-setup-<版本号>-amd64.exe`），用同一版本的 `SHA256SUMS.txt` 核对文件摘要。首次安装请选择空目录，完成后从开始菜单打开 **KinPage**。
 3. 在写作台点击右上角 **写文章**，或点击侧栏「我的站点」「关注」旁的 **+** 创建站点、关注订阅。
 
 ### 写作台
@@ -49,9 +49,9 @@
 
 ### 添加并阅读订阅
 
-![邻页（Kinpage）的左侧图标菜单栏、订阅导航、带计数胶囊的文章列表和文章阅读界面](../docs/screenshots/subscription-reader.png)
+![邻页（KinPage）的左侧图标菜单栏、订阅导航、带计数胶囊的文章列表和文章阅读界面](../docs/screenshots/subscription-reader.png)
 
-在邻页（Kinpage）中阅读「沿途手记」示例订阅。
+在邻页（KinPage）中阅读「沿途手记」示例订阅。
 
 1. 点击侧栏「关注」分组右侧的 **+**。
 2. 输入 RSS、Atom 或 JSON Feed 地址，也可以输入支持的网站首页（例如 `https://olivida.eth.limo`）、IPNS 地址或 ENS 名称（例如 `olivida.eth`），然后点击“添加”。
@@ -160,7 +160,9 @@ Cloudflare Pages、SSH 和第三方固定服务的配置见[服务集成](#服�
 
 ### 手机协同发布
 
-在插件设置中启用「手机远程」，连接中继后生成配对二维码。已有直连 HTTPS 的安装可启用「本地 API」及其 Basic 认证，继续使用原来的 HTTPS 入口。连接后可以从手机选择站点并发起发布，两端都能在「发布任务」打开同一条任务。配置了 Kinpin 的站点在本次发布快照核验成功后显示「已托管」。 [连接与联调说明](docs/mobile-publish-tasks.md)
+KinLink（邻通）把 KinPage Mobile（邻页移动端）和桌面端连接起来。[KinLink 设备中继](https://github.com/eachroot/kinlink)负责转发配对请求、稿件和回执。
+
+在插件设置中启用「手机远程」，连接中继后生成配对二维码。已有直连 HTTPS 的安装可启用「本地 API」及其 Basic 认证，继续使用原来的 HTTPS 入口。连接后可以从手机选择站点并发起发布，两端都能在「发布任务」打开同一条任务。配置了 KinPin 的站点在本次发布快照核验成功后显示「已托管」。 [连接与联调说明](docs/mobile-publish-tasks.md)
 
 ## 订阅与离线阅读
 
@@ -263,7 +265,9 @@ SSH 需要 PATH 中有兼容 Cygwin 路径的 rsync 和 OpenSSH，并事先配�
 
 ### KinPin 核验托管与固定（`kinpin.eachroot.com`）
 
-在「站点设置 → 外部服务」中可配置 [KinPin（`kinpin.eachroot.com`）](https://kinpin.eachroot.com/activate)：使用钱包登录并凭开通码登记 ENS 或 IPNS 站点后获取站点令牌（[开通页](https://kinpin.eachroot.com/activate) · [站点设置](https://kinpin.eachroot.com/settings)），凭据由 Windows 当前用户的 DPAPI 加密保存。站点发布到 IPNS 后会自动触发 KinPin 同步，把页面、图片与样式表完整抓取并核验；新版本核验通过后原子切换线上地址，同步期间读者仍可访问上一个已核验版本，历史版本保留独立快照链接。在 KinPin 站点设置中开启「通过公共网关提供已核验版本」并与 `ethna.me` / `dns.ethna.me` 配合后，关闭电脑也不影响公网读者持续访问。
+新配置默认使用 [kinpin.eachroot.com](https://kinpin.eachroot.com/console) 登录和管理站点，原地址与自建配置保持不变。IPFS 直连、读者网址和快照继续使用 `ethna.me`。详见 [EachRoot 域名规划](../docs/kinpage-ecosystem.md#以-kinpin-为例)。
+
+在「站点设置 → 外部服务」中可配置 [KinPin（`kinpin.eachroot.com`）](https://kinpin.eachroot.com/activate)：登录后按开通页提示登记 ENS 或 IPNS 站点后获取站点令牌（[开通页](https://kinpin.eachroot.com/activate) · [站点设置](https://kinpin.eachroot.com/settings)），凭据由 Windows 当前用户的 DPAPI 加密保存。站点发布到 IPNS 后会自动触发 KinPin 同步，把页面、图片与样式表完整抓取并核验；新版本核验通过后原子切换线上地址，同步期间读者仍可访问上一个已核验版本，历史版本保留独立快照链接。在 KinPin 站点设置中开启「通过公共网关提供已核验版本」并与 `ethna.me` / `dns.ethna.me` 配合后，关闭电脑也不影响公网读者持续访问。
 
 ### Pinnable
 
@@ -311,13 +315,15 @@ Plausible 可使用官方或 HTTPS 自建服务器；切换服务器时需要重
 
 ### Nostr 评论
 
+[KinTalk（邻语）](https://github.com/eachroot/kintalk)为已发布的文章提供评论和回复。站点使用 [KinTalk-kit](https://github.com/eachroot/kintalk-kit) 网页组件，站主可以更换中继。
+
 1. 在「设置 → 更多设置 → 插件」启用「Nostr 评论」。每个站点单独决定是否开放评论。
-2. 为目标站点应用 Kinpage 内置模板，例如 Notebook。在「站点设置 → Nostr 评论」勾选「在发布的网站上开放评论」。首次使用默认中继 `wss://kintalk.eachroot.com/`，也可填写自建中继。已有自定义地址会保留。若保存过已停用的官方中继，请手动更新中继，保留讨论标识并重新发布。站点有 IPNS 地址时可留空评论根地址，其余站点填写固定 HTTPS 根地址。
-3. 保存设置并重新发布。Kinpage 在文章页的 `body` 末尾自动加载随站点发布的 `comments.js`，无需手动粘贴脚本。读者可在 HTTPS 文章页使用 NIP-07 签名器公开留言及回复。
+2. 为目标站点应用 KinPage 内置模板，例如 Notebook。在「站点设置 → Nostr 评论」勾选「在发布的网站上开放评论」。首次使用默认中继 `wss://kintalk.eachroot.com/`，也可填写自建中继。已有自定义地址会保留。若保存过已停用的官方中继，请手动更新中继，保留讨论标识并重新发布。站点有 IPNS 地址时可留空评论根地址，其余站点填写固定 HTTPS 根地址。
+3. 保存设置并重新发布。KinPage 在文章页的 `body` 末尾自动加载随站点发布的 `comments.js`，无需手动粘贴脚本。读者可在 HTTPS 文章页使用 NIP-07 签名器公开留言及回复。
 
 无论是否启用 Nostr 评论，重新发布时都会跳过「自定义代码」中直接引用 `pin.ethna.me/comments.js` 或 `comments.ethna.me/v1/comments.js` 的旧脚本，无需手动删除。已保存的自定义代码保持原样，旧留言不会自动迁移。已经发布的快照仍保留原脚本。
 
-在站点设置同步、批准归档或隐藏评论，重新发布后网页采用新配置。中继独立运行，关闭 Kinpage 后读者仍可继续讨论。[接入方式与试点验收](docs/decentralized-comments.md#内置插件首版)
+在站点设置同步、批准归档或隐藏评论，重新发布后网页采用新配置。中继独立运行，关闭 KinPage 后读者仍可继续讨论。[接入方式与试点验收](docs/decentralized-comments.md#内置插件首版)
 
 ### 同步文章到 X（Twitter）
 
@@ -393,13 +399,13 @@ Windows CI 在 PR 和 `main` 推送时按实际改动选择轻量文档检查或
 bun run build
 ```
 
-若日常调试只需快速打包 `Kinpage.exe` 及运行资源（跳过独立安装包制作与审计），可运行：
+若日常调试只需快速打包 `KinPage.exe` 及运行资源（跳过独立安装包制作与审计），可运行：
 
 ```powershell
 bun run build:exe
 ```
 
-输出位于 `build/exe/windows-amd64/Kinpage.exe`。
+输出位于 `build/exe/windows-amd64/KinPage.exe`。
 
 构建并检查成功后，最新版程序、Kubo 和独立安装包位于固定目录 `build/windows-amd64/`，同时保留一份在 `.mygo/releases/<构建ID>/windows-amd64/`。
 
@@ -445,7 +451,9 @@ bun run build:exe
 
 ### 安装与中断恢复
 
-独立安装包新装时要求空安装目录；相同文件包重复安装只读成功退出。当前事务协议安装器支持关闭程序后运行较新安装包，自动在原目录升级；保留旧程序文件，遇到进程中断可重运行同一安装包继续恢复。该协议最初用于 `0.2.0` 开发快照，也包含在当前 alpha 目标中。旧 `0.1` 安全安装和原 MyGo 安装缺少事务锁，仍拒绝直接覆盖；`0.2.0`/`0.3.0` 开发安装到当前 alpha 的降级迁移也不受支持。跨 alpha 版本的真实资料兼容仍未完成验收，不能把版本号可比较等同于升级已验证。
+从 Microsoft Store 安装的 KinPage 继续由商店更新，沿用原来的包身份与启动项。维护者可参阅[商店打包与更新说明](docs/msix-packaging.md)。
+
+独立安装版新装时要求空安装目录。相同文件包重复安装只读成功退出。已通过归属校验、支持事务协议 2 的独立安装版可在关闭程序后运行较新安装包，在原目录升级并保留旧文件。中断时可重新运行同一安装包继续恢复。缺少事务锁、文件被修改或有注册冲突时，安装器拒绝覆盖。详见[安全升级说明](docs/safe-upgrade.md)。
 
 ### 检查与下载更新
 

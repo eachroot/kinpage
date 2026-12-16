@@ -9,7 +9,7 @@ import (
 	"windows/internal/store"
 )
 
-func TestStripKinpinCommentsOnlyRemovesLegacyScripts(t *testing.T) {
+func TestStripKinPinCommentsOnlyRemovesLegacyScripts(t *testing.T) {
 	const old = `<script defer src="https://pin.ethna.me/comments.js?v=2#comment" data-slug="blog" data-site="demo"></script>`
 	const keep = `<!--` + old + `-->
 <script>const sample = "<script src='https://pin.ethna.me/comments.js'>"</script>
@@ -29,16 +29,16 @@ func TestStripKinpinCommentsOnlyRemovesLegacyScripts(t *testing.T) {
 		`<script src="//pin.ethna.me/comments.js" />`,
 	} {
 		input := "原样\r\n" + tag + keep + old
-		if got := stripKinpinComments(input); got != "原样\r\n"+keep {
+		if got := stripKinPinComments(input); got != "原样\r\n"+keep {
 			t.Errorf("unexpected change for %s: %s", tag, got)
 		}
 	}
-	if got := stripKinpinComments(`<script src="https://pin.ethna.me/comments.js">incomplete`); got == "" {
+	if got := stripKinPinComments(`<script src="https://pin.ethna.me/comments.js">incomplete`); got == "" {
 		t.Fatal("discarded an incomplete snippet")
 	}
 }
 
-func TestKinpinFilterBeforeRenderingCustomCode(t *testing.T) {
+func TestKinPinFilterBeforeRenderingCustomCode(t *testing.T) {
 	const old = `<script src="https://pin.ethna.me/comments.js"></script>`
 	site := store.Site{
 		ID: "site", Name: "Example",
@@ -48,7 +48,7 @@ func TestKinpinFilterBeforeRenderingCustomCode(t *testing.T) {
 	}
 	// HTML comments may be stripped by html/template, so assert the exact
 	// snippets on the render copy as well as the absence of live scripts.
-	clean, changed := WithoutKinpinComments(site)
+	clean, changed := WithoutKinPinComments(site)
 	if !changed || clean.CustomCodeHead != "<!--head-->" || clean.CustomCodeBodyStart != "<!--start-->" || clean.CustomCodeBodyEnd != "<!--end-->" {
 		t.Fatal("expected all three enabled custom code slots to be filtered")
 	}
@@ -66,12 +66,12 @@ func TestKinpinFilterBeforeRenderingCustomCode(t *testing.T) {
 		}
 	}
 	site.Imported = true
-	if _, changed := WithoutKinpinComments(site); changed {
+	if _, changed := WithoutKinPinComments(site); changed {
 		t.Fatal("imported custom code is not published")
 	}
 	site.Imported = false
 	site.CustomCodeHeadEnabled, site.CustomCodeBodyStartEnabled, site.CustomCodeBodyEndEnabled = false, false, false
-	if _, changed := WithoutKinpinComments(site); changed {
+	if _, changed := WithoutKinPinComments(site); changed {
 		t.Fatal("disabled custom code is not published")
 	}
 }

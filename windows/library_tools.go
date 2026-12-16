@@ -121,7 +121,7 @@ func (l *Library) AskAI(prompt, contextTitle, contextBody, historyJSON string) (
 	if strings.TrimSpace(historyJSON) != "" {
 		_ = json.Unmarshal([]byte(historyJSON), &history)
 	}
-	sys := "你是邻页（Kinpage）本地知识与文章助手，请使用清晰简洁的中文回答用户问题。"
+	sys := "你是邻页（KinPage）本地知识与文章助手，请使用清晰简洁的中文回答用户问题。"
 	if strings.TrimSpace(contextTitle) != "" || strings.TrimSpace(contextBody) != "" {
 		bodyRunes := []rune(contextBody)
 		if len(bodyRunes) > 8000 {

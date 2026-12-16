@@ -28,20 +28,26 @@ root="$WINEPREFIX/drive_c/audit"
 install="$root/planet"
 data="$WINEPREFIX/drive_c/users/root/AppData/Roaming/Kinpage"
 shortcut="$WINEPREFIX/drive_c/users/root/AppData/Roaming/Microsoft/Windows/Start Menu/Programs/Kinpage.lnk"
-state='HKCU\Software\Kinpage\InstallerState'
-entry='HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\dev.puremixlab.kinpage'
-anchor='HKCU\Software\Kinpage\UpdateTransaction'
+state='HKCU\Software\KinPage\InstallerState'
+entry='HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\org.eachroot.kinpage'
+previous='HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\dev.puremixlab.kinpage'
+anchor='HKCU\Software\KinPage\UpdateTransaction'
 mkdir -p "$root" "$data"
 wine /input/old.exe /S '/D=C:\audit\planet'
 wineserver -w
 [ -f "$install/Kinpage.exe" ] && [ -f "$install/Uninstall.exe" ] && [ -f "$shortcut" ] || { echo 'FAIL: protocol-2 old installation missing'; exit 1; }
 wine reg query "$state" /v TransactionProtocol | tr -d '\r' | grep -q 'REG_SZ[[:space:]]*2' || { echo 'FAIL: old installer is not protocol 2'; exit 1; }
-wine reg query "$entry" /v DisplayVersion | tr -d '\r' | grep -q 'REG_SZ[[:space:]]*0\.2\.0' || { echo 'FAIL: old version is not 0.2.0'; exit 1; }
+wine reg query "$previous" /v DisplayVersion | tr -d '\r' | grep -q 'REG_SZ[[:space:]]*0\.2\.0' || { echo 'FAIL: expected released Kinpage 0.2.0'; exit 1; }
+if wine reg query "$entry" >/dev/null 2>&1; then echo 'FAIL: duplicate registration before upgrade'; exit 1; fi
 printf 'preserve unknown' > "$install/custom.txt"
 printf '{"version":4,"sites":[],"articles":[]}' > "$data/library.json"
 oldhash=$(sha256sum "$install/Kinpage.exe" | cut -d' ' -f1)
 files() { find "$install" -type f -print0 | sort -z | xargs -0 sha256sum; }
-registry_snapshot() { wine reg query "$state" /s | tr -d '\r'; wine reg query "$entry" /s | tr -d '\r'; }
+registry_snapshot() {
+  for key in "$state" "$previous" "$entry"; do
+    wine reg query "$key" /s 2>/dev/null | tr -d '\r'
+  done
+}
 before_files=$(files)
 before_registry=$(registry_snapshot)
 before_shortcut=$(sha256sum "$shortcut")
@@ -59,9 +65,10 @@ echo 'PASS: application-style global mutex rejects upgrade without stopping hold
 wine /input/new.exe /S '/D=C:\audit\planet' || { echo 'FAIL: protocol-2 upgrade was rejected'; exit 1; }
 wineserver -w
 wine reg query "$entry" /v DisplayVersion | tr -d '\r' | grep -q 'REG_SZ[[:space:]]*0\.3\.0' || { echo 'FAIL: version not advanced to 0.3.0'; exit 1; }
-newhash=$(sha256sum "$install/Kinpage.exe" | cut -d' ' -f1)
+if wine reg query "$previous" >/dev/null 2>&1; then echo 'FAIL: obsolete registration remains'; exit 1; fi
+newhash=$(sha256sum "$install/KinPage.exe" | cut -d' ' -f1)
 [ "$newhash" = "$EXPECTED_EXE_SHA256" ] || { echo 'FAIL: installed executable does not match 0.3 payload'; exit 1; }
-set -- "$install"/.planet-update-completed-*/old-Kinpage.exe
+set -- "$install"/.planet-update-completed-*/old-KinPage.exe
 [ "$#" -eq 1 ] && [ -f "$1" ] && [ "$(sha256sum "$1" | cut -d' ' -f1)" = "$oldhash" ] || { echo 'FAIL: original executable not preserved as transaction evidence'; exit 1; }
 [ ! -e "$install/.planet-update" ] && ! wine reg query "$anchor" >/dev/null 2>&1 || { echo 'FAIL: completed upgrade has pending state'; exit 1; }
 [ "$(cat "$install/custom.txt")" = 'preserve unknown' ] && [ "$(cat "$data/library.json")" = '{"version":4,"sites":[],"articles":[]}' ] && [ "$before_shortcut" = "$(sha256sum "$shortcut")" ] || { echo 'FAIL: upgrade changed user content or shortcut'; exit 1; }
@@ -78,7 +85,7 @@ wineserver -w
 echo 'PASS: downgrade refused without changing installation'
 wine "$install/Uninstall.exe" /S || true
 wineserver -w
-[ ! -f "$install/Kinpage.exe" ] && [ ! -f "$install/Uninstall.exe" ] || { echo 'FAIL: uninstall left active payload'; exit 1; }
+[ ! -f "$install/KinPage.exe" ] && [ ! -f "$install/Kinpage.exe" ] && [ ! -f "$install/Uninstall.exe" ] && [ ! -f "$shortcut" ] || { echo 'FAIL: uninstall left active payload or shortcut'; exit 1; }
 [ "$(cat "$install/custom.txt")" = 'preserve unknown' ] && [ "$(cat "$data/library.json")" = '{"version":4,"sites":[],"articles":[]}' ] || { echo 'FAIL: uninstall changed user content'; exit 1; }
 if wine reg query "$entry" >/dev/null 2>&1; then echo 'FAIL: uninstall entry remains'; exit 1; fi
 echo 'PASS: upgraded version uninstalled while retaining unknown files and user data'
@@ -86,12 +93,25 @@ legacy_safe="$root/legacy-safe"
 wine /input/legacy-safe.exe /S '/D=C:\audit\legacy-safe'
 wineserver -w
 [ -f "$legacy_safe/Kinpage.exe" ] && [ -f "$legacy_safe/Uninstall.exe" ] || { echo 'FAIL: legacy safe fixture installation missing'; exit 1; }
+# Kinpage 0.1.0 was also built with the transaction lock. In the disposable
+# Wine prefix, simulate an older registration missing precisely this field.
+restore_protocol=no
+if wine reg query "$state" /v TransactionProtocol >/dev/null 2>&1; then
+  wine reg query "$previous" /v DisplayVersion | tr -d '\r' | grep -q 'REG_SZ[[:space:]]*0\.1\.0$' || exit 1
+  wine reg query "$state" /v TransactionProtocol | tr -d '\r' | grep -q 'REG_SZ[[:space:]]*2$' || exit 1
+  wine reg delete "$state" /v TransactionProtocol /f >/dev/null
+  restore_protocol=yes
+  echo 'Fixture: simulated missing transaction protocol in isolated Kinpage 0.1.0 registration'
+fi
 if wine reg query "$state" /v TransactionProtocol >/dev/null 2>&1; then echo 'FAIL: legacy safe fixture unexpectedly has protocol 2'; exit 1; fi
 legacy_safe_before=$(find "$legacy_safe" -type f -print0 | sort -z | xargs -0 sha256sum)
 legacy_safe_registry=$(registry_snapshot)
 if wine /input/new.exe /S '/D=C:\audit\legacy-safe'; then echo 'FAIL: unlocked legacy safe installation accepted'; exit 1; fi
 wineserver -w
 [ "$legacy_safe_before" = "$(find "$legacy_safe" -type f -print0 | sort -z | xargs -0 sha256sum)" ] && [ "$legacy_safe_registry" = "$(registry_snapshot)" ] || { echo 'FAIL: refused legacy safe update changed files or registration'; exit 1; }
+if [ "$restore_protocol" = yes ]; then
+  wine reg add "$state" /v TransactionProtocol /t REG_SZ /d 2 /f >/dev/null
+fi
 wine "$legacy_safe/Uninstall.exe" /S || true
 wineserver -w
 [ ! -f "$legacy_safe/Uninstall.exe" ] || { echo 'FAIL: legacy safe fixture did not uninstall'; exit 1; }
@@ -103,6 +123,6 @@ wineserver -w
 legacy_before=$(find "$legacy" -type f -print0 | sort -z | xargs -0 sha256sum)
 if wine /input/new.exe /S '/D=C:\audit\legacy'; then echo 'FAIL: untrusted legacy installation accepted'; exit 1; fi
 wineserver -w
-[ "$legacy_before" = "$(find "$legacy" -type f -print0 | sort -z | xargs -0 sha256sum)" ] && wine reg query "$entry" >/dev/null 2>&1 || { echo 'FAIL: rejected legacy upgrade changed files or registration'; exit 1; }
+[ "$legacy_before" = "$(find "$legacy" -type f -print0 | sort -z | xargs -0 sha256sum)" ] && wine reg query "$previous" >/dev/null 2>&1 || { echo 'FAIL: rejected legacy upgrade changed files or registration'; exit 1; }
 echo 'PASS: untrusted legacy installation refused without changing files or registration'
 WINE_TEST

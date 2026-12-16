@@ -12,13 +12,13 @@ if (-not $OutDir) {
 }
 $OutDir = [System.IO.Path]::GetFullPath($OutDir)
 $targetDir = Join-Path $OutDir 'windows-amd64'
-$targetExe = Join-Path $targetDir 'Kinpage.exe'
+$targetExe = Join-Path $targetDir 'KinPage.exe'
 
-$running = @(Get-Process -Name 'Kinpage' -ErrorAction SilentlyContinue | Where-Object {
+$running = @(Get-Process -Name 'KinPage' -ErrorAction SilentlyContinue | Where-Object {
     try { $_.Path -and [string]::Equals($_.Path, $targetExe, [StringComparison]::OrdinalIgnoreCase) } catch { $false }
 })
 if ($running.Count) {
-    throw "Close Kinpage.exe running from $targetDir before rebuilding."
+    throw "Close KinPage.exe running from $targetDir before rebuilding."
 }
 
 [System.IO.Directory]::CreateDirectory($OutDir) | Out-Null
@@ -48,4 +48,4 @@ if (Test-Path -LiteralPath $calendarSrc -PathType Container) {
     }
 }
 
-Write-Host ("Built Kinpage.exe in {0:N2}s: {1}" -f $sw.Elapsed.TotalSeconds, $targetExe)
+Write-Host ("Built KinPage.exe in {0:N2}s: {1}" -f $sw.Elapsed.TotalSeconds, $targetExe)

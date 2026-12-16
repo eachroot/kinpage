@@ -1,4 +1,4 @@
-// pn is Kinpage's command-line utility supporting --source auto|api|disk.
+// pn is KinPage's command-line utility supporting --source auto|api|disk.
 package main
 
 import (
@@ -31,7 +31,7 @@ func defaultLibraryPath() string {
 		home, _ := os.UserHomeDir()
 		appData = filepath.Join(home, "AppData", "Roaming")
 	}
-	return filepath.Join(appData, "Kinpage")
+	return filepath.Join(appData, "KinPage")
 }
 
 func parseGlobalArgs(args []string) (cliOptions, []string, error) {

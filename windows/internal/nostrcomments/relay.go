@@ -45,7 +45,7 @@ func Fetch(ctx context.Context, relay string, topics []string) ([]Event, error) 
 			wanted[topic] = true
 		}
 		filter := map[string]any{"kinds": []int{Kind}, "#I": batch, "limit": 200}
-		if err := conn.WriteJSON([]any{"REQ", "kinpage-comments", filter}); err != nil {
+		if err := conn.WriteJSON([]any{"REQ", "kintalk-comments", filter}); err != nil {
 			return nil, err
 		}
 		page, err := readPage(conn, wanted)
@@ -54,7 +54,7 @@ func Fetch(ctx context.Context, relay string, topics []string) ([]Event, error) 
 		}
 		events = append(events, page...)
 	}
-	_ = conn.WriteJSON([]any{"CLOSE", "kinpage-comments"})
+	_ = conn.WriteJSON([]any{"CLOSE", "kintalk-comments"})
 	return events[:min(len(events), MaxRecords)], nil
 }
 
@@ -65,7 +65,7 @@ func readPage(conn *websocket.Conn, wanted map[string]bool) ([]Event, error) {
 		if err := conn.ReadJSON(&frame); err != nil {
 			return nil, err
 		}
-		if len(frame) < 2 || string(frame[1]) != `"kinpage-comments"` {
+		if len(frame) < 2 || string(frame[1]) != `"kintalk-comments"` {
 			continue
 		}
 		switch string(frame[0]) {

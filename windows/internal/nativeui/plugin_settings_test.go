@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 	"time"
 
@@ -125,7 +126,7 @@ type servicePluginTestBackend struct {
 func (b *servicePluginTestBackend) RemoteWorkspaceStatus() (remoteworkspace.Status, error) {
 	return b.remote, nil
 }
-func (b *servicePluginTestBackend) DefaultRemoteRelay() string { return "" }
+func (b *servicePluginTestBackend) DefaultRemoteRelay() string { return "https://kinlink.eachroot.com" }
 func (b *servicePluginTestBackend) ConfigureRemoteWorkspace(origin string) error {
 	b.remote.Relay = origin
 	return nil
@@ -139,7 +140,49 @@ func (b *servicePluginTestBackend) SetRemoteWorkspacePaused(paused bool) error {
 	return nil
 }
 
-func TestNativeServicePluginsRestoreLegacyEnablementAndKeepSettings(t *testing.T) {
+func TestKinLinkRelayIsEditableAndRequiresExplicitConnection(t *testing.T) {
+	backend := &servicePluginTestBackend{}
+	app := New(backend)
+	defer app.Close()
+	if err := app.setPluginEnabled(remoteWorkspacePluginID, true); err != nil {
+		t.Fatal(err)
+	}
+	app.openToolsModal(toolsTabRemote)
+	if app.toolsModal.remote.relay != backend.DefaultRemoteRelay() || backend.remote.Relay != "" || backend.remote.Connected {
+		t.Fatal("opening KinLink settings must only prefill the relay")
+	}
+	const selfHosted = "https://relay.example.test"
+	app.toolsModal.remote.relay = selfHosted
+	tt := ui.NewTester(app.View, 1360, 960)
+	tt.Frame()
+	if err := tt.Click(app.t("settings.remote.enable")); err != nil {
+		t.Fatal(err)
+	}
+	if backend.remote.Relay != selfHosted {
+		t.Fatal("default relay overrode the user's choice")
+	}
+}
+
+func TestRenamedPluginPreferences(t *testing.T) {
+	p := layoutPrefs{
+		EnabledPlugins:  []string{"custom", "kinpage.mobile-remote", "kinpage.nostr-comments"},
+		DisabledPlugins: []string{remoteWorkspacePluginID},
+	}
+	p.normalizePluginIDs()
+	p.normalizePluginIDs()
+	if !slices.Equal(p.EnabledPlugins, []string{"custom", nostrCommentsPluginID}) ||
+		!slices.Equal(p.DisabledPlugins, []string{remoteWorkspacePluginID}) {
+		t.Fatalf("lost settings or re-enabled a stopped relay: %+v", p)
+	}
+	p = layoutPrefs{EnabledPlugins: []string{"kinpage.mobile-remote"}, DisabledPlugins: []string{"kinpage.nostr-comments"}}
+	p.normalizePluginIDs()
+	if !slices.Equal(p.EnabledPlugins, []string{remoteWorkspacePluginID}) ||
+		!slices.Equal(p.DisabledPlugins, []string{nostrCommentsPluginID}) {
+		t.Fatal("saved choices did not follow renamed plugins")
+	}
+}
+
+func TestNativeServicePluginsRestoreEnablementAndKeepSettings(t *testing.T) {
 	fresh := New(&servicePluginTestBackend{})
 	fresh.RestoreServicePlugins()
 	if fresh.pluginEnabledByID(localAPIPluginID) || fresh.pluginEnabledByID(remoteWorkspacePluginID) {
@@ -161,9 +204,15 @@ func TestNativeServicePluginsRestoreLegacyEnablementAndKeepSettings(t *testing.T
 		return app
 	}
 	app := openApp()
+	if app.pluginEnabledByID(remoteWorkspacePluginID) || backend.remote.Connected {
+		t.Fatal("a saved relay alone must not turn on KinLink")
+	}
+	if err := app.setPluginEnabled(remoteWorkspacePluginID, true); err != nil {
+		t.Fatal(err)
+	}
 	if !app.pluginEnabledByID(localAPIPluginID) || !backend.apiStatus.Running ||
 		!app.pluginEnabledByID(remoteWorkspacePluginID) || !backend.remote.Connected {
-		t.Fatal("legacy services did not start through the plugin registry")
+		t.Fatal("services did not start through the plugin registry")
 	}
 	app.openToolsModal(toolsTabPlugins)
 	tt := ui.NewTester(app.View, 1360, 960)

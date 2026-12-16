@@ -11,6 +11,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strconv"
 	"sync/atomic"
 	"testing"
@@ -26,7 +27,15 @@ func TestMobileClientSharedPublishIntegration(t *testing.T) {
 	if mobileDir == "" {
 		t.Skip("set KINPAGE_MOBILE_CLIENT_DIR to the companion mobile checkout")
 	}
-	ctx, cancel := context.WithTimeout(t.Context(), 45*time.Second)
+	androidDir, err := filepath.Abs(filepath.Join(mobileDir, "native-android"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	wrapper := "gradlew"
+	if runtime.GOOS == "windows" {
+		wrapper += ".bat"
+	}
+	ctx, cancel := context.WithTimeout(t.Context(), 4*time.Minute)
 	defer cancel()
 	dir := t.TempDir()
 	root := filepath.Join(dir, "desktop")
@@ -81,17 +90,24 @@ func TestMobileClientSharedPublishIntegration(t *testing.T) {
 	}
 	runClient := func(phase, taskID, desktopTaskID string) {
 		t.Helper()
-		cmd := exec.CommandContext(ctx, "node", filepath.Join("testdata", "mobile-publish-client.mjs"),
-			phase, mobileDir, https.URL, filepath.Join(dir, "mobile.db"), site.ID, taskID, desktopTaskID)
-		cmd.Env = append(os.Environ(), "NODE_EXTRA_CA_CERTS="+cert)
+		cmd := exec.CommandContext(ctx, filepath.Join(androidDir, wrapper), "--offline", "--console=plain",
+			":app:testDebugUnitTest", "--tests", "org.eachroot.kinpage.mobile.DesktopIntegrationTest", "--rerun")
+		cmd.Dir = androidDir
+		cmd.Env = append(os.Environ(), "KINPAGE_TEST_DIR="+dir, "KINPAGE_TEST_ORIGIN="+https.URL,
+			"KINPAGE_TEST_PHASE="+phase, "KINPAGE_TEST_SITE="+site.ID,
+			"KINPAGE_TEST_TASK="+taskID, "KINPAGE_TEST_DESKTOP_TASK="+desktopTaskID)
 		output, err := cmd.CombinedOutput()
 		if err != nil {
 			t.Fatalf("mobile client %s: %v\n%s", phase, err, output)
 		}
+		// A skipped or cached Gradle task must not count as a live round-trip.
+		if _, err := os.Stat(filepath.Join(dir, phase+".ok")); err != nil {
+			t.Fatalf("Android client did not complete phase %s: %v", phase, err)
+		}
 	}
 	runClient("drop", "", "")
 	jobs := lib.PublishJobs()
-	if len(jobs) != 1 || jobs[0].Task.Status != store.PublishAccepted {
+	if !dropped.Load() || len(jobs) != 1 || jobs[0].Task.Status != store.PublishAccepted {
 		t.Fatalf("before restart: %+v", jobs)
 	}
 	taskID := jobs[0].Task.TaskID
@@ -139,7 +155,7 @@ func TestMobileClientSharedPublishIntegration(t *testing.T) {
 	if err != nil || len(articles) != 1 || len(lib.PublishJobs()) != 1 {
 		t.Fatalf("after replay: %d articles, %d tasks, %v", len(articles), len(lib.PublishJobs()), err)
 	}
-	t.Logf("After receipt loss and reopening both stores: 1 article, 1 task (%s)", taskID)
+	t.Logf("After receipt loss, desktop restart and Kotlin client retry: 1 article, 1 task (%s)", taskID)
 	desktopTask, err := desktop.EnqueueSitePublication(site.ID, "")
 	if err != nil || desktopTask.Status != store.PublishAccepted {
 		t.Fatalf("desktop did not queue behind the mobile job: %+v %v", desktopTask, err)

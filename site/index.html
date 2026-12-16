@@ -5,6 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="theme-color" content="#FFFFFF" />
   <title>KinPage — Decentralized blogging &amp; feed reading for Windows</title>
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="KinPage — Decentralized blogging &amp; feed reading for Windows" />
+  <meta property="og:description" content="KinPage (邻页) is a native Windows app for local Markdown blogging, IPFS &amp; ENS publishing, and offline feed reading." />
+  <meta property="og:url" content="https://kinpage.eachroot.org/" />
+  <meta property="og:image" content="https://kinpage.eachroot.org/share.png" />
   <meta name="description" content="KinPage (邻页) is a native Windows app for local Markdown blogging, IPFS &amp; ENS publishing, and offline feed reading." />
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
   <link rel="icon" href="./favicon.ico" sizes="any" />
@@ -55,7 +60,7 @@
             <path fill="#333432" d="M56 32H160A24 24 0 0 1 184 56V76H96A16 16 0 0 0 80 92V144H56A24 24 0 0 1 32 120V56A24 24 0 0 1 56 32Z"/>
             <path fill="#4F6B5B" d="M56 32H160A24 24 0 0 1 184 56V76H96A16 16 0 0 0 80 92V144H56A24 24 0 0 1 32 120V56A24 24 0 0 1 56 32Z" transform="rotate(180 128 128)"/>
           </svg>
-          <span>Native Windows x64{{RELEASE_LABEL}} · MIT Open Source</span>
+          <span>Windows x64 · Store 0.3.0 · MIT Open Source</span>
         </div>
 
         <h1 class="display-title">
@@ -69,7 +74,7 @@
         <div class="hero-actions">
           <div class="download-split">
             <a class="download-primary" href="{{SETUP_URL}}">
-              Download for Windows
+              Standalone{{RELEASE_LABEL}}
             </a>
             <button
               id="download-caret"
@@ -88,7 +93,7 @@
             <div id="download-menu" class="download-menu" role="menu" hidden>
               <a class="download-menu-item" role="menuitem" href="https://apps.microsoft.com/detail/9NJ4SKP15ZSD?mode=direct" target="_blank" rel="noopener noreferrer">
                 <span>Microsoft Store</span>
-                <span class="download-menu-meta">MSIX · Recommended</span>
+                <span class="download-menu-meta">MSIX · 0.3.0</span>
               </a>
               <a class="download-menu-item" role="menuitem" href="{{RELEASE_URL}}" target="_blank" rel="noopener noreferrer">
                 <span>GitHub Releases</span>
@@ -107,18 +112,21 @@
           </div>
 
           <a class="btn-secondary" href="https://apps.microsoft.com/detail/9NJ4SKP15ZSD?mode=direct" target="_blank" rel="noopener noreferrer">
-            Microsoft Store
+            Microsoft Store 0.3.0
           </a>
         </div>
         <details class="installer-info">
           <summary>Installer details and verification</summary>
+          <p>Store 0.3.0 includes KinTalk comments. In standalone 0.2.0, enter https://kinpin.eachroot.com for hosting and https://kinlink.eachroot.com for the device relay.</p>
           <p>Already installed from the Microsoft Store? Update from the Store to keep the same app identity. The standalone x64 installer is distributed on GitHub.</p>
           <p>To check a download, run <code>Get-FileHash</code> on the installer in PowerShell and compare the full SHA-256 value.</p>
           {{CHECKSUM}}
-          <a href="{{RELEASE_URL}}">Release notes and other files ↗</a>
+          <a href="{{RELEASE_URL}}">Release notes and other files</a>
         </details>
 
         <div class="hero-sublinks">
+          <a href="https://github.com/eachroot/kinpage-mobile">Android · Build from source</a>
+          <span aria-hidden="true">·</span>
           <a href="https://awesomemygo.dev/apps/planet-windows" target="_blank" rel="noopener noreferrer">Awesome MyGo</a>
           <span aria-hidden="true">·</span>
           <a href="https://ethna.me/" target="_blank" rel="noopener noreferrer">ethna.me Gateway</a>
@@ -204,7 +212,7 @@
 
             <figcaption class="showcase-caption">
               <span id="showcase-caption">Writing Desk · Date masthead, 14-week heatmap &amp; 3D medals</span>
-              <span>Click screenshot to zoom{{RELEASE_LABEL}}</span>
+              <span>Click screenshot to zoom</span>
             </figcaption>
           </figure>
         </div>
@@ -510,13 +518,13 @@
           </svg>
         </div>
         <h2 class="section-title">Focus on writing. Own your web.</h2>
-        <p class="lead">Windows x64{{RELEASE_LABEL}} · MIT Open Source</p>
+        <p class="lead">Store 0.3.0 · Standalone{{RELEASE_LABEL}}</p>
         <div class="hero-actions">
           <a class="btn-primary-pill" href="{{SETUP_URL}}">
-            Download for Windows
+            Standalone{{RELEASE_LABEL}}
           </a>
           <a class="btn-secondary" href="https://apps.microsoft.com/detail/9NJ4SKP15ZSD?mode=direct" target="_blank" rel="noopener noreferrer">
-            Microsoft Store
+            Microsoft Store 0.3.0
           </a>
         </div>
       </div>

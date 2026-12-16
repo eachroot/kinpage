@@ -1,4 +1,6 @@
-# KinPage Windows 去中心化评论方案
+# KinPage for Windows 去中心化评论方案
+
+[KinTalk（邻语）](https://github.com/eachroot/kintalk) 提供评论服务，[KinTalk-kit](https://github.com/eachroot/kintalk-kit) 是可独立嵌入静态网站的网页组件。KinPage 的「Nostr 评论」插件随站点发布组件副本，默认连接 KinTalk。站主也可以选择兼容的其他中继。
 
 **状态**　内置插件试点已接入 Windows 和公开文章页。下文同时记录首版实施范围与后续节点部署方案。
 
@@ -7,12 +9,12 @@
 ```mermaid
 flowchart LR
     Reader["读者浏览器"] -->|"签名、投递和订阅"| Relay["Nostr 评论中继 A / B"]
-    Relay -->|"同步原始签名事件"| Windows["KinPage Windows"]
+    Relay -->|"同步原始签名事件"| Windows["KinPage for Windows"]
     Windows -->|"审核后生成站点快照"| Pin["IPFS / KinPin"]
     Pin -->|"文章与历史评论"| Reader
 ```
 
-KinPin 按站点的 IPNS 或 ENS 来源固定和核验网站快照。`ethna-gateway` 提供公开访问入口。[KinLink](https://github.com/eachroot/kinlink) 的 `/remote/v1` 负责将已配对手机的请求转给在线桌面。KinTalk 评论中继负责持久化评论事件和实时订阅。 [KinPin](https://github.com/eachroot/kinpin) · [ethna-gateway](https://github.com/eachroot/ethna-gateway) · [Windows 手机协同发布](mobile-publish-tasks.md#运行中继)
+KinPin 按站点的 IPNS 或 ENS 来源固定和核验网站快照。`ethna-gateway` 提供公开访问入口。KinLink 的 `/remote/v1` 负责将已配对手机的请求转给在线桌面。新增的评论中继负责持久化评论事件和实时订阅。 [KinPin](https://github.com/eachroot/kinpin) · [ethna-gateway](https://github.com/eachroot/ethna-gateway) · [Windows 手机协同发布](mobile-publish-tasks.md#运行中继)
 
 ## 内置插件首版
 
@@ -35,10 +37,14 @@ KinPin 按站点的 IPNS 或 ENS 来源固定和核验网站快照。`ethna-gate
 
 ### 站点本地脚本与普通静态网站
 
-独立项目 [KinTalk-kit](https://github.com/eachroot/kintalk-kit) 提供浏览器组件。KinPage 内置一份单文件版本，发布时将它和依赖许可证复制到站点的 `kinpage-plugins/nostr-comments/`。发布器在文章正文之后保留预渲染评论区和 `data-comment-config`，在 `</body>` 前添加以下引用。
+按 [EachRoot 域名规划](../../docs/kinpage-ecosystem.md#域名分配)，[KinTalk 官网](https://kintalk.eachroot.org/zh/) 提供[接入指南](https://kintalk.eachroot.org/zh/#guide)和[在线演示](https://kintalk.eachroot.org/zh/#demo)。现有脚本地址保持可用，托管脚本计划迁至 `https://cdn.eachroot.com/kintalk/v1/comments.js`。预留的 `kintalk.eachroot.com` 只用于可选管理服务。NIP-11 和 `wss://kintalk.eachroot.com/` 继续提供公共协议访问。变更指南或脚本地址时，文章的讨论标识保持不变。
+
+以下示例使用现有地址。KinPage 的发布流程和已生成的站点均无需访问官方 CDN。
+
+独立项目 [KinTalk-kit](https://github.com/eachroot/kintalk-kit) 提供浏览器组件。KinPage 内置一份单文件版本，发布时将它和依赖许可证复制到站点的 `kinpage-plugins/kintalk/`。发布器在文章正文之后保留预渲染评论区和 `data-comment-config`，在 `</body>` 前添加以下引用。
 
 ```html
-<script src="../kinpage-plugins/nostr-comments/comments.js" defer></script>
+<script src="../kinpage-plugins/kintalk/comments.js" defer></script>
 ```
 
 脚本包含样式和验签逻辑，读取该页的固定 `topic`、中继、已批准事件和隐藏列表。发布和浏览文章均无需从外部脚本服务器下载组件。实时留言与回复仍需连接中继。没有 JavaScript 时，读者也能阅读快照里已批准的历史评论。

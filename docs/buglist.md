@@ -1,4 +1,4 @@
-# Kinpage Bug List
+# KinPage Bug List
 
 记录待复现、排查或修复的问题。 [已修复清单](bug-fixedlist.md)
 
@@ -23,7 +23,7 @@
   - MSIX SHA-256 `fe97b9369d0bdd5108c2a3ecbf6377bafc80b19ed92775c54f5218e343df0e90`
 - **DHT 影响范围复核** GitHub 通告列出的受影响版本为 `<= v0.20.0`。Go 的审阅记录说明，由于没有找到明确修复，暂按所有版本匹配。当前随包版本为 `v0.42.2`，最新 `v0.43.1` 的发布记录也没有列出此通告的修复。 [GitHub 通告](https://github.com/advisories/GHSA-mqr9-hjr8-2m9w) · [Go 审阅记录](https://go.googlesource.com/vulndb/+/refs/heads/master/data/reports/GO-2024-3218.yaml) · [DHT v0.43.1 发行说明](https://github.com/libp2p/go-libp2p-kad-dht/releases/tag/v0.43.1)
 - **历史对照** 在 Kubo `0.38.2`、官方 Windows x64 `0.43.2` 和用 Go `1.27.4` 重编译的初版上，包内扫描分别报告 68、27 和 5 项匹配。2026-11-28 升级 4 项后仅剩 DHT 模块通告。 [Kubo 0.43.2](https://github.com/ipfs/kubo/releases/tag/v0.43.2) · [安装包审计](../windows/docs/release-audit.md)
-- **默认配置取证** 在隔离目录调用 Kinpage 的真实 Kubo 初始化入口，确认 `Routing.Type=autoclient`，RPC 和网关仅监听 IPv4 回环地址，libp2p 网关和流挂载关闭，存储采用 FlatFS/LevelDB。根据固定源码和 Windows x64 的包依赖图判断各分支的可达性。 [Kinpage 节点配置](../windows/internal/ipfs/daemon.go) · [Kubo 默认存储](https://github.com/ipfs/kubo/blob/v0.43.2/config/init.go#L122-L132)
+- **默认配置取证** 在隔离目录调用 KinPage 的真实 Kubo 初始化入口，确认 `Routing.Type=autoclient`，RPC 和网关仅监听 IPv4 回环地址，libp2p 网关和流挂载关闭，存储采用 FlatFS/LevelDB。根据固定源码和 Windows x64 的包依赖图判断各分支的可达性。 [KinPage 节点配置](../windows/internal/ipfs/daemon.go) · [Kubo 默认存储](https://github.com/ipfs/kubo/blob/v0.43.2/config/init.go#L122-L132)
 
 | 通告 | 升级前在默认配置下的影响 | 本轮处置 |
 | --- | --- | --- |
@@ -37,6 +37,6 @@
   - NSIS SHA-256 `771fdee21d9163c67b0df86ecc12ba3a280c7833dddc9e5bc8d237fda1e0915b`
   - MSIX SHA-256 `9bdb986732e5c4afc9b51593feae8f20d39ba25d68359dbafdc62a37812ca9df`
 - **兼容性复核** 默认配置、离线网关读取、节点启停、固定内容、Planet 关注及两项备份往返均通过。带补丁的 Kubo 从 `0.38.2` 隔离仓库副本读取到了相同的 IPNS 密钥与递归固定记录，也能读取前一构建创建的 Pebble 仓库及其固定内容。PowerShell 7.6 在 Git 工作区之外重建得到同一摘要，启用文件追踪导出器的本地版本检查也通过。 [网关状态用例](../windows/internal/ipfs/status_test.go)
-- **DHT 缓解** Kubo 的 `autoclient` 自动展开委托列表后，只包含 IPNI 的 CID 提供者查询。Kinpage 在默认主网仓库初始化和再次启动节点时，补充 IPFS Foundation 的 `delegated-ipfs.dev` 提供者和 IPNS 只读端点，与 DHT 并行查询。已有自定义路由、关闭 AutoConf 或使用私有网络的仓库沿用各自的配置。Kubo 验证委托返回的 IPNS 记录签名，IPFS 数据仍按 CID 校验。 [Kinpage 配置](../windows/internal/ipfs/daemon.go) · [Kubo AutoConf](https://conf.ipfs-mainnet.org/autoconf.json) · [IPFS 公共委托路由](https://docs.ipfs.tech/concepts/public-utilities/#delegated-routing) · [委托路由规范](https://specs.ipfs.tech/routing/http-routing-v1/#ipns-api)
+- **DHT 缓解** Kubo 的 `autoclient` 自动展开委托列表后，只包含 IPNI 的 CID 提供者查询。KinPage 在默认主网仓库初始化和再次启动节点时，补充 IPFS Foundation 的 `delegated-ipfs.dev` 提供者和 IPNS 只读端点，与 DHT 并行查询。已有自定义路由、关闭 AutoConf 或使用私有网络的仓库沿用各自的配置。Kubo 验证委托返回的 IPNS 记录签名，IPFS 数据仍按 CID 校验。 [KinPage 配置](../windows/internal/ipfs/daemon.go) · [Kubo AutoConf](https://conf.ipfs-mainnet.org/autoconf.json) · [IPFS 公共委托路由](https://docs.ipfs.tech/concepts/public-utilities/#delegated-routing) · [委托路由规范](https://specs.ipfs.tech/routing/http-routing-v1/#ipns-api)
 - **联网验证** 用随包 Kubo `0.43.2` 在四个回环节点上验证，连续通过 5 次。委托路由返回 HTTP 503 时，发布仍能写入 DHT，独立读取端找到 CID 的提供者、解析 IPNS 并读取文件。另一独立读取端在没有 DHT 引导节点的情况下，通过委托端点找到提供者、解析同一条签名记录并读取同一份内容。离线网关、子路径解析、固定内容、Planet 订阅及 `bun run check` 均通过。公网端点用官方示例 CID 返回了提供者结果。所查询的公开示例 IPNS 名称没有返回签名记录，签名记录读写由上述隔离环境验证。 [联网回归](../windows/internal/ipfs/routing_integration_test.go) · [离线回归](../windows/internal/ipfs/ipfs_test.go)
 - **剩余风险** 委托服务也使用公开 DHT，仍可能与本机同时查不到记录。默认委托查询的 CID 和 IPNS 名称会发送给这个公共服务。可配置自己的路由或关闭委托读取。默认配置依赖 DHT 公告 CID 提供者，Kubo 的纯委托模式缺少这项能力。 [节点设置说明](../windows/README.md#节点状态与本地网关) · [Kubo 路由模式](https://github.com/ipfs/kubo/blob/v0.43.2/docs/config.md#routingtype)

@@ -847,9 +847,9 @@ func (a *App) viewPublishModal(c *ui.Context) {
 					prefsHairlineH(c, pal)
 					a.viewAddressRowWithCopy(c, "pm-addr-ipns", "IPNS", ipnsDisplay, ipnsCopy, false, pal)
 				}
-				if pm.result.KinpinURL != "" {
+				if pm.result.KinPinURL != "" {
 					prefsHairlineH(c, pal)
-					a.viewAddressRow(c, "pm-addr-kinpin", "Kinpin", pm.result.KinpinURL, pm.result.KinpinHasCurrent, pal)
+					a.viewAddressRow(c, "pm-addr-kinpin", "KinPin", pm.result.KinPinURL, pm.result.KinPinHasCurrent, pal)
 				}
 				ui.Text(c, a.tf("publishModal.revision", pm.result.Revision)).Font(macPlanetFont).FontSize(12).TextColor(pal.muted)
 				for i, target := range pm.result.Deployments {

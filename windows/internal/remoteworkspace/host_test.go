@@ -90,7 +90,7 @@ func newTestPairing(t *testing.T, host *Host) (*url.URL, string) {
 		t.Fatal(err)
 	}
 	link, err := url.Parse(offer.Link)
-	if err != nil || link.Scheme != "kinpage" || link.Host != "pair" {
+	if err != nil || link.Scheme != "kinlink" || link.Host != "pair" {
 		t.Fatal("desktop produced an invalid pairing link", err)
 	}
 	return link, link.Query().Get("code")

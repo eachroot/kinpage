@@ -15,9 +15,7 @@
     "security:check": "powershell -NoProfile -File ../scripts/security-check.ps1"
   },
   "devDependencies": {
-    "mygo-cli": "0.11.1"
-  },
-  "dependencies": {
+    "mygo-cli": "0.11.1",
     "playwright-core": "1.66.0"
   }
 }

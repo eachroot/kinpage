@@ -100,7 +100,7 @@ func TestNodeControlStartsStopsAndReopensOwnedKubo(t *testing.T) {
 	}
 }
 
-func TestScheduleKinpinConnectAsyncAndDedup(t *testing.T) {
+func TestScheduleKinPinConnectAsyncAndDedup(t *testing.T) {
 	const peerID = "12D3KooWFDpahx2medRbWCMxxLmGDomiEj5mSmV1CjGjFXv9LKoa"
 	started := make(chan string, 2)
 	release := make(chan struct{})
@@ -120,8 +120,8 @@ func TestScheduleKinpinConnectAsyncAndDedup(t *testing.T) {
 	}
 
 	// Scheduling must return immediately without waiting for the dial to finish.
-	lib.scheduleKinpinConnect(nil, "https://pin.example", peerID)
-	lib.scheduleKinpinConnect(nil, "https://pin.example", peerID)
+	lib.scheduleKinPinConnect(nil, "https://pin.example", peerID)
+	lib.scheduleKinPinConnect(nil, "https://pin.example", peerID)
 
 	want := "/dns/pin.example/tcp/443/tls/sni/pin.example/ws/p2p/" + peerID
 	select {
@@ -130,7 +130,7 @@ func TestScheduleKinpinConnectAsyncAndDedup(t *testing.T) {
 			t.Fatalf("dialed %q, want %q", got, want)
 		}
 	case <-time.After(2 * time.Second):
-		t.Fatal("timed out waiting for async Kinpin connect")
+		t.Fatal("timed out waiting for async KinPin connect")
 	}
 
 	if got := calls.Load(); got != 1 {
@@ -142,14 +142,14 @@ func TestScheduleKinpinConnectAsyncAndDedup(t *testing.T) {
 
 	// After the prior dial finishes, a new dial to the same address is allowed again.
 	close(release)
-	lib.scheduleKinpinConnect(nil, "https://pin.example", peerID)
+	lib.scheduleKinPinConnect(nil, "https://pin.example", peerID)
 	select {
 	case got := <-started:
 		if got != want {
 			t.Fatalf("second dial = %q, want %q", got, want)
 		}
 	case <-time.After(2 * time.Second):
-		t.Fatal("timed out waiting for second Kinpin connect")
+		t.Fatal("timed out waiting for second KinPin connect")
 	}
 	lib.stopProvideWorkers()
 	if got := calls.Load(); got != 2 {

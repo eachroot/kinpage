@@ -16,7 +16,7 @@ var (
 
 // ensureDaemonJob creates a Windows Job Object configured with
 // JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE so the OS kernel guarantees every spawned
-// Kubo daemon terminates automatically when the Kinpage process exits.
+// Kubo daemon terminates automatically when the KinPage process exits.
 func ensureDaemonJob() windows.Handle {
 	daemonJobOnce.Do(func() {
 		job, err := windows.CreateJobObject(nil, nil)

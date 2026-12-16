@@ -18,13 +18,6 @@
 
 <p>
   <a href="https://awesomemygo.dev/apps/planet-windows"><img src="https://awesomemygo.dev/badge.svg" alt="Listed on Awesome MyGo" height="40"></a>
-  &nbsp;
-  <a href="https://apps.microsoft.com/detail/9NJ4SKP15ZSD?mode=direct">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="https://get.microsoft.com/images/en-us%20light.svg">
-      <img src="https://get.microsoft.com/images/en-us%20dark.svg" alt="Get it from Microsoft" height="40">
-    </picture>
-  </a>
 </p>
 
 <p>
@@ -77,18 +70,20 @@
 
 ## Publishing Ecosystem
 
-The [EachRoot ecosystem guide (简体中文)](docs/kinpage-ecosystem.md) covers seven repositories and their [domains](docs/kinpage-ecosystem.md#域名分配). It follows an article from an Android draft to desktop publishing, online hosting, and reader replies. [KinLink](https://kinlink.eachroot.org/) connects paired devices. [KinTalk](https://kintalk.eachroot.org/) handles comments and replies through the [KinTalk-kit](https://github.com/eachroot/kintalk-kit) web component. Existing static sites can also [add Nostr comments with one script](https://kintalk.eachroot.org/#guide).
+KinPage is part of [EachRoot](https://github.com/eachroot), an open-source ecosystem for personal digital spaces. Write offline in [KinPage Mobile](https://github.com/eachroot/kinpage-mobile), send a draft to your desktop with [KinLink](https://kinlink.eachroot.org/#guide), and publish it on your own site. [KinTalk](https://kintalk.eachroot.org/#guide) adds Nostr comments and replies to any static article with one script.
+
+The [EachRoot ecosystem guide (简体中文)](docs/kinpage-ecosystem.md) covers all seven repositories and [product names](docs/kinpage-ecosystem.md#品牌名称怎么写). Use the [current endpoints](docs/kinpage-ecosystem.md#现有服务地址) for setup. The [domain plan](docs/kinpage-ecosystem.md#域名分配) separates project documentation (`eachroot.org`), hosted services (`eachroot.com`), and public content and protocols (`ethna.me`).
 
 For sites published to IPFS, these services provide browser access, name resolution, and online hosting.
 
-1. **Public Gateway & Entry Portal — [`ethna.me`](https://ethna.me/)**
+1. **Ethna Gateway — [`ethna.me`](https://ethna.me/)**
    Lets visitors open ENS and IPNS sites directly in a standard browser with zero extensions. The bilingual (English / Chinese) portal showcases how an ENS name like `puremix.eth` maps to an instant web address, supports direct address navigation, and ships with full share cards, SEO metadata, and regional access notices. Sites can be shared in two forms:
    - **Subdomain URL** for everyday sharing — e.g. [`puremix.ethna.me`](https://puremix.ethna.me/)
    - **`/ipns/` Path URL** that preserves the original path and also accepts raw IPNS keys — e.g. [`ethna.me/ipns/puremix.eth/`](https://ethna.me/ipns/puremix.eth/)
 
-   The gateway runs on Cloudflare Workers and is wired to GitHub CI so changes merged to `main` are automatically tested and deployed.
+   The gateway runs on Cloudflare Workers. See the [deployment guide](https://github.com/eachroot/ethna-gateway#部署) for the build configuration.
 
-2. **Self-Hosted DNSLink Resolver — [`dns.ethna.me`](https://dns.ethna.me/dns-query?name=_dnslink.puremix.eth&type=TXT)**
+2. **Ethna DNS — [`dns.ethna.me`](https://dns.ethna.me/dns-query?name=_dnslink.puremix.eth&type=TXT)**
    When the gateway resolves a `.eth` name such as `puremix.eth`, our self-hosted resolver queries Ethereum for its on-chain ENS Content Hash and translates it into a Kubo-compatible DNSLink `TXT` record pointing to the site's current IPNS name or CID. Backed by Redis caching on dedicated infrastructure, it keeps ENS-to-IPNS lookups fast and reliable.
 
 3. **Verified Pinning & Hosting — [KinPin (`kinpin.eachroot.com`)](https://kinpin.eachroot.com/activate)**
@@ -186,7 +181,7 @@ Run all commands from `windows/`:
 | `bun run check` | Run full quality checks: docs, `gofmt`, `go vet`, tooling/release tests, Go tests |
 | `bun run check:docs` | Lightweight check for [documentation-only changes](docs/git-workflow.md#纯文档检查) (Git + Bun only) |
 | `bun run security:check` | Run dependency vulnerability audit (requires network access) |
-| `bun run build:exe` | Quickly compile `Kinpage.exe` and runtime resources into `windows/build/exe/windows-amd64/` (skips installer packaging) |
+| `bun run build:exe` | Quickly compile `KinPage.exe` and runtime resources into `windows/build/exe/windows-amd64/` (skips installer packaging) |
 | `bun run build` | Package the desktop app and installer into `windows/build/windows-amd64/` (close KinPage/Kubo first) |
 
 ## Tech Stack

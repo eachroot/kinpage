@@ -18,6 +18,7 @@ import (
 	"strings"
 	"time"
 
+	"windows/internal/updates"
 	releaseversion "windows/internal/version"
 )
 
@@ -91,6 +92,7 @@ func run(args []string, output io.Writer) error {
 		version := flags.String("version", "", "release version")
 		out := flags.String("out", "", "manifest file")
 		minimum := flags.String("minimum-version", "0.2.0", "minimum version")
+		previous := flags.Bool("for-previous-identity", false, "sign a separate transition feed for pre-EachRoot Windows clients")
 		days := flags.Int("valid-days", 7, "validity in days")
 		if err := flags.Parse(args[1:]); err != nil || flags.NArg() != 0 || *keyPath == "" || *installer == "" || *downloadURL == "" || *version == "" || *out == "" {
 			return errors.New("sign requires -private-key, -installer, -url, -version and -out")
@@ -105,6 +107,14 @@ func run(args []string, output io.Writer) error {
 		}
 		if v.Compare(min) < 0 {
 			return errors.New("minimum version exceeds release version")
+		}
+		app := updates.AppID
+		if *previous {
+			last, _ := releaseversion.Parse("0.2.0")
+			if v.Compare(last) <= 0 || min.Compare(last) > 0 {
+				return errors.New("the transition feed must offer a newer release to v0.2.0")
+			}
+			app = "dev.puremixlab.kinpage"
 		}
 		if *days < 1 || *days > 30 {
 			return errors.New("valid-days must be between 1 and 30")
@@ -143,7 +153,7 @@ func run(args []string, output io.Writer) error {
 			return errors.New("installer size or read failed")
 		}
 		now := time.Now().UTC().Truncate(time.Second)
-		r := release{Schema: 1, App: "dev.puremixlab.kinpage", Platform: "windows-amd64", Version: *version, MinimumVersion: *minimum, URL: *downloadURL, SHA256: hex.EncodeToString(hash.Sum(nil)), Size: size, PublishedAt: now, ExpiresAt: now.Add(time.Duration(*days) * 24 * time.Hour)}
+		r := release{Schema: 1, App: app, Platform: "windows-amd64", Version: *version, MinimumVersion: *minimum, URL: *downloadURL, SHA256: hex.EncodeToString(hash.Sum(nil)), Size: size, PublishedAt: now, ExpiresAt: now.Add(time.Duration(*days) * 24 * time.Hour)}
 		payload, err := json.Marshal(r)
 		if err != nil {
 			return errors.New("cannot encode release")

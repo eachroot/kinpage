@@ -15,10 +15,11 @@ Unicode true
 !include "MUI2.nsh"
 !define MUI_ICON "${__FILEDIR__}\..\..\resources\icon.ico"
 !define MUI_UNICON "${__FILEDIR__}\..\..\resources\icon.ico"
-Name "Kinpage"
+; Keep both case-sensitive mutex names identical to the shipped protocol 2 app.
+Name "KinPage"
 OutFile "${OUTPUT}"
-InstallDir "$LOCALAPPDATA\Programs\Kinpage"
-InstallDirRegKey HKCU "Software\Kinpage\InstallerState" "InstallLocation"
+InstallDir "$LOCALAPPDATA\Programs\KinPage"
+InstallDirRegKey HKCU "Software\KinPage\InstallerState" "InstallLocation"
 RequestExecutionLevel user
 !insertmacro MUI_PAGE_DIRECTORY
 !insertmacro MUI_PAGE_INSTFILES
@@ -29,7 +30,7 @@ RequestExecutionLevel user
 Function ExtractPayload
   ClearErrors
   SetOverwrite off
-  File "${PAYLOAD}\Kinpage.exe"
+  File "${PAYLOAD}\KinPage.exe"
   IfErrors extract_failed
   File "${PAYLOAD}\ipfs.exe"
   IfErrors extract_failed
@@ -59,11 +60,11 @@ Function .onInit
   System::Call 'kernel32::CreateMutexW(p0,i1,w "Global\Kinpage-Installer-Transaction-v2")p.r9?e'
   Pop $8
   StrCmp $9 0 0 +4
-  MessageBox MB_OK|MB_ICONSTOP "Cannot obtain the Kinpage installer lock." /SD IDOK
+  MessageBox MB_OK|MB_ICONSTOP "Cannot obtain the KinPage installer lock." /SD IDOK
   SetErrorLevel 2
   Abort
   StrCmp $8 183 0 +4
-  MessageBox MB_OK|MB_ICONSTOP "Another Kinpage installer or uninstaller is running." /SD IDOK
+  MessageBox MB_OK|MB_ICONSTOP "Another KinPage installer or uninstaller is running." /SD IDOK
   SetErrorLevel 2
   Abort
   InitPluginsDir
@@ -74,11 +75,11 @@ Function un.onInit
   System::Call 'kernel32::CreateMutexW(p0,i1,w "Global\Kinpage-Installer-Transaction-v2")p.r9?e'
   Pop $8
   StrCmp $9 0 0 +4
-  MessageBox MB_OK|MB_ICONSTOP "Cannot obtain the Kinpage installer lock." /SD IDOK
+  MessageBox MB_OK|MB_ICONSTOP "Cannot obtain the KinPage installer lock." /SD IDOK
   SetErrorLevel 2
   Abort
   StrCmp $8 183 0 +4
-  MessageBox MB_OK|MB_ICONSTOP "Another Kinpage installer or uninstaller is running." /SD IDOK
+  MessageBox MB_OK|MB_ICONSTOP "Another KinPage installer or uninstaller is running." /SD IDOK
   SetErrorLevel 2
   Abort
   InitPluginsDir
@@ -90,11 +91,11 @@ FunctionEnd
   IfErrors install_failed
 !macroend
 !macro WriteUninstallRegistry
-  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\dev.puremixlab.kinpage" "DisplayName" "Kinpage"
-  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\dev.puremixlab.kinpage" "DisplayVersion" "${VERSION}"
-  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\dev.puremixlab.kinpage" "InstallLocation" "$INSTDIR"
-  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\dev.puremixlab.kinpage" "UninstallString" '"$INSTDIR\Uninstall.exe"'
-  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\dev.puremixlab.kinpage" "QuietUninstallString" '"$INSTDIR\Uninstall.exe" /S'
+  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\org.eachroot.kinpage" "DisplayName" "KinPage"
+  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\org.eachroot.kinpage" "DisplayVersion" "${VERSION}"
+  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\org.eachroot.kinpage" "InstallLocation" "$INSTDIR"
+  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\org.eachroot.kinpage" "UninstallString" '"$INSTDIR\Uninstall.exe"'
+  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\org.eachroot.kinpage" "QuietUninstallString" '"$INSTDIR\Uninstall.exe" /S'
 !macroend
 Section
   nsExec::ExecToStack '"$PLUGINSDIR\planet-installer-guard.exe" install-check "$INSTDIR"'
@@ -149,9 +150,9 @@ record_done:
   IfErrors install_failed
   ; Generate privately; the guard atomically refuses an existing destination.
   ClearErrors
-  CreateShortCut "$PLUGINSDIR\planet-start.lnk" "$INSTDIR\Kinpage.exe"
+  CreateShortCut "$PLUGINSDIR\planet-start.lnk" "$INSTDIR\KinPage.exe"
   IfErrors shortcut_failed
-  nsExec::ExecToStack '"$PLUGINSDIR\planet-installer-guard.exe" shortcut-create "$INSTDIR" "$PLUGINSDIR\planet-start.lnk" "$SMPROGRAMS\Kinpage.lnk"'
+  nsExec::ExecToStack '"$PLUGINSDIR\planet-installer-guard.exe" shortcut-create "$INSTDIR" "$PLUGINSDIR\planet-start.lnk" "$SMPROGRAMS\KinPage.lnk"'
   Pop $0
   Pop $1
   StrCmp $0 "0" create_desktop_shortcut
@@ -184,7 +185,7 @@ Section "Uninstall"
   SetErrorLevel 2
   Abort
 uninstall_allowed:
-  nsExec::ExecToStack '"$PLUGINSDIR\planet-installer-guard.exe" shortcut-remove "$INSTDIR" "$SMPROGRAMS\Kinpage.lnk"'
+  nsExec::ExecToStack '"$PLUGINSDIR\planet-installer-guard.exe" shortcut-remove "$INSTDIR" "$SMPROGRAMS\KinPage.lnk"'
   Pop $0
   Pop $1
   StrCmp $0 "0" shortcut_checked
@@ -200,7 +201,7 @@ shortcut_checked:
   SetErrorLevel 2
   Abort
 desktop_shortcut_checked:
-  !insertmacro DeleteOwned "Kinpage.exe"
+  !insertmacro DeleteOwned "KinPage.exe"
   !insertmacro DeleteOwned "ipfs.exe"
   !insertmacro DeleteOwned "icon.png"
   !insertmacro DeleteOwned "kubo-LICENSE.txt"
@@ -211,13 +212,13 @@ desktop_shortcut_checked:
   !insertmacro DeleteOwned "KUBO-BUILDINFO.txt"
   !insertmacro DeleteOwned "KUBO-DEPENDENCY-LICENSES.txt"
   ClearErrors
-  DeleteRegKey HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\dev.puremixlab.kinpage"
+  DeleteRegKey HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\org.eachroot.kinpage"
   IfErrors uninstall_failed
   ClearErrors
   Delete "$INSTDIR\Uninstall.exe"
   IfErrors restore_uninstall_entry
   ClearErrors
-  DeleteRegKey HKCU "Software\Kinpage\InstallerState"
+  DeleteRegKey HKCU "Software\KinPage\InstallerState"
   IfErrors uninstall_failed
   RMDir "$INSTDIR"
   Goto uninstall_done

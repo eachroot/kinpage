@@ -43,7 +43,7 @@ func TestSiteSettingsPublishTabBindAndUnbindENS(t *testing.T) {
 			Name:            "山野通信",
 			IPNS:            ipns,
 			TwitterUsername: "kinpage",
-			GithubUsername:  "puremixlab",
+			GithubUsername:  "eachroot",
 			Created:         now,
 		}},
 	}
@@ -72,7 +72,7 @@ func TestSiteSettingsPublishTabBindAndUnbindENS(t *testing.T) {
 	if backend.sites[0].Domain != "alice.eth" {
 		t.Fatalf("expected persisted domain alice.eth, got %q", backend.sites[0].Domain)
 	}
-	if backend.sites[0].TwitterUsername != "kinpage" || backend.sites[0].GithubUsername != "puremixlab" {
+	if backend.sites[0].TwitterUsername != "kinpage" || backend.sites[0].GithubUsername != "eachroot" {
 		t.Fatalf("saving ENS overwrote social profile: %+v", backend.sites[0])
 	}
 

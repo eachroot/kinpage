@@ -34,7 +34,8 @@ type desktopPetPrefs struct {
 func (a *App) RestoreDesktopPet(anchor uintptr) {
 	a.desktopPetAnchor = anchor
 	if a.DesktopPetAvailable() && a.DesktopPetEnabled() {
-		if err := a.startDesktopPet(); err != nil {
+		plugin, _ := a.pluginByID(desktopPetPluginID)
+		if err := a.startNativePlugin(plugin); err != nil {
 			a.setError(err.Error())
 		}
 	}

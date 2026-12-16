@@ -85,7 +85,7 @@ type publicationQueue struct {
 	lib          *store.Store
 	publish      func(context.Context, store.PublishJob) (publisher.Result, error)
 	postPublish  func(store.PublishJob, *publisher.Result)
-	kinpinStatus func(context.Context, string) (services.KinpinSite, error)
+	kinpinStatus func(context.Context, string) (services.KinPinSite, error)
 	gateway      func() string
 	changed      func()
 	verifyEvery  time.Duration
@@ -144,6 +144,15 @@ func (q publicationQueue) save(job *store.PublishJob) error {
 }
 
 func (q publicationQueue) advance(ctx context.Context, job *store.PublishJob) error {
+	if job.PostPublishPending {
+		var result publisher.Result
+		if err := json.Unmarshal(job.NativeResult, &result); err != nil || !publicationSucceeded(result) {
+			return q.fail(job, "invalid_publish_receipt", "无法读取已发布的回执，请核对站点。")
+		}
+		result.ArticlePath = job.ArticlePath
+		result.KinPinConfigured = job.Task.Result != nil && job.Task.Result.Hosted != nil
+		return q.complete(ctx, job, result)
+	}
 	if job.Task.Status == store.PublishVerifying {
 		return q.verifyHosting(ctx, job)
 	}
@@ -167,15 +176,21 @@ func (q publicationQueue) advance(ctx context.Context, job *store.PublishJob) er
 	})
 	result, publishErr := q.publish(reportCtx, *job)
 	if ctx.Err() != nil && publishErr != nil {
-		return ctx.Err()
+		// PublishDirectory only returns both identifiers after IPNS accepted the
+		// exact root. Cancellation during later integrations must not replay it.
+		if result.CID == "" || result.IPNS == "" || !errors.Is(publishErr, ctx.Err()) {
+			return ctx.Err()
+		}
+		result.PinnableWarning = strings.TrimSpace(result.PinnableWarning + " 站点已发布，退出时部分同步未完成。")
+		publishErr = nil
 	}
 	if progressErr != nil {
 		return progressErr
 	}
 	job.ArticlePath = result.ArticlePath
 	job.Task.Result = q.output(result)
-	// A previous Kinpin snapshot can be present while the new one is still pending.
-	result.KinpinHasCurrent = false
+	// A previous KinPin snapshot can be present while the new one is still pending.
+	result.KinPinHasCurrent = false
 	raw, err := json.Marshal(result)
 	if err != nil {
 		return err
@@ -204,7 +219,7 @@ func (q publicationQueue) advance(ctx context.Context, job *store.PublishJob) er
 		}
 		return q.fail(job, "publish_failed", message)
 	}
-	if result.KinpinConfigured && result.CID != "" {
+	if result.KinPinConfigured && result.CID != "" {
 		job.Task.Status = store.PublishVerifying
 		job.VerifyUntil = time.Now().Add(hostingVerificationWindow).UnixMilli()
 		return q.save(job)
@@ -217,12 +232,26 @@ func publicationSucceeded(result publisher.Result) bool {
 }
 
 func (q publicationQueue) complete(ctx context.Context, job *store.PublishJob, result publisher.Result) error {
-	if err := ctx.Err(); err != nil {
-		return err
-	}
 	if q.postPublish != nil {
-		q.postPublish(*job, &result)
+		if !job.PostPublishPending {
+			// Commit the publication receipt (including verified hosting) before
+			// calling any optional plugin. Resume this step, never the publisher.
+			raw, err := json.Marshal(result)
+			if err != nil {
+				return err
+			}
+			job.NativeResult = raw
+			job.PostPublishPending = true
+			if err := q.save(job); err != nil {
+				return err
+			}
+		}
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		protectPostPublish(&result, func(out *publisher.Result) { q.postPublish(*job, out) })
 	}
+	job.PostPublishPending = false
 	raw, err := json.Marshal(result)
 	if err != nil {
 		return err
@@ -289,11 +318,11 @@ func (q publicationQueue) verifyHosting(ctx context.Context, job *store.PublishJ
 		site, err := q.kinpinStatus(verifyCtx, job.Task.SiteID)
 		if err != nil {
 			detail = err.Error()
-		} else if services.KinpinSiteMatchesCID(site, cid) {
-			if at, err := time.Parse(time.RFC3339Nano, site.Current.VerifiedAt); err == nil {
+		} else if services.KinPinSiteMatchesCID(site, cid) {
+			if at, err := time.Parse(time.RFC3339Nano, site.Current.VerifiedAt); err == nil && at.UnixMilli() > 0 {
 				return q.confirmHosting(ctx, job, site, at)
 			}
-			detail = "Kinpin 尚未提供该快照的核验时间"
+			detail = "KinPin 尚未提供该快照的核验时间"
 		} else {
 			detail = site.LastError
 		}
@@ -305,14 +334,14 @@ func (q publicationQueue) verifyHosting(ctx context.Context, job *store.PublishJ
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	message := "Kinpin 未在等待时间内核验本次发布"
+	message := "KinPin 未在等待时间内核验本次发布"
 	if detail != "" {
 		message += "（" + detail + "）"
 	}
 	return q.fail(job, "kinpin_verification_timeout", message)
 }
 
-func (q publicationQueue) confirmHosting(ctx context.Context, job *store.PublishJob, site services.KinpinSite, verifiedAt time.Time) error {
+func (q publicationQueue) confirmHosting(ctx context.Context, job *store.PublishJob, site services.KinPinSite, verifiedAt time.Time) error {
 	var result publisher.Result
 	if err := json.Unmarshal(job.NativeResult, &result); err != nil {
 		return err
@@ -328,10 +357,10 @@ func (q publicationQueue) confirmHosting(ctx context.Context, job *store.Publish
 	if link != "" {
 		job.Task.Result.ArticleURL = link
 	}
-	result.KinpinHasCurrent = true
-	result.KinpinStatus = site.Status
+	result.KinPinHasCurrent = true
+	result.KinPinStatus = site.Status
 	if site.URL != "" {
-		result.KinpinURL = site.URL
+		result.KinPinURL = site.URL
 	}
 	return q.complete(ctx, job, result)
 }

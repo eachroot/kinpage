@@ -14,6 +14,9 @@ mkdirSync(siteDist, { recursive: true });
 
 const staticFiles = [
   "styles.css",
+  "share.png",
+  "robots.txt",
+  "sitemap.xml",
   "app.js",
   "index.html",
   join("zh", "index.html"),

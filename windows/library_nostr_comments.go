@@ -58,8 +58,8 @@ func (l *Library) ConfigureNostrComments(siteID string, config nostrcomments.Con
 		}
 	}
 	if config.Enabled {
-		if !templatecatalog.IsKinpage(site.TemplateName) {
-			return store.Site{}, errors.New("请先为站点应用 Kinpage 内置模板，如 Notebook")
+		if !templatecatalog.IsKinPage(site.TemplateName) {
+			return store.Site{}, errors.New("请先为站点应用 KinPage 内置模板，如 Notebook")
 		}
 		if strings.TrimSpace(config.Root) == "" && site.IPNS != "" {
 			config.Root = "https://ethna.me/ipns/" + url.PathEscape(site.IPNS) + "/"
@@ -161,8 +161,8 @@ func (l *Library) stageNostrComments(root, dir string, site store.Site, articles
 	if site.NostrComments == nil || !site.NostrComments.Enabled {
 		return nil
 	}
-	if !templatecatalog.IsKinpage(site.TemplateName) {
-		return errors.New("Nostr 评论需要 Kinpage 内置模板，如 Notebook")
+	if !templatecatalog.IsKinPage(site.TemplateName) {
+		return errors.New("Nostr 评论需要 KinPage 内置模板，如 Notebook")
 	}
 	records, err := nostrcomments.LoadRecords(root, site.ID)
 	if err != nil {

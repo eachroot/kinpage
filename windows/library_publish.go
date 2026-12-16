@@ -173,9 +173,9 @@ func (l *Library) publishSite(ctx context.Context, siteID string, job *store.Pub
 	if p.node != nil {
 		publisher.ReportStage(ctx, publisher.StageSyncingServices)
 		kinpinCfg, kinpinCfgErr := services.LoadConfig(root, siteID, "kinpin")
-		result.KinpinConfigured = kinpinCfgErr == nil && kinpinCfg.Token != ""
-		if kinpinCfgErr == nil && kinpinCfg.Token != "" && kinpinCfg.KinpinSwarmPeerID != "" {
-			l.scheduleKinpinConnect(p.node, kinpinCfg.Server, kinpinCfg.KinpinSwarmPeerID)
+		result.KinPinConfigured = kinpinCfgErr == nil && kinpinCfg.Token != ""
+		if kinpinCfgErr == nil && kinpinCfg.Token != "" && kinpinCfg.KinPinSwarmPeerID != "" {
+			l.scheduleKinPinConnect(p.node, kinpinCfg.Server, kinpinCfg.KinPinSwarmPeerID)
 		}
 		endpoint, err := pinnable.Load(root, siteID)
 		if err != nil {
@@ -190,16 +190,16 @@ func (l *Library) publishSite(ctx context.Context, siteID string, job *store.Pub
 		if err = services.PinPublished(root, siteID, result.CID, services.NewClient()); err != nil {
 			result.PinnableWarning += " 站点已发布，但 Filebase 固定请求未完成：" + err.Error()
 		}
-		if kinpinSite, err := services.SyncKinpinPublished(root, siteID, result.IPNS, site.Domain, result.CID, services.NewClient()); err != nil {
-			result.PinnableWarning += " 站点已发布，但 Kinpin 托管同步未完成：" + err.Error()
+		if kinpinSite, err := services.SyncKinPinPublished(root, siteID, result.IPNS, site.Domain, result.CID, services.NewClient()); err != nil {
+			result.PinnableWarning += " 站点已发布，但 KinPin 托管同步未完成：" + err.Error()
 		} else {
-			if kinpinCfgErr == nil && kinpinSite.SwarmPeerID != "" && kinpinSite.SwarmPeerID != kinpinCfg.KinpinSwarmPeerID {
-				l.scheduleKinpinConnect(p.node, kinpinCfg.Server, kinpinSite.SwarmPeerID)
+			if kinpinCfgErr == nil && kinpinSite.SwarmPeerID != "" && kinpinSite.SwarmPeerID != kinpinCfg.KinPinSwarmPeerID {
+				l.scheduleKinPinConnect(p.node, kinpinCfg.Server, kinpinSite.SwarmPeerID)
 			}
 			if kinpinSite.URL != "" {
-				result.KinpinURL = kinpinSite.URL
-				result.KinpinStatus = kinpinSite.Status
-				result.KinpinHasCurrent = kinpinSite.Current != nil
+				result.KinPinURL = kinpinSite.URL
+				result.KinPinStatus = kinpinSite.Status
+				result.KinPinHasCurrent = kinpinSite.Current != nil
 			}
 		}
 	}

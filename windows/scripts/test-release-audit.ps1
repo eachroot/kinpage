@@ -8,7 +8,7 @@ if (-not (Test-Path -LiteralPath $Makensis -PathType Leaf)) { throw 'NSIS 3.13 c
 $projectRoot = [System.IO.Directory]::GetParent($PSScriptRoot).FullName
 $fixture = Join-Path $projectRoot ('.mygo/release-audit-tests/payload-' + [Guid]::NewGuid().ToString('N'))
 [System.IO.Directory]::CreateDirectory($fixture) | Out-Null
-$payload = @('Kinpage.exe', 'ipfs.exe', 'icon.png', 'kubo-LICENSE.txt', 'kubo-LICENSE-MIT.txt', 'kubo-LICENSE-APACHE.txt', 'LICENSE-PLANET.txt', 'THIRD-PARTY-NOTICES.txt', 'KUBO-BUILDINFO.txt', 'KUBO-DEPENDENCY-LICENSES.txt')
+$payload = @('KinPage.exe', 'ipfs.exe', 'icon.png', 'kubo-LICENSE.txt', 'kubo-LICENSE-MIT.txt', 'kubo-LICENSE-APACHE.txt', 'LICENSE-PLANET.txt', 'THIRD-PARTY-NOTICES.txt', 'KUBO-BUILDINFO.txt', 'KUBO-DEPENDENCY-LICENSES.txt')
 foreach ($name in $payload) { [System.IO.File]::WriteAllText((Join-Path $fixture $name), "test-only: $name", (New-Object System.Text.UTF8Encoding($false))) }
 $installer = Join-Path $fixture 'kinpage-setup-0.1.0-amd64.exe'
 $harness = Join-Path $PSScriptRoot 'release-audit/payload-harness.nsi'
@@ -23,7 +23,9 @@ $msix = Join-Path $fixture 'fixture.msix'
 $zip = [IO.Compression.ZipFile]::Open($msix, [IO.Compression.ZipArchiveMode]::Create)
 try {
     foreach ($name in $payload) {
-        [void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, (Join-Path $fixture $name), $name)
+        # Keep the original Store activation path while comparing the same bytes.
+        $entry = if ($name -ceq 'KinPage.exe') { 'Kinpage.exe' } else { $name }
+        [void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, (Join-Path $fixture $name), $entry)
     }
 } finally { $zip.Dispose() }
 $combined = & powershell -NoProfile -File (Join-Path $PSScriptRoot 'audit-release.ps1') -BundleDir $fixture -InstallerName 'kinpage-setup-0.1.0-amd64.exe' -SevenZip $SevenZip -MsixPath $msix
@@ -32,8 +34,34 @@ if ($LASTEXITCODE -ne 0 -or ($combined | ConvertFrom-Json).msixSha256 -ine (Get-
 }
 Write-Host 'PASS: matching MSIX payload accepted.'
 
+# Test the exact launch name independently of payload equality. A Windows
+# filesystem can hide a case mismatch that is observable in a ZIP entry.
+foreach ($duplicate in @($true, $false)) {
+    $zip = [IO.Compression.ZipFile]::Open($msix, [IO.Compression.ZipArchiveMode]::Update)
+    try {
+        if ($duplicate) {
+            [void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, (Join-Path $fixture 'KinPage.exe'), 'KinPage.exe')
+        } else {
+            $zip.GetEntry('Kinpage.exe').Delete()
+        }
+    } finally { $zip.Dispose() }
+
+    $oldPreference = $ErrorActionPreference
+    try {
+        $ErrorActionPreference = 'Continue'
+        $negative = & powershell -NoProfile -File (Join-Path $PSScriptRoot 'audit-release.ps1') -BundleDir $fixture -InstallerName 'kinpage-setup-0.1.0-amd64.exe' -SevenZip $SevenZip -MsixPath $msix 2>&1 | Out-String
+        $negativeExit = $LASTEXITCODE
+    } finally { $ErrorActionPreference = $oldPreference }
+    if ($negativeExit -eq 0 -or $negative -cnotmatch 'MSIX must have exactly one Kinpage\.exe entry') {
+        throw "Audit did not reject an invalid Store executable entry (duplicate=$duplicate): $negative"
+    }
+}
+Write-Host 'PASS: duplicate and wrong-case MSIX launch paths rejected.'
+
 $zip = [IO.Compression.ZipFile]::Open($msix, [IO.Compression.ZipArchiveMode]::Update)
 try {
+    $zip.GetEntry('KinPage.exe').Delete()
+    [void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, (Join-Path $fixture 'KinPage.exe'), 'Kinpage.exe')
     $zip.GetEntry('ipfs.exe').Delete()
     $different = $zip.CreateEntry('ipfs.exe').Open()
     try { $different.WriteByte(0) } finally { $different.Dispose() }

@@ -56,7 +56,7 @@ func TestNativeNostrPluginSiteSettingsAndInbox(t *testing.T) {
 		t.Fatal(err)
 	}
 	if !tt.HasText(app.t("nostr.legacyComments")) {
-		t.Fatal("site settings did not warn about the existing Kinpin script")
+		t.Fatal("site settings did not warn about the existing KinPin script")
 	}
 	app.sites[0].CustomCodeBodyEndEnabled = false
 	app.sites[0].ContentRevision++

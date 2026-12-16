@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"strings"
 
 	"windows/internal/publisher"
 	"windows/internal/services"
@@ -9,6 +10,19 @@ import (
 )
 
 type publicationPostPlugin func(*Library, string, store.Site, []store.Article, json.RawMessage, *publisher.Result)
+
+// An optional hook cannot undo a published root. Keep the confirmed result
+// and do not expose panic payloads, which can include service credentials.
+func protectPostPublish(result *publisher.Result, hook func(*publisher.Result)) {
+	out := *result
+	defer func() {
+		if recover() != nil {
+			result.PinnableWarning = strings.TrimSpace(result.PinnableWarning + " 发布后插件异常，站点已发布，请检查同步状态。")
+		}
+	}()
+	hook(&out)
+	*result = out
+}
 
 var publicationPostPlugins = [...]publicationPostPlugin{(*Library).runTelegramAfterPublish}
 
@@ -21,7 +35,9 @@ func (l *Library) runPostPublishPlugins(root string, site store.Site, articles [
 		site.IPNS = result.IPNS
 	}
 	for _, plugin := range publicationPostPlugins {
-		plugin(l, root, site, articles, raw, result)
+		protectPostPublish(result, func(out *publisher.Result) {
+			plugin(l, root, site, articles, raw, out)
+		})
 	}
 }
 

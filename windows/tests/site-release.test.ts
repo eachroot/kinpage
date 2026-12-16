@@ -27,6 +27,9 @@ for (const lang of ["", "zh"]) {
   test(`site ${lang || "en"} points at a single verified release and all companion products`, () => {
     const src = readFileSync(join(import.meta.dir, "../../site", lang, "index.html"), "utf8");
     const page = renderProductPage(src, release);
+    expect(page).not.toContain(String.fromCodePoint(0x2197));
+    expect(page).toContain("Microsoft Store 0.3.0");
+    expect(page).toContain("https://github.com/eachroot/kinpage-mobile");
     expect(page.split(url)).toHaveLength(3);
     expect(page).toContain("v1.2.3");
     expect(page).toContain("SHA-256 " + asset.digest.slice(7));

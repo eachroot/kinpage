@@ -66,23 +66,29 @@ func (r *Runner) Call(parent context.Context, method string, input, output any, 
 
 	pipe := NewPipe(stdout, stdin)
 	if err := pipe.Write(r.manifest.Handshake("hello"), nil); err != nil {
-		return err
+		return ctxOrError(ctx, err)
 	}
 	ready, err := pipe.Read()
 	if err != nil {
 		return ctxOrError(ctx, err)
+	}
+	if err := ctx.Err(); err != nil {
+		return err
 	}
 	if !r.manifest.Accepts(ready, "ready") {
 		return errors.New("plugin handshake failed")
 	}
 	const requestID = "host-1"
 	if err := pipe.Write(Message{Type: "request", RequestID: requestID, Method: method}, input); err != nil {
-		return err
+		return ctxOrError(ctx, err)
 	}
 	for callbacks := 0; ; callbacks++ {
 		msg, err := pipe.Read()
 		if err != nil {
 			return ctxOrError(ctx, err)
+		}
+		if err := ctx.Err(); err != nil {
+			return err
 		}
 		if msg.Type == "result" && msg.RequestID == requestID {
 			if msg.Status != "ok" {
@@ -102,8 +108,13 @@ func (r *Runner) Call(parent context.Context, method string, input, output any, 
 		} else {
 			err = errors.New("plugin permission denied")
 		}
+		// A worker may treat a failed host call as a recoverable result.
+		// Do not turn a cancelled callback into a successful plugin response.
+		if cause := ctx.Err(); cause != nil {
+			return cause
+		}
 		if err := pipe.Reply(msg, payload, err); err != nil {
-			return err
+			return ctxOrError(ctx, err)
 		}
 	}
 }

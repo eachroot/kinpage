@@ -11,7 +11,7 @@ import (
 	"windows/internal/remoteworkspace"
 )
 
-const remoteWorkspacePluginID = "kinpage.mobile-remote"
+const remoteWorkspacePluginID = "kinpage.kinlink"
 
 type remoteWorkspaceBackend interface {
 	RemoteWorkspaceStatus() (remoteworkspace.Status, error)
@@ -48,7 +48,7 @@ func (a *App) registerRemoteWorkspacePlugin(backend remoteWorkspaceBackend) {
 		dialogs: a.viewRevokeRemoteDevice,
 		settings: &nativePluginSettings{
 			tab: toolsTabRemote, targetID: "global-remote-workspace",
-			keywords: []string{"phone", "relay", "pairing", "qr", "远程", "遠端", "配对", "配對", "中继", "中繼"},
+			keywords: []string{"kinlink", "邻通", "鄰通", "phone", "relay", "pairing", "qr", "远程", "遠端", "配对", "配對", "中继", "中繼"},
 			view:     a.viewRemoteWorkspace,
 			refresh: func() {
 				if status, err := backend.RemoteWorkspaceStatus(); err == nil {

@@ -26,7 +26,7 @@ Enabled features may connect in the background, for example to refresh a feed or
 
 - **KinLink** forwards pairing requests, device credentials, submitted drafts, images and task receipts over HTTPS and WSS. The operator can see those requests. Use a trusted relay or host your own. The desktop stores device authorizations and publishing tasks. Revoke devices in Mobile Remote and disable the connection to stop relaying.
 - **KinPin** receives your site identifier, public source, site token and publishing status requests. Signing in to the hosted console uses a Google, GitHub or wallet identity. The host keeps account associations and pinned public snapshots. Manage the site and its credentials in the console. Disconnecting the desktop does not remove hosted copies.
-- **KinTalk** connects readers to the configured Nostr relay to fetch public discussions. Readers authorize signed comments with a signer. The relay stores public comments, replies, signing public keys and discussion identifiers. A site can also publish an archive. Turning comments off and republishing removes the widget from the new pages. Existing signed events and public copies can remain available.
+- **KinTalk** connects readers to the configured Nostr relay to fetch public discussions. In the updated widget, posting as a guest creates a signing identity in the browser for the current site. Scripts on that site can access local data. Clearing site data loses this identity. A temporary guest lasts only on this page. Readers may instead select their own Nostr signer. Reading alone creates no guest identity. The relay stores public comments, replies, signing public keys and discussion identifiers. A site can also publish an archive. Turning comments off and republishing removes the widget from the new pages. Existing signed events and public copies can remain available.
 
 ### 4. Backups & Key Security
 
@@ -62,7 +62,7 @@ https://github.com/eachroot/kinpage/issues
 
 - **KinLink** 通过 HTTPS 和 WSS 转发配对请求、设备凭据、确认交稿的正文和图片及任务回执。中继运营者可以看到请求内容，请选用可信服务或自行部署。设备授权和发布任务由桌面保存。可在「手机远程」撤销设备并停用连接。
 - **KinPin** 接收站点标识、公开来源、站点令牌和发布状态查询。登录官方控制台时可选 Google、GitHub 或钱包。服务端保存账号关联和固定的公开快照。请在控制台管理站点与凭据，断开桌面连接不会删除托管副本。
-- **KinTalk** 让读者的浏览器连接所选 Nostr 中继读取公开讨论。读者用签名器确认留言。中继保存公开评论、回复、签名公钥和讨论标识，站主也可以发布归档。关闭评论并重发后，新页面将不再加载组件，已有签名事件和公开副本仍可能存在。
+- **KinTalk** 让读者的浏览器连接所选 Nostr 中继读取公开讨论。新版组件在首次以访客身份发送时才为本站创建浏览器本地身份，同源脚本可访问本地数据。清除站点数据将失去该身份。临时访客仅限本页，也可选择自己的 Nostr 签名器。仅阅读不会创建访客身份。中继保存公开评论、回复、签名公钥和讨论标识，站主也可以发布归档。关闭评论并重发后，新页面将不再加载组件，已有签名事件和公开副本仍可能存在。
 
 ### 4. 备份与私钥安全
 

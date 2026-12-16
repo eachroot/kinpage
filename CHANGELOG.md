@@ -17,6 +17,7 @@ User-facing changes are recorded here. Release entries use `MAJOR.MINOR.PATCH` w
 
 ### Added
 
+- Readers can post public KinTalk comments and replies as a browser-local guest or select an existing Nostr signer. Republish the site with this build to update its bundled script.
 - Add the built-in Nostr Comments plugin. Enable it per site to publish article comments and replies, with a native inbox for review and archiving.
 - Add the native Idea Inbox plugin to the left navigation, labeled 灵感收集箱 in Simplified Chinese. Open the inbox directly to browse, capture, and delete ideas or turn them into drafts for a selected site.
 - Manage built-in plugins in global Settings and open an enabled plugin's preferences from its row. AI Assistant and Tip Creator are off by default, Idea Inbox is on by default, and Publication Tasks stays available as a required plugin.

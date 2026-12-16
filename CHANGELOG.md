@@ -30,6 +30,7 @@ User-facing changes are recorded here. Release entries use `MAJOR.MINOR.PATCH` w
 
 ### Fixed
 
+- Honor the KinLink relay address entered in desktop settings. Only suggest the official relay when no address is saved, so existing pairings stay visible.
 - Update the IPFS indicator in the left navigation as soon as the local node starts, without opening its status panel.
 
 ### Security

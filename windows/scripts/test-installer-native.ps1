@@ -45,7 +45,7 @@ $taskVersionJson = & bun (Join-Path $PSScriptRoot '../../scripts/release-version
 if ($LASTEXITCODE -ne 0) { throw 'Expected version is invalid.' }
 Assert-Native (($taskVersionJson | ConvertFrom-Json).version -ceq $ExpectedVersion) 'Expected version is not canonical.'
 $taskBundle = [IO.Path]::GetDirectoryName($taskInstaller)
-$taskPayloadNames = @('Kinpage.exe', 'ipfs.exe', 'icon.png', 'kubo-LICENSE.txt', 'kubo-LICENSE-MIT.txt', 'kubo-LICENSE-APACHE.txt', 'LICENSE-PLANET.txt', 'THIRD-PARTY-NOTICES.txt', 'KUBO-BUILDINFO.txt', 'KUBO-DEPENDENCY-LICENSES.txt')
+$taskPayloadNames = @('KinPage.exe', 'ipfs.exe', 'icon.png', 'kubo-LICENSE.txt', 'kubo-LICENSE-MIT.txt', 'kubo-LICENSE-APACHE.txt', 'LICENSE-PLANET.txt', 'THIRD-PARTY-NOTICES.txt', 'KUBO-BUILDINFO.txt', 'KUBO-DEPENDENCY-LICENSES.txt')
 $taskExpectedHashes = [ordered]@{}
 foreach ($taskName in $taskPayloadNames) {
     $taskFile = Join-Path $taskBundle $taskName
@@ -53,20 +53,20 @@ foreach ($taskName in $taskPayloadNames) {
     $taskExpectedHashes[$taskName] = Get-NativeHash $taskFile
 }
 
-$taskStateKey = 'HKCU:\Software\Kinpage\InstallerState'
-$taskUninstallKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\dev.puremixlab.kinpage'
-$taskTransactionKey = 'HKCU:\Software\Kinpage\UpdateTransaction'
-$taskUserData = Join-Path ([Environment]::GetFolderPath('ApplicationData')) 'Kinpage'
-$taskLocalData = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'Kinpage'
-$taskDefaultInstall = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'Programs/Kinpage'
-$taskShortcut = Join-Path ([Environment]::GetFolderPath('Programs')) 'Kinpage.lnk'
+$taskStateKey = 'HKCU:\Software\KinPage\InstallerState'
+$taskUninstallKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\org.eachroot.kinpage'
+$taskTransactionKey = 'HKCU:\Software\KinPage\UpdateTransaction'
+$taskUserData = Join-Path ([Environment]::GetFolderPath('ApplicationData')) 'KinPage'
+$taskLocalData = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'KinPage'
+$taskDefaultInstall = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'Programs/KinPage'
+$taskShortcut = Join-Path ([Environment]::GetFolderPath('Programs')) 'KinPage.lnk'
 $taskDesktop = [Environment]::GetFolderPath([Environment+SpecialFolder]::DesktopDirectory, [Environment+SpecialFolderOption]::DoNotVerify)
 Assert-Native (-not [string]::IsNullOrWhiteSpace($taskDesktop)) 'Current user has no Desktop directory.'
-$taskDesktopShortcut = Join-Path $taskDesktop 'Kinpage.lnk'
+$taskDesktopShortcut = Join-Path $taskDesktop 'KinPage.lnk'
 foreach ($taskPath in @($taskStateKey, $taskUninstallKey, $taskTransactionKey, $taskUserData, $taskLocalData, $taskDefaultInstall, $taskShortcut, $taskDesktopShortcut)) {
     Assert-Native (-not (Test-Path -LiteralPath $taskPath)) "Test requires a clean disposable profile; existing product path: $taskPath"
 }
-Assert-Native (@(Get-Process -Name 'Kinpage' -ErrorAction SilentlyContinue).Count -eq 0) 'A Kinpage process already exists.'
+Assert-Native (@(Get-Process -Name 'KinPage' -ErrorAction SilentlyContinue).Count -eq 0) 'A KinPage process already exists.'
 foreach ($taskPath in @($taskUserData, $taskLocalData, $taskShortcut, $taskDesktopShortcut, $EvidenceDir)) { Assert-NormalPath $taskPath }
 
 $taskTempBase = [IO.Path]::GetFullPath([IO.Path]::GetTempPath())
@@ -180,7 +180,7 @@ function New-TestDesktopShortcut([string]$Target, [string]$Icon) {
 try {
     $taskOS = Get-CimInstance Win32_OperatingSystem
     $taskEvidence.windows = "$($taskOS.Caption) $($taskOS.Version) build $($taskOS.BuildNumber)"
-    $taskEvidence.signatures = @('Kinpage.exe', [IO.Path]::GetFileName($taskInstaller)) | ForEach-Object {
+    $taskEvidence.signatures = @('KinPage.exe', [IO.Path]::GetFileName($taskInstaller)) | ForEach-Object {
         $taskSignature = Get-AuthenticodeSignature -LiteralPath (Join-Path $taskBundle $_)
         [ordered]@{ file = $_; status = [string]$taskSignature.Status }
     }
@@ -188,7 +188,7 @@ try {
     [IO.File]::WriteAllText($taskUserSentinel, 'Synthetic user data to preserve; no real site or key.', $taskUtf8)
     $taskUserHash = Get-NativeHash $taskUserSentinel
     [IO.Directory]::CreateDirectory($taskForeign) | Out-Null
-    $taskForeignFile = Join-Path $taskForeign 'Kinpage.exe'
+    $taskForeignFile = Join-Path $taskForeign 'KinPage.exe'
     [IO.File]::WriteAllText($taskForeignFile, 'Foreign test file; not executable.', $taskUtf8)
     $taskForeignHash = Get-NativeHash $taskForeignFile
     Invoke-NativeSetup $taskForeign $false
@@ -200,13 +200,13 @@ try {
     Assert-Installed
     Assert-Native (Test-Path -LiteralPath $taskShortcut -PathType Leaf) 'Start Menu shortcut missing.'
     $taskShell = New-Object -ComObject WScript.Shell
-    try { Assert-Native ($taskShell.CreateShortcut($taskShortcut).TargetPath -ieq (Join-Path $taskInstall 'Kinpage.exe')) 'Shortcut target differs.' }
+    try { Assert-Native ($taskShell.CreateShortcut($taskShortcut).TargetPath -ieq (Join-Path $taskInstall 'KinPage.exe')) 'Shortcut target differs.' }
     finally { [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($taskShell) }
     Add-NativeResult 'fresh-install-payload-registration-shortcut'
 
     $taskVersionProcess = [Diagnostics.Process]::new()
     try {
-        $taskVersionProcess.StartInfo.FileName = Join-Path $taskInstall 'Kinpage.exe'
+        $taskVersionProcess.StartInfo.FileName = Join-Path $taskInstall 'KinPage.exe'
         $taskVersionProcess.StartInfo.Arguments = '--planet-version'
         $taskVersionProcess.StartInfo.UseShellExecute = $false
         $taskVersionProcess.StartInfo.CreateNoWindow = $true
@@ -255,7 +255,7 @@ try {
     $taskIconDigest = (Get-NativeHash $taskIconSource).Substring(0, 16)
     $taskManagedIcon = Join-Path $taskIconDir "classic-$taskIconDigest.ico"
     Copy-Item -LiteralPath $taskIconSource -Destination $taskManagedIcon
-    New-TestDesktopShortcut (Join-Path $taskInstall 'Kinpage.exe') $taskManagedIcon
+    New-TestDesktopShortcut (Join-Path $taskInstall 'KinPage.exe') $taskManagedIcon
     $taskUnknownHash = Get-NativeHash $taskUnknown
     Invoke-NativeUninstall
     foreach ($taskName in ($taskPayloadNames + @('Uninstall.exe'))) {

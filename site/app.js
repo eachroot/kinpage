@@ -220,7 +220,7 @@
     });
   }
 
-  // 5. Interactive Kinpin / Gateway preview toggle
+  // 5. Interactive KinPin / Gateway preview toggle
   const gatewayToggle = doc.getElementById("gateway-toggle");
   const gatewayStatusText = doc.getElementById("gateway-status-text");
   const gatewayNote = doc.getElementById("gateway-note");
@@ -290,6 +290,16 @@
     );
     for (const item of sections) observer.observe(item.target);
   }
+
+  // Keep the current section when changing languages.
+  function syncLanguageLinks() {
+    const fragment = location.hash.slice(1);
+    for (const a of doc.querySelectorAll(".nav-lang, .footer-lang-bar a[lang], #lang-toast a")) {
+      a.hash = fragment && doc.getElementById(fragment) ? fragment : "";
+    }
+  }
+  window.addEventListener("hashchange", syncLanguageLinks);
+  syncLanguageLinks();
 
   // 9. Gentle language suggestion toast (EN page -> ZH browser)
   const toast = doc.getElementById("lang-toast");

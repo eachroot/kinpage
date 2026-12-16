@@ -143,7 +143,7 @@ func FetchArticle(ctx context.Context, raw string) (Article, error) {
 		return Article{}, errors.New("invalid-url")
 	}
 	req.Header.Set("Accept", "text/html, application/xhtml+xml")
-	req.Header.Set("User-Agent", "Kinpage Idea Inbox")
+	req.Header.Set("User-Agent", "KinPage Idea Inbox")
 	resp, err := client.Do(req)
 	if err != nil {
 		return Article{}, errors.New("fetch-failed")

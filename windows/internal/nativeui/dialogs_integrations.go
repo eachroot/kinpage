@@ -49,7 +49,7 @@ type integrationsModalState struct {
 	deployDelete    bool
 	deployModalOpen bool
 
-	// External services (Plausible / Filebase / Kinpin / Pinnable).
+	// External services (Plausible / Filebase / KinPin / Pinnable).
 	plausibleDomain     string
 	plausibleToken      string
 	plausibleScriptID   string
@@ -67,7 +67,7 @@ type integrationsModalState struct {
 	kinpinLastURL       string
 	kinpinConfigured    bool
 	kinpinModalOpen     bool
-	kinpinStatus        *services.KinpinSite
+	kinpinStatus        *services.KinPinSite
 	kinpinTestMsg       string
 	kinpinTestErr       string
 	pinnableEndpoint    string
@@ -127,22 +127,22 @@ func (a *App) loadIntegrationsState(site store.Site) {
 			}
 		}
 	}
-	var kinpinInfo services.KinpinConfigInfo
+	var kinpinInfo services.KinPinConfigInfo
 	var telegram TelegramSummary
 	if a.backend != nil {
 		telegram, _ = a.backend.TelegramSummary(site.ID)
-		if loaded, err := a.backend.KinpinConfig(site.ID); err == nil {
+		if loaded, err := a.backend.KinPinConfig(site.ID); err == nil {
 			kinpinInfo = loaded
 		}
 	}
 	kinpinServer := kinpinInfo.Server
 	if kinpinServer == "" {
-		kinpinServer = services.DefaultKinpinBaseURL
+		kinpinServer = services.DefaultKinPinBaseURL
 	}
 	kinpinSlug := kinpinInfo.Slug
 	if kinpinSlug == "" {
 		candidate := strings.ToLower(strings.TrimSpace(site.Slug))
-		if services.ValidKinpinSlug(candidate) {
+		if services.ValidKinPinSlug(candidate) {
 			kinpinSlug = candidate
 		}
 	}
@@ -632,8 +632,8 @@ func (a *App) viewIntServices(c *ui.Context) {
 		})
 	}
 
-	// 3. Kinpin Hosting (same level as Filebase)
-	a.viewKinpinServiceCard(c, pal, m)
+	// 3. KinPin Hosting (same level as Filebase)
+	a.viewKinPinServiceCard(c, pal, m)
 
 	// 4. Pinnable Pinning
 	if !m.pinnableConfigured {
@@ -862,7 +862,7 @@ func (a *App) viewIntegrationsSecondarySheets(c *ui.Context) {
 	a.viewDeployConfigSheet(c, pal, m)
 	a.viewPlausibleConfigSheet(c, pal, m)
 	a.viewFilebaseConfigSheet(c, pal, m)
-	a.viewKinpinConfigSheet(c, pal, m)
+	a.viewKinPinConfigSheet(c, pal, m)
 	a.viewPinnableConfigSheet(c, pal, m)
 	a.viewXSyncConfigSheet(c, pal, m)
 	a.viewTelegramConfigSheet(c, pal, m)

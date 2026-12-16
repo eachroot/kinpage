@@ -97,7 +97,7 @@ func (a *App) kinpinStatusLabel(status string) (string, ui.Color) {
 	}
 }
 
-func (a *App) viewKinpinServiceCard(c *ui.Context, pal macPalette, m *integrationsModalState) {
+func (a *App) viewKinPinServiceCard(c *ui.Context, pal macPalette, m *integrationsModalState) {
 	if !m.kinpinConfigured {
 		if settingsEmptyState(c, "srv-kp-empty-add", lucide.Upload(), a.t("int.srv.kinpinEmpty"), a.t("common.add"), pal) {
 			m.err = ""
@@ -117,7 +117,7 @@ func (a *App) viewKinpinServiceCard(c *ui.Context, pal macPalette, m *integratio
 			ui.Column(c).Gap(3).Grow(1).MinWidth(0).Children(func() {
 				ui.Row(c).AlignItems(ui.Center).Gap(6).Wrap().Children(func() {
 					ui.Box(c).Size(7, 7).Radius(4).Background(dotColor).Shrink(0)
-					ui.Text(c, "Kinpin").Font(macPlanetFont).FontSize(13).FontWeight(600).TextColor(pal.prefsInk)
+					ui.Text(c, "KinPin").Font(macPlanetFont).FontSize(13).FontWeight(600).TextColor(pal.prefsInk)
 					if statusLabel != "" {
 						ui.Box(c).Padding(1, 7, 1, 7).Radius(99).Background(dotColor.Alpha(0.14)).Children(func() {
 							ui.Text(c, statusLabel).Font(macPlanetFont).FontSize(11).FontWeight(500).TextColor(dotColor).NoWrap()
@@ -137,8 +137,8 @@ func (a *App) viewKinpinServiceCard(c *ui.Context, pal macPalette, m *integratio
 				}
 			})
 			ui.Row(c).Gap(6).Shrink(0).Children(func() {
-				if macSecondaryButton(c, "srv-kp-sync", a.t("int.srv.reqKinpinSync"), pal) {
-					if st, err := a.backend.RequestKinpinSync(m.siteID); err != nil {
+				if macSecondaryButton(c, "srv-kp-sync", a.t("int.srv.reqKinPinSync"), pal) {
+					if st, err := a.backend.RequestKinPinSync(m.siteID); err != nil {
 						m.err = err.Error()
 					} else {
 						stCopy := st
@@ -147,11 +147,11 @@ func (a *App) viewKinpinServiceCard(c *ui.Context, pal macPalette, m *integratio
 							m.kinpinLastURL = st.URL
 						}
 						m.err = ""
-						m.msg = a.t("int.srv.reqKinpinDone")
+						m.msg = a.t("int.srv.reqKinPinDone")
 					}
 				}
-				if macSecondaryButton(c, "srv-kp-status", a.t("int.srv.refreshKinpin"), pal) {
-					if st, err := a.backend.KinpinStatus(m.siteID); err != nil {
+				if macSecondaryButton(c, "srv-kp-status", a.t("int.srv.refreshKinPin"), pal) {
+					if st, err := a.backend.KinPinStatus(m.siteID); err != nil {
 						m.err = err.Error()
 					} else {
 						stCopy := st
@@ -186,7 +186,7 @@ func (a *App) viewKinpinServiceCard(c *ui.Context, pal macPalette, m *integratio
 						a.viewAddressRow(c, "srv-kp-cur-url", a.t("int.srv.kinpinCurrentURL"), st.Current.URL, true, pal)
 					}
 					if site := a.findSiteByID(m.siteID); site != nil && site.LastPublishedCID != "" {
-						if services.KinpinSiteMatchesCID(*st, site.LastPublishedCID) {
+						if services.KinPinSiteMatchesCID(*st, site.LastPublishedCID) {
 							ui.Text(c, a.t("int.srv.kinpinMatched")).Font(macPlanetFont).FontSize(11.5).TextColor(pal.green)
 						} else {
 							ui.Text(c, a.t("int.srv.kinpinPendingMatch")).Font(macPlanetFont).FontSize(11.5).TextColor(pal.amber)
@@ -222,7 +222,7 @@ func (a *App) viewKinpinServiceCard(c *ui.Context, pal macPalette, m *integratio
 	})
 }
 
-func (a *App) viewKinpinConfigSheet(c *ui.Context, pal macPalette, m *integrationsModalState) {
+func (a *App) viewKinPinConfigSheet(c *ui.Context, pal macPalette, m *integrationsModalState) {
 	tokenPlaceholder := ""
 	if m.kinpinConfigured {
 		tokenPlaceholder = a.t("int.srv.kinpinTokenKeep")
@@ -230,7 +230,7 @@ func (a *App) viewKinpinConfigSheet(c *ui.Context, pal macPalette, m *integratio
 	if macSheet(c, &m.kinpinModalOpen, macSheetProps{
 		Title:        a.t("int.srv.kinpinModal"),
 		Width:        480,
-		PrimaryText:  a.t("int.srv.saveKinpin"),
+		PrimaryText:  a.t("int.srv.saveKinPin"),
 		CancelText:   a.t("common.cancel"),
 		CloseTooltip: a.t("common.close"),
 	}, pal, func() {
@@ -238,7 +238,7 @@ func (a *App) viewKinpinConfigSheet(c *ui.Context, pal macPalette, m *integratio
 			ui.Row(c).Gap(12).AlignSelf(ui.Stretch).Children(func() {
 				ui.Box(c).Grow(1).MinWidth(0).Children(func() {
 					macField(c, a.t("int.srv.kinpinServer"), "", pal, func() {
-						ui.TextInput(c.Key("srv-kp-srv"), &m.kinpinServer).Placeholder(services.DefaultKinpinBaseURL).AutoFocus().AlignSelf(ui.Stretch)
+						ui.TextInput(c.Key("srv-kp-srv"), &m.kinpinServer).Placeholder(services.DefaultKinPinBaseURL).AutoFocus().AlignSelf(ui.Stretch)
 					})
 				})
 				ui.Box(c).Grow(1).MinWidth(0).Children(func() {
@@ -254,18 +254,18 @@ func (a *App) viewKinpinConfigSheet(c *ui.Context, pal macPalette, m *integratio
 				ui.TextInput(c.Key("srv-kp-src"), &m.kinpinSource).Placeholder(a.t("int.srv.kinpinSourceHint")).AlignSelf(ui.Stretch)
 			})
 			ui.Row(c).Gap(8).AlignItems(ui.Center).AlignSelf(ui.Stretch).Children(func() {
-				if macSecondaryButton(c, "srv-kp-test", a.t("int.srv.testKinpin"), pal) {
-					if err := a.backend.TestKinpinConnection(m.siteID, strings.TrimSpace(m.kinpinServer), strings.TrimSpace(m.kinpinToken)); err != nil {
+				if macSecondaryButton(c, "srv-kp-test", a.t("int.srv.testKinPin"), pal) {
+					if err := a.backend.TestKinPinConnection(m.siteID, strings.TrimSpace(m.kinpinServer), strings.TrimSpace(m.kinpinToken)); err != nil {
 						m.kinpinTestErr = err.Error()
 						m.kinpinTestMsg = ""
 					} else {
 						m.kinpinTestErr = ""
-						m.kinpinTestMsg = a.t("int.srv.testKinpinOk")
+						m.kinpinTestMsg = a.t("int.srv.testKinPinOk")
 					}
 				}
 				if m.kinpinConfigured {
-					if macSecondaryButton(c, "srv-kp-disable", a.t("int.srv.disableKinpin"), pal) {
-						if err := a.backend.DisableKinpin(m.siteID); err != nil {
+					if macSecondaryButton(c, "srv-kp-disable", a.t("int.srv.disableKinPin"), pal) {
+						if err := a.backend.DisableKinPin(m.siteID); err != nil {
 							m.err = err.Error()
 						} else {
 							m.kinpinConfigured = false
@@ -275,7 +275,7 @@ func (a *App) viewKinpinConfigSheet(c *ui.Context, pal macPalette, m *integratio
 							m.kinpinTestMsg = ""
 							m.kinpinTestErr = ""
 							m.err = ""
-							m.msg = a.t("int.srv.disabledKinpin")
+							m.msg = a.t("int.srv.disabledKinPin")
 							m.kinpinModalOpen = false
 						}
 					}
@@ -293,13 +293,10 @@ func (a *App) viewKinpinConfigSheet(c *ui.Context, pal macPalette, m *integratio
 		}
 	}) {
 		server := strings.TrimSpace(m.kinpinServer)
-		if server == "" {
-			server = services.DefaultKinpinBaseURL
-		}
 		slug := strings.ToLower(strings.TrimSpace(m.kinpinSlug))
 		source := strings.TrimSpace(m.kinpinSource)
 		token := strings.TrimSpace(m.kinpinToken)
-		if err := a.backend.ConfigureKinpin(m.siteID, server, slug, source, token); err != nil {
+		if err := a.backend.ConfigureKinPin(m.siteID, server, slug, source, token); err != nil {
 			m.err = err.Error()
 		} else {
 			m.kinpinServer = server
@@ -310,7 +307,7 @@ func (a *App) viewKinpinConfigSheet(c *ui.Context, pal macPalette, m *integratio
 			m.kinpinTestMsg = ""
 			m.kinpinTestErr = ""
 			m.err = ""
-			m.msg = a.t("int.srv.savedKinpin")
+			m.msg = a.t("int.srv.savedKinPin")
 			m.kinpinModalOpen = false
 		}
 	}

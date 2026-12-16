@@ -19,7 +19,7 @@ import (
 	"golang.org/x/net/html"
 )
 
-const AssetsPath = "kinpage-plugins/nostr-comments"
+const AssetsPath = "kinpage-plugins/kintalk"
 
 //go:embed web/comments.js web/LICENSE-noble-curves.txt web/LICENSE-noble-hashes.txt
 var webAssets embed.FS
@@ -28,7 +28,7 @@ const widgetScript = `<script src="../` + AssetsPath + `/comments.js" defer></sc
 `
 
 var panel = template.Must(template.New("panel").Parse(`
-<section class="kinpage-comments" id="nostr-comments" aria-labelledby="nostr-comments-title" data-kinpage-comments>
+<section class="kintalk-comments" id="nostr-comments" aria-labelledby="nostr-comments-title" data-kintalk-comments>
   <h2 id="nostr-comments-title">Nostr comments</h2>
   <ol data-comments>{{template "comments" .Threads}}</ol>
   <p data-no-comments {{if .Threads}}hidden{{end}}>No comments yet.</p>

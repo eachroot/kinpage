@@ -2,6 +2,7 @@ package templateinstall
 
 import (
 	"bytes"
+	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -14,8 +15,8 @@ import (
 	"windows/internal/templatecatalog"
 )
 
-func TestKinpageTemplatesStagePublicSite(t *testing.T) {
-	for _, item := range templatecatalog.Kinpage() {
+func TestKinPageTemplatesStagePublicSite(t *testing.T) {
+	for _, item := range templatecatalog.KinPage() {
 		t.Run(item.ID, func(t *testing.T) {
 			source, cleanup, err := ExtractBuiltin(item.ID)
 			if err != nil {
@@ -144,7 +145,7 @@ func TestKinpageTemplatesStagePublicSite(t *testing.T) {
 	}
 }
 
-func TestKinpageTemplateVerificationChecksBothLayers(t *testing.T) {
+func TestKinPageTemplateVerificationChecksBothLayers(t *testing.T) {
 	root, cleanup, err := ExtractBuiltin("gazette")
 	if err != nil {
 		t.Fatal(err)
@@ -179,8 +180,56 @@ func TestKinpageTemplateVerificationChecksBothLayers(t *testing.T) {
 	}
 }
 
-func TestKinpageV1InstallsStillVerify(t *testing.T) {
-	for _, item := range templatecatalog.Kinpage() {
+// The metadata is from tag v0.2.0 (d80e4a8), not the current embedded files.
+func TestReleasedKinPageInstallsStillVerify(t *testing.T) {
+	data, err := os.ReadFile("testdata/kinpage-v0.2.0.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var released map[string]string
+	if err := json.Unmarshal(data, &released); err != nil || len(released) != 16 {
+		t.Fatalf("incomplete release fixtures: %d, %v", len(released), err)
+	}
+	for key, metadata := range released {
+		t.Run(key, func(t *testing.T) {
+			root := t.TempDir()
+			version, _, _ := strings.Cut(key, "/")
+			for _, source := range []string{version + "/common", key} {
+				if err := extractBundled(root, "builtins/kinpage/"+source); err != nil {
+					t.Fatal(err)
+				}
+			}
+			write := func(s string) {
+				t.Helper()
+				if err := os.WriteFile(filepath.Join(root, "template.json"), []byte(s), 0600); err != nil {
+					t.Fatal(err)
+				}
+			}
+			write(metadata)
+			if err := Verify(root); err != nil {
+				t.Fatal(err)
+			}
+			write(strings.ReplaceAll(metadata, "\n", "\r\n"))
+			if err := Verify(root); err != nil {
+				t.Fatal(err)
+			}
+			write(strings.Replace(metadata, "Kinpage contributors", "Someone else", 1))
+			if err := Verify(root); err == nil {
+				t.Fatal("accepted modified author")
+			}
+			write(metadata)
+			if err := os.WriteFile(filepath.Join(root, "assets", "style.css"), []byte("edited"), 0600); err != nil {
+				t.Fatal(err)
+			}
+			if err := Verify(root); err == nil {
+				t.Fatal("accepted modified assets")
+			}
+		})
+	}
+}
+
+func TestKinPageV1InstallsStillVerify(t *testing.T) {
+	for _, item := range templatecatalog.KinPage() {
 		t.Run(item.ID, func(t *testing.T) {
 			root := t.TempDir()
 			for _, source := range []string{"builtins/kinpage/v1/common", "builtins/kinpage/v1/" + item.ID} {
@@ -195,7 +244,7 @@ func TestKinpageV1InstallsStillVerify(t *testing.T) {
 	}
 }
 
-func TestKinpageMixedVersionsRejected(t *testing.T) {
+func TestKinPageMixedVersionsRejected(t *testing.T) {
 	root, cleanup, err := ExtractBuiltin("gazette")
 	if err != nil {
 		t.Fatal(err)

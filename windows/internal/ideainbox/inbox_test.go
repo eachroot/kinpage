@@ -103,6 +103,57 @@ func TestIdeaInboxWorker(t *testing.T) {
 	}
 }
 
+func TestCancelledCaptureKeepsRetryableLink(t *testing.T) {
+	exe, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	runner := appplugin.NewRunner(Manifest(), exe, "-test.run=^TestIdeaInboxWorker$", "--", "--idea-test-worker", t.TempDir())
+	link := Request{Action: "capture-link", URL: "https://example.org/cancel"}
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	var out Result
+	err = runner.Call(ctx, "task.run", link, &out, func(ctx context.Context, msg appplugin.Message) (any, error) {
+		if msg.Method != "web.fetchArticle" {
+			t.Fatalf("unexpected method %s", msg.Method)
+		}
+		cancel()
+		return nil, ctx.Err()
+	})
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("cancelled callback returned %v, want context.Canceled", err)
+	}
+	var entries Result
+	if err := runner.Call(t.Context(), "view.open", Request{}, &entries, nil); err != nil {
+		t.Fatal(err)
+	}
+	if len(entries.Entries) != 1 || entries.Entries[0].Status != "fetch-failed" {
+		t.Fatalf("expected one retryable source after cancellation, got %+v", entries)
+	}
+	var retried Result
+	err = runner.Call(t.Context(), "task.run", link, &retried, func(context.Context, appplugin.Message) (any, error) {
+		return appplugin.Article{Title: "Recovered", SourceURL: link.URL, Excerpt: "Notes"}, nil
+	})
+	if err != nil || retried.Total != 1 || retried.Selected == nil || retried.Selected.ID != entries.Entries[0].ID ||
+		retried.Selected.Status != "" || retried.Selected.Text != "Notes" {
+		t.Fatalf("retry failed to recover the original entry: %+v, %v", retried, err)
+	}
+
+	// Cancellation after the host has committed the draft must not erase the receipt.
+	draftCtx, stop := context.WithCancel(t.Context())
+	defer stop()
+	draft := Draft{IdeaID: retried.Selected.ID, SiteID: "site", Title: "Recovered", Markdown: "Notes"}
+	ref := DraftRef{SiteID: draft.SiteID, DraftID: "saved"}
+	client := Client{Runner: runner, SaveDraft: func(Draft) (DraftRef, error) {
+		stop()
+		return ref, nil
+	}}
+	saved, err := client.Call(draftCtx, "view.action", Request{Action: "write-draft", IdeaID: draft.IdeaID, Draft: draft})
+	if err != nil || saved.Draft == nil || *saved.Draft != ref {
+		t.Fatalf("committed draft lost on cancellation: %+v, %v", saved.Draft, err)
+	}
+}
+
 func TestDeleteIdeaOnLastPage(t *testing.T) {
 	entries := make([]Entry, PageSize+1)
 	for i := range entries {

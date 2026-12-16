@@ -7,7 +7,7 @@ $build = Join-Path $root 'build'
 $target = Join-Path $build 'windows-amd64'
 [IO.Directory]::CreateDirectory($source) | Out-Null
 [IO.Directory]::CreateDirectory($target) | Out-Null
-$files = @('Kinpage.exe','ipfs.exe','icon.png','kubo-LICENSE.txt','kubo-LICENSE-MIT.txt','kubo-LICENSE-APACHE.txt','LICENSE-PLANET.txt','THIRD-PARTY-NOTICES.txt','KUBO-BUILDINFO.txt','KUBO-DEPENDENCY-LICENSES.txt',$installerName)
+$files = @('KinPage.exe','ipfs.exe','icon.png','kubo-LICENSE.txt','kubo-LICENSE-MIT.txt','kubo-LICENSE-APACHE.txt','LICENSE-PLANET.txt','THIRD-PARTY-NOTICES.txt','KUBO-BUILDINFO.txt','KUBO-DEPENDENCY-LICENSES.txt',$installerName)
 foreach ($file in $files) { [IO.File]::WriteAllText((Join-Path $source $file), "new $file") }
 [IO.File]::WriteAllText((Join-Path $target 'kinpage-setup-0.1.0-amd64.exe'), 'old installer')
 [IO.File]::WriteAllText((Join-Path $target 'personal-file.txt'), 'keep')

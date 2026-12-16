@@ -4,6 +4,13 @@ User-facing changes are recorded here. Release entries use `MAJOR.MINOR.PATCH` w
 
 ## [Unreleased]
 
+### Fixed
+
+- Reuse the published KinTalk comment panel and its archived thread instead of inserting a second form on the same article.
+- Keep confirmed publication receipts when a plugin stops or a follow-up step fails. Retry only unfinished work after a restart. Verify the hosted root CID and verification time before showing a successful result.
+- Isolate plugin startup and shutdown failures, support retrying cancelled idea captures and preserve a custom KinLink address when enabling the relay.
+- Remove diagonal link arrows from the dashboard and built-in templates. Distinguish the Microsoft Store channel from the standalone Windows download on the product site.
+
 ### Added
 
 - Add the built-in Nostr Comments plugin. Enable it per site to publish article comments and replies, with a native inbox for review and archiving.
@@ -14,8 +21,13 @@ User-facing changes are recorded here. Release entries use `MAJOR.MINOR.PATCH` w
 
 ### Changed
 
-- Publish Nostr comments with one site-local script. New configurations default to `wss://comments.ethna.me/` and existing custom relays are preserved.
-- Skip the retired `pin.ethna.me/comments.js` script in published Custom Code, even when Nostr comments are off. Saved snippets stay intact. Previous Kinpin comments do not migrate automatically.
+- Use `kinpin.eachroot.com` for the official management API and IPFS WebSocket. If you used a retired official relay, update your KinTalk relay and republish with the original discussion ID, or scan a fresh KinLink pairing code after checking pending tasks.
+
+- Use `org.eachroot.kinpage` for the standalone Windows installer and update manifests. The standalone executable is `KinPage.exe`. Microsoft Store updates retain the original `puremixai.KinPage` package identity and launch target so existing installations and shortcuts continue to work.
+- Use KinLink for mobile pairing and KinTalk for site comments. Pair the current desktop and mobile clients through a KinLink device relay. Sites can embed the KinTalk-kit web component and use the KinTalk comment service. KinPin hosting and the relay settings now offer editable service addresses before connecting.
+- Update repository, download, and issue links to [eachroot/kinpage](https://github.com/eachroot/kinpage) following the move to the EachRoot organization.
+- Publish Nostr comments with one site-local script. New configurations default to `wss://kintalk.eachroot.com/` and existing custom relays are preserved.
+- Skip the two retired hosted comment scripts in published Custom Code, even when Nostr comments are off. Saved snippets stay intact. Previous KinPin comments do not migrate automatically.
 - Manage Amo Desktop Pet from the plugin list or system tray, retaining its saved visibility and position.
 - Manage Read Aloud, Writing Calendar, and video compression as built-in plugins so their actions can be turned off independently.
 - Register SSH and Cloudflare Pages as site publication targets. Run Telegram sync after successful publication and allow pausing it per site while keeping its settings and history.
@@ -24,6 +36,13 @@ User-facing changes are recorded here. Release entries use `MAJOR.MINOR.PATCH` w
 
 ### Fixed
 
+- Report an interrupted Idea Inbox fetch as cancelled. Keep the link for retry and preserve any draft already saved by the desktop.
+- Preserve a successful publication across shutdown and resume pending plugin work without publishing the site again. Keep the queue moving if a post-publish plugin fails.
+- Isolate plugin startup and shutdown failures, release partially started resources, and allow a failed stop to be retried.
+- Require a matching root CID and a valid verification time before confirming KinPin hosting.
+- Keep existing KinPage v1 and v2 templates usable after the author name change. Retain validation of all template files and assets.
+- Preserve plugin preferences and mobile publishing during the KinLink transition. Reject conflicting desktop identifiers.
+- Upgrade verified v0.2.0 standalone installations to the EachRoot identity in place, including recovery if interrupted during registration.
 - Update the IPFS indicator in the left navigation as soon as the local node starts, without opening its status panel.
 
 ### Security
@@ -51,7 +70,7 @@ User-facing changes are recorded here. Release entries use `MAJOR.MINOR.PATCH` w
 - Speed up repeated searches and related article lookups by reusing processed article text.
 - Reuse article summaries when redrawing subscription lists so scrolling through many entries is lighter.
 - Reuse document parsing while reading or previewing Markdown, and save split widths after the resize settles.
-- Moved the remote publishing relay and its Docker deployment configuration to the standalone [kin-remote](https://github.com/puremixlab/kin-remote).
+- Moved the remote publishing relay and its Docker deployment configuration to the standalone [KinLink](https://github.com/eachroot/kinlink).
 - Redesigned the eight Kinpage built-in templates (v2: Gazette, Folio, Notebook, Dispatch, Revision, Airwaves, Waypoint, and Linkshelf) with distinct headers and list layouts, and refined shared typography, code blocks, tables, pagination, archive/topic views, dark mode, and print styles. Existing sites keep their installed v1 template until re-applied.
 - Polished the five upstream built-in templates (Plain, 8-bit, Grid, Platinum, and Sepia) for dark mode, code/table readability, keyboard focus rings, mobile layout, and link wrapping while preserving their original designs and verification compatibility.
 
@@ -339,7 +358,7 @@ User-facing changes are recorded here. Release entries use `MAJOR.MINOR.PATCH` w
 ### Known limitations
 
 - This remains an experimental, unsigned Windows x64 prerelease. SHA-256 checks confirm file integrity, not publisher identity. The final installer must pass the disposable Windows Server 2025 native smoke workflow before publication; the release includes its package-specific evidence.
-- Windows 10/11 GUI, WebView2 failure handling, Chinese input, DPI transitions, real cross-version upgrades, interrupted upgrades and power-loss recovery remain unverified. Real Mac backup compatibility and live external-service integrations are also unverified. Use an isolated Windows user profile with disposable data and keep original backups; see the [acceptance scope](https://github.com/Stdq123/planet-windows/blob/v0.0.1-alpha.2/docs/acceptance-0.0.1-alpha.2.md).
+- Windows 10/11 GUI, WebView2 failure handling, Chinese input, DPI transitions, real cross-version upgrades, interrupted upgrades and power-loss recovery remain unverified. Real Mac backup compatibility and live external-service integrations are also unverified. Use an isolated Windows user profile with disposable data and keep original backups; see the [acceptance scope](https://github.com/eachroot/kinpage/blob/v0.0.1-alpha.2/docs/acceptance-0.0.1-alpha.2.md).
 - No production update feed is configured. Download manually; existing alpha.1 installations are not claimed to have passed cross-version upgrade acceptance. Earlier `0.2.0`/`0.3.0` development installations cannot downgrade to this version.
 
 ## [0.0.1-alpha.1] - 2026-11-06
@@ -347,7 +366,7 @@ User-facing changes are recorded here. Release entries use `MAJOR.MINOR.PATCH` w
 ### Known limitations
 
 - This is an experimental, unsigned Windows x64 prerelease. The application and installer have no Authenticode publisher signature; SHA-256 checks confirm file integrity only.
-- Native silent installation, same-package reinstallation, refusal of locked or modified files, and uninstall with data preservation have passed on Windows Server 2025. Full Windows 10/11 GUI, WebView2 failure handling, Chinese input, interrupted upgrades and power-loss recovery remain unverified. These are explicitly accepted alpha limitations, not passed checks; see the [acceptance scope](https://github.com/Stdq123/planet-windows/blob/main/docs/acceptance-0.0.1-alpha.1.md).
+- Native silent installation, same-package reinstallation, refusal of locked or modified files, and uninstall with data preservation have passed on Windows Server 2025. Full Windows 10/11 GUI, WebView2 failure handling, Chinese input, interrupted upgrades and power-loss recovery remain unverified. These are explicitly accepted alpha limitations, not passed checks; see the [acceptance scope](https://github.com/eachroot/kinpage/blob/main/docs/acceptance-0.0.1-alpha.1.md).
 - Use a fresh Windows user profile for alpha testing. Earlier `0.2.0`/`0.3.0` development installations cannot downgrade to this version. Real Mac backup round trips and live external-service integrations remain unverified; keep original backups.
 - No production update feed is preconfigured. Download this alpha manually from GitHub Releases. Corresponding source, rebuild instructions, SHA-256 checksums and the final package audit accompany the release.
 

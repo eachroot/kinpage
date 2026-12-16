@@ -190,8 +190,8 @@ button {
   white-space: nowrap;
 }
 
-.header-nav a:hover,
-.header-nav a.is-active {
+.header-nav a:not(.nav-download):hover,
+.header-nav a.is-active:not(.nav-download) {
   color: var(--ink);
 }
 
@@ -327,6 +327,18 @@ html[lang="zh-CN"] .section-title {
   max-width: 780px;
   margin-inline: auto;
 }
+
+.installer-info {
+  max-width: min(100%, 640px);
+  margin: 14px auto 0;
+  color: var(--ink-2);
+  font-size: 14px;
+  line-height: 1.65;
+}
+.installer-info summary { width: fit-content; margin: auto; cursor: pointer; color: var(--accent-deep); }
+.installer-info p { margin: 12px 0; }
+.installer-info a { display: inline-block; margin-top: 12px; text-decoration: underline; text-underline-offset: 3px; }
+.installer-info > code { display: block; padding: 10px 12px; background: var(--surface); border-radius: 10px; font-size: 12px; overflow-wrap: anywhere; user-select: all; }
 
 .hero-actions {
   margin-top: 30px;
@@ -1426,6 +1438,13 @@ html[lang="zh-CN"] .section-title {
     max-width: calc(100vw - 32px);
     border-radius: var(--radius-inner);
   }
+}
+
+@media (max-width: 380px) {
+  .brand-sub.nav-hide-mobile { display: none; }
+  .header-nav { gap: 5px; }
+  .header-nav .nav-download { padding-inline: 10px; }
+  .header-inner { gap: 6px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

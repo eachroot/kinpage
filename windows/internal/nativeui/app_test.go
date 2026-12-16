@@ -456,17 +456,17 @@ func (f *fakeBackend) DeploySite(_, kind string) (string, error) {
 func (f *fakeBackend) ConfigureService(_, _, _, _ string) error        { return nil }
 func (f *fakeBackend) ConfigurePlausibleAt(_, _, _, _, _ string) error { return nil }
 func (f *fakeBackend) RequestFilebasePin(_ string) error               { return nil }
-func (f *fakeBackend) KinpinConfig(_ string) (services.KinpinConfigInfo, error) {
-	return services.KinpinConfigInfo{}, nil
+func (f *fakeBackend) KinPinConfig(_ string) (services.KinPinConfigInfo, error) {
+	return services.KinPinConfigInfo{}, nil
 }
-func (f *fakeBackend) ConfigureKinpin(_, _, _, _, _ string) error { return nil }
-func (f *fakeBackend) DisableKinpin(_ string) error               { return nil }
-func (f *fakeBackend) TestKinpinConnection(_, _, _ string) error  { return nil }
-func (f *fakeBackend) RequestKinpinSync(_ string) (services.KinpinSite, error) {
-	return services.KinpinSite{Slug: "demo", Status: "syncing", URL: "http://demo.localhost:8790/"}, nil
+func (f *fakeBackend) ConfigureKinPin(_, _, _, _, _ string) error { return nil }
+func (f *fakeBackend) DisableKinPin(_ string) error               { return nil }
+func (f *fakeBackend) TestKinPinConnection(_, _, _ string) error  { return nil }
+func (f *fakeBackend) RequestKinPinSync(_ string) (services.KinPinSite, error) {
+	return services.KinPinSite{Slug: "demo", Status: "syncing", URL: "http://demo.localhost:8790/"}, nil
 }
-func (f *fakeBackend) KinpinStatus(_ string) (services.KinpinSite, error) {
-	return services.KinpinSite{Slug: "demo", Status: "ready", URL: "http://demo.localhost:8790/"}, nil
+func (f *fakeBackend) KinPinStatus(_ string) (services.KinPinSite, error) {
+	return services.KinPinSite{Slug: "demo", Status: "ready", URL: "http://demo.localhost:8790/"}, nil
 }
 func (f *fakeBackend) ConfigurePinnable(_, _ string) error { return nil }
 func (f *fakeBackend) RequestPinnablePin(_ string) error   { return nil }

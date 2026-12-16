@@ -69,7 +69,7 @@ type toolsModalState struct {
 	logs      []applog.Entry
 }
 
-var logCategories = [...]string{"", applog.CategoryKinpage, applog.CategoryIPFS, applog.CategoryAPI}
+var logCategories = [...]string{"", applog.CategoryKinPage, applog.CategoryIPFS, applog.CategoryAPI}
 
 func (a *App) openToolsModal(tab int) {
 	if plugin, ok := a.pluginForSettingsTab(tab); ok && !a.pluginEnabled(plugin) {

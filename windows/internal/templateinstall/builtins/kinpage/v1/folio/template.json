@@ -1,7 +1,7 @@
 {
   "name": "Folio",
   "description": "An image-led gallery for portfolios and case studies.",
-  "author": "Kinpage contributors",
+  "author": "KinPage contributors",
   "version": "1.0.0",
   "idealItemsPerPage": 10,
   "generateIndexPagination": true,

@@ -97,8 +97,8 @@ func BuiltinPreview(id string) (string, error) {
 	now := time.Date(2026, 1, 10, 12, 0, 0, 0, time.UTC)
 	site := store.Site{ID: "00000000-0000-4000-8000-000000000001", Name: "My Planet", About: "A little space on the web", Created: now}
 	articles := []store.Article{{ID: "00000000-0000-4000-8000-000000000002", SiteID: site.ID, Title: "Hello, Planet", Content: "Welcome to my corner of the web. Here are some thoughts and stories.", Created: now, Modified: now}, {ID: "00000000-0000-4000-8000-000000000003", SiteID: site.ID, Title: "A new beginning", Content: "Notes, photographs, and things worth sharing.", Created: now.Add(-24 * time.Hour), Modified: now}}
-	isKinpage := kinpageSource(id) != ""
-	if isKinpage {
+	isKinPage := kinpageSource(id) != ""
+	if isKinPage {
 		site, articles = kinpagePreviewContent(id, site)
 	}
 	if err = sitegen.RenderWithTemplate(dir, site, articles, source); err != nil {
@@ -178,7 +178,7 @@ func BuiltinPreview(id string) (string, error) {
 		return nil
 	})
 	policy := "default-src 'none'; img-src data:; style-src 'unsafe-inline' data:; font-src data:; base-uri 'none'; form-action 'none'"
-	if isKinpage {
+	if isKinPage {
 		page, err = embedPreviewMedia(page, articles)
 		if err != nil {
 			return "", err

@@ -1,4 +1,4 @@
-# Kinpage Bug Fixed List
+# KinPage Bug Fixed List
 
 记录已关闭的问题，保留原有证据和待验收事项。 [待处理清单](buglist.md)
 
@@ -114,7 +114,7 @@
 - **建议修复方向** 在下次启动、业务模块打开仓库前执行迁移。用统一清单复制持久数据，在目标卷暂存和校验，最后切换仓库指针。
 - **验收** 跨盘迁移后附件可预览、导出和发布，本地 API 配置可读取，重启前的保存进入新库。磁盘写满或复制中断后仍可打开原库并重试。
 - **本轮修复与验证** 选择目标后在下次启动复制数据，目标先暂存文件并校验大小，成功后更新指针。测试覆盖文章和草稿附件、本地 API 配置、重启前最后一次保存、目标目录发生变化后的重试，以及原盘不可访问后重新连接。用隔离仓库从 `C:` 复制到 `D:` 并重新打开，附件和配置均可读。跨盘后的发布、磁盘写满和突然中断仍待实机验证。 [迁移回归](../windows/internal/store/repo_location_integration_test.go)
-- **Windows 路径复核** CI 的临时目录采用 8.3 路径，而迁移逻辑保存规范长路径。断言已改为核对目录身份，三个相关用例都通过了 8.3 临时目录复测。 [CI 检查](https://github.com/puremixlab/kinpage/actions/runs/46100214525)
+- **Windows 路径复核** CI 的临时目录采用 8.3 路径，而迁移逻辑保存规范长路径。断言已改为核对目录身份，三个相关用例都通过了 8.3 临时目录复测。 [CI 检查](https://github.com/eachroot/kinpage/actions/runs/46100214525)
 
 ---
 
@@ -122,11 +122,11 @@
 
 - **优先级** P1
 - **状态** 工作流和必需检查已恢复，代码 PR 检查通过。
-- **证据** 2026-11-27 通过 GitHub API 核对，`Windows checks` 为 `disabled_manually`，当前 `main` 生效规则中没有必需状态检查。仓库里的规则文件仍记录了 `Windows quality checks`。 [规则记录](../.github/rulesets/main.json) · [Windows 工作流](https://github.com/puremixlab/kinpage/actions/workflows/windows-ci.yml)
+- **证据** 2026-11-27 通过 GitHub API 核对，`Windows checks` 为 `disabled_manually`，当前 `main` 生效规则中没有必需状态检查。仓库里的规则文件仍记录了 `Windows quality checks`。 [规则记录](../.github/rulesets/main.json) · [Windows 工作流](https://github.com/eachroot/kinpage/actions/workflows/windows-ci.yml)
 - **建议修复方向** 恢复工作流，并在远端启用该任务作为 `main` 的必需检查。保留纯文档与代码改动的检查分流。
 - **验收** 两类 PR 都产生同名检查结果。使用无绕过权限的账号验证检查失败时无法合并。
-- **本轮修复与验证** 恢复工作流后的 `main` 检查发现 Windows 快捷方式测试受 8.3 路径别名影响而失败。已修复路径判断，独立分支和代码 PR 的 `Windows quality checks` 均通过。GitHub 当前将该检查强制用于 `main`，要求分支同步，并保留既有管理规则。纯文档 PR 和无绕过账号的实际合并行为待验收。 [首次运行](https://github.com/puremixlab/kinpage/actions/runs/46091924822) · [代码 PR 的检查](https://github.com/puremixlab/kinpage/actions/runs/46093386328) · [路径修复 PR](https://github.com/puremixlab/kinpage/pull/106)
-- **复核** 修复 PR 的 `Windows quality checks` 已通过，GitHub API 显示该检查仍是 `main` 的合并门禁。 [修复 PR 的检查](https://github.com/puremixlab/kinpage/actions/runs/46100214525)
+- **本轮修复与验证** 恢复工作流后的 `main` 检查发现 Windows 快捷方式测试受 8.3 路径别名影响而失败。已修复路径判断，独立分支和代码 PR 的 `Windows quality checks` 均通过。GitHub 当前将该检查强制用于 `main`，要求分支同步，并保留既有管理规则。纯文档 PR 和无绕过账号的实际合并行为待验收。 [首次运行](https://github.com/eachroot/kinpage/actions/runs/46091924822) · [代码 PR 的检查](https://github.com/eachroot/kinpage/actions/runs/46093386328) · [路径修复 PR](https://github.com/eachroot/kinpage/pull/106)
+- **复核** 修复 PR 的 `Windows quality checks` 已通过，GitHub API 显示该检查仍是 `main` 的合并门禁。 [修复 PR 的检查](https://github.com/eachroot/kinpage/actions/runs/46100214525)
 
 ---
 
@@ -134,7 +134,7 @@
 
 - **优先级** P1
 - **状态** 已关闭。现阶段仅 Microsoft Store 渠道保留签名，其他分发渠道不签名。
-- **历史证据** GitHub 将 `v0.1.0` 标记为正式发布。当时下载的 NSIS 和 MSIX 均与公布的 SHA-256 一致，Windows 对两份文件均返回 `NotSigned`。 [发行页](https://github.com/puremixlab/kinpage/releases/tag/v0.1.0)
+- **历史证据** GitHub 曾将 `v0.1.0` 标记为正式发布。当时下载的 NSIS 和 MSIX 均与公布的 SHA-256 一致，Windows 对两份文件均返回 `NotSigned`。原发行附件已无法通过该版本的发行页获取，仍可查阅 [v0.1.0 源码标签](https://github.com/eachroot/kinpage/tree/v0.1.0)。
 - **历史处置** 当时已在中英文下载入口标出 `v0.1.0` 的 NSIS、MSIX 未签名。本机证书库未找到代码签名证书。原处理计划是在下一稳定版核验第一方程序及分发包的签名和发布者。 [中文 README](../README_zh.md) · [英文 README](../README.md)
 - **原验收要求** 最终安装包需要对应的 SHA-256、源码清单和 Windows 10/11 原生安装、升级、卸载验收记录。 [发行规范](releasing.md)
 
@@ -215,7 +215,7 @@
 - **建议修复方向** 卸载时核对链接归属和目标，清理应用创建并指向本次安装的桌面链接。
 - **验收** 由本次安装创建的桌面链接被移除，同名外部链接和用户数据得到保留。
 - **本轮修复与验证** NSIS 验证安装归属后，检查桌面快捷方式的目标程序和应用管理的图标，并核对原链接字节后移除。真实 Windows COM 回归覆盖归属当前安装的快捷方式、指向其他程序的同名链接，以及用户自行配置图标的同目标链接。隔离 Windows 安装验收脚本也覆盖了拥有和外部链接两种情况。 [快捷方式回归](../windows/internal/desktopshortcut/uninstall_windows_test.go) · [原生验收脚本](../windows/scripts/test-installer-native.ps1)
-- **原生验收** 2026-11-28 的隔离 Windows 工作流通过七项场景。实际运行 NSIS 卸载后，本次安装创建的桌面快捷方式已删除，同名外部链接和用户数据的摘要一致。工作流保存了受测安装包、静态审计和 Kubo 二进制扫描。 [原生验收记录](https://github.com/puremixlab/kinpage/actions/runs/46100211329)
+- **原生验收** 2026-11-28 的隔离 Windows 工作流通过七项场景。实际运行 NSIS 卸载后，本次安装创建的桌面快捷方式已删除，同名外部链接和用户数据的摘要一致。工作流保存了受测安装包、静态审计和 Kubo 二进制扫描。 [原生验收记录](https://github.com/eachroot/kinpage/actions/runs/46100211329)
 
 ---
 
@@ -286,9 +286,9 @@
 
 - **优先级** 待定
 - **状态** 已修复，待安装版界面复核。2026-12-11 收到用户反馈。
-- **现象** 打开 Kinpage 后，左侧导航栏底部显示「IPFS 离线」。点击状态图标打开节点详情后，导航栏变为「IPFS 在线」。
+- **现象** 打开 KinPage 后，左侧导航栏底部显示「IPFS 离线」。点击状态图标打开节点详情后，导航栏变为「IPFS 在线」。
 - **复现步骤**
-  1. 在启用 IPFS 的环境中完全退出 Kinpage，再重新打开。
+  1. 在启用 IPFS 的环境中完全退出 KinPage，再重新打开。
   2. 保持节点详情关闭，等待 IPFS 节点启动并确认节点实际在线，观察导航栏是否仍显示离线。
   3. 点击导航栏底部的 IPFS 状态图标，记录打开节点详情前后的状态。
 - **验收标准** IPFS 节点上线后，导航栏自动显示在线。随后打开详情，两处显示一致。

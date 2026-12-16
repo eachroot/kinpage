@@ -13,7 +13,7 @@ type templateAttachment struct {
 	Path string
 }
 
-func addKinpageArticleFields(row map[string]any, article store.Article, rendered, hero string) {
+func addKinPageArticleFields(row map[string]any, article store.Article, rendered, hero string) {
 	tokenizer := html.NewTokenizer(strings.NewReader(rendered))
 	var text strings.Builder
 	hasInlineHero := false

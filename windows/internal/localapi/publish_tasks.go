@@ -16,7 +16,7 @@ import (
 
 const (
 	mobilePrefix    = "/v0/mobile/"
-	desktopIDHeader = "X-Kinpage-Desktop-Id"
+	DesktopIDHeader = "X-KinLink-Desktop-Id"
 	maxTaskPage     = 50
 )
 
@@ -52,13 +52,14 @@ func (srv *Server) dispatchMobile(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if parts[0] == "publish-tasks" {
-		if !lib.MatchesPublishDesktop(r.Header.Get(desktopIDHeader)) {
+		desktopID := targetDesktop(r.Header)
+		if desktopID == "" || !lib.MatchesPublishDesktop(desktopID) {
 			writeMobileError(w, http.StatusPreconditionFailed, "desktop_mismatch")
 			return
 		}
 		switch {
 		case len(parts) == 1 && r.Method == http.MethodPost:
-			srv.acceptMobilePublication(w, r, lib)
+			srv.acceptMobilePublication(w, r, lib, desktopID)
 			return
 		case len(parts) == 1 && r.Method == http.MethodGet:
 			writeMobileTaskList(w, r, lib)
@@ -145,13 +146,25 @@ func readMobilePublication(w http.ResponseWriter, r *http.Request) (store.Mobile
 	return store.MobilePublishRequest{}, store.ErrInvalidPublication
 }
 
-func (srv *Server) acceptMobilePublication(w http.ResponseWriter, r *http.Request, lib *store.Store) {
+// Direct clients may still use the original header. Never accept ambiguity.
+func targetDesktop(headers http.Header) string {
+	current, old := headers.Values(DesktopIDHeader), headers.Values("X-Kinpage-Desktop-Id")
+	if len(current) > 1 || len(old) > 1 || (len(current) == 1 && len(old) == 1 && current[0] != old[0]) {
+		return ""
+	}
+	if len(current) == 1 {
+		return current[0]
+	}
+	return headers.Get("X-Kinpage-Desktop-Id")
+}
+
+func (srv *Server) acceptMobilePublication(w http.ResponseWriter, r *http.Request, lib *store.Store, desktopID string) {
 	input, err := readMobilePublication(w, r)
 	if err != nil {
 		writeAdmissionError(w, err, false)
 		return
 	}
-	task, created, err := lib.AcceptMobilePublicationWithImage(r.Header.Get(desktopIDHeader), r.Header.Get("Idempotency-Key"), input,
+	task, created, err := lib.AcceptMobilePublicationWithImage(desktopID, r.Header.Get("Idempotency-Key"), input,
 		func(article store.Article, name string, data []byte) (func(), error) {
 			return attachments.StageMobileImage(lib.Directory(), article, name, data)
 		})

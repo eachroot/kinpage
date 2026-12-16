@@ -110,6 +110,7 @@ func (a *App) EnablePrefsPersistence(path string) {
 	a.postsCollapsed = p.PostsCollapsed
 	a.siteOrder = append([]string(nil), p.SiteOrder...)
 	a.subOrder = append([]string(nil), p.SubOrder...)
+	p.normalizePluginIDs()
 	a.enabledPlugins = slices.Clone(p.EnabledPlugins)
 	a.disabledPlugins = slices.Clone(p.DisabledPlugins)
 	a.sortedSubs = nil
@@ -142,6 +143,27 @@ func (a *App) EnablePrefsPersistence(path string) {
 		a.restoreLastSelection(p)
 	}
 	a.lastSavedPrefs = a.currentLayoutPrefs()
+}
+
+// Preserve explicit choices only. A saved relay address alone is not consent
+// to open a connection. An explicit choice under the new ID takes priority.
+func (p *layoutPrefs) normalizePluginIDs() {
+	for _, pair := range [][2]string{
+		{"kinpage.mobile-remote", remoteWorkspacePluginID},
+		{"kinpage.nostr-comments", nostrCommentsPluginID},
+	} {
+		old, current := pair[0], pair[1]
+		if !slices.Contains(p.EnabledPlugins, current) && !slices.Contains(p.DisabledPlugins, current) {
+			if slices.Contains(p.DisabledPlugins, old) {
+				p.DisabledPlugins = append(p.DisabledPlugins, current)
+			} else if slices.Contains(p.EnabledPlugins, old) {
+				p.EnabledPlugins = append(p.EnabledPlugins, current)
+			}
+		}
+		isOld := func(id string) bool { return id == old }
+		p.EnabledPlugins = slices.DeleteFunc(p.EnabledPlugins, isOld)
+		p.DisabledPlugins = slices.DeleteFunc(p.DisabledPlugins, isOld)
+	}
 }
 
 func (a *App) restoreLastSelection(p layoutPrefs) {

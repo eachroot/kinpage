@@ -8,16 +8,16 @@ import (
 	"windows/internal/store"
 )
 
-// WithoutKinpinComments filters the rendering copy only. Imported sites do not
+// WithoutKinPinComments filters the rendering copy only. Imported sites do not
 // use custom code. The flag lets site settings explain omitted legacy scripts.
-func WithoutKinpinComments(site store.Site) (store.Site, bool) {
+func WithoutKinPinComments(site store.Site) (store.Site, bool) {
 	if site.Imported {
 		return site, false
 	}
 	removed := false
 	filter := func(enabled bool, code *string) {
 		if enabled && *code != "" {
-			if clean := stripKinpinComments(*code); clean != *code {
+			if clean := stripKinPinComments(*code); clean != *code {
 				*code = clean
 				removed = true
 			}
@@ -31,7 +31,7 @@ func WithoutKinpinComments(site store.Site) (store.Site, bool) {
 
 // Use token boundaries to preserve the original bytes of every other snippet,
 // including HTML comments and strings inside inline scripts.
-func stripKinpinComments(code string) string {
+func stripKinPinComments(code string) string {
 	tokens := html.NewTokenizer(strings.NewReader(code))
 	var out strings.Builder
 	offset, keep, pending := 0, 0, -1
@@ -47,7 +47,7 @@ func stripKinpinComments(code string) string {
 			out.WriteString(code[keep:])
 			return out.String()
 		case html.StartTagToken, html.SelfClosingTagToken:
-			if !isKinpinCommentsScript(tokens.Token()) {
+			if !isKinPinCommentsScript(tokens.Token()) {
 				continue
 			}
 			pending = start
@@ -67,7 +67,7 @@ func stripKinpinComments(code string) string {
 	}
 }
 
-func isKinpinCommentsScript(token html.Token) bool {
+func isKinPinCommentsScript(token html.Token) bool {
 	if token.Data != "script" {
 		return false
 	}
@@ -76,7 +76,12 @@ func isKinpinCommentsScript(token html.Token) bool {
 			continue
 		}
 		src, err := url.Parse(strings.TrimSpace(attr.Val))
-		if err != nil || src.User != nil || !strings.EqualFold(src.Hostname(), "pin.ethna.me") || src.EscapedPath() != "/comments.js" {
+		if err != nil || src.User != nil {
+			return false
+		}
+		retired := (strings.EqualFold(src.Hostname(), "pin.ethna.me") && src.EscapedPath() == "/comments.js") ||
+			(strings.EqualFold(src.Hostname(), "comments.ethna.me") && src.EscapedPath() == "/v1/comments.js")
+		if !retired {
 			return false
 		}
 		switch src.Scheme {

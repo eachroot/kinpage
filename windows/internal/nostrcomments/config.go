@@ -6,7 +6,7 @@ import (
 	"strings"
 )
 
-const DefaultRelay = "wss://comments.ethna.me/"
+const DefaultRelay = "wss://kintalk.eachroot.com/"
 
 type Config struct {
 	Enabled bool   `json:"enabled"`

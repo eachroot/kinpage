@@ -72,7 +72,7 @@
 
 - **适用平台**：Windows 10 / 11（x64）
 - **开源协议**：MIT
-- **GitHub 仓库**：https://github.com/puremixlab/kinpage
-- **安装包下载**：https://github.com/puremixlab/kinpage/releases（提供独立安装包与 MSIX 打包支持）
+- **GitHub 仓库**：https://github.com/eachroot/kinpage
+- **安装包下载**：https://github.com/eachroot/kinpage/releases（提供独立安装包与 MSIX 打包支持）
 
 目前 v0.1.1 作为首个正式版本，还有一些已知的边界场景（例如慢速网关下的图片与头像超时策略、本地相对路径附件预览等）已经记录在仓库的 Buglist 中，会在下一个版本集中修复。欢迎下载试用并在 Issues 中提出建议。

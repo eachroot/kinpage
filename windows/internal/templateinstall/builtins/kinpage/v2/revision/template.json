@@ -1,7 +1,7 @@
 {
   "name": "Revision",
   "description": "A timestamped timeline for project notes and release changes.",
-  "author": "Kinpage contributors",
+  "author": "KinPage contributors",
   "version": "2.0.0",
   "idealItemsPerPage": 12,
   "generateIndexPagination": true,

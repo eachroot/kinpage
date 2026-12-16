@@ -1,4 +1,4 @@
-# Kinpage 待做清单
+# KinPage 待做清单
 
 记录当前规划中待实现与优化的功能需求。
 
@@ -23,7 +23,7 @@
 
 - **状态**：已完成
 - **内容**：优化内置及站点模板的展示样式。
-- **结果**：新增 Kinpage v2 模板层并保留 v1 校验兼容；重做 8 套 Kinpage 模板（Gazette、Folio、Notebook、Dispatch、Revision、Airwaves、Waypoint、Linkshelf）及共用排版/代码/表格/归档/深色/打印样式；修复 Grid 首页 `_grid.jpg` 缩略图缺失并打磨 5 套上游模板细节。
+- **结果**：新增 KinPage v2 模板层并保留 v1 校验兼容；重做 8 套 KinPage 模板（Gazette、Folio、Notebook、Dispatch、Revision、Airwaves、Waypoint、Linkshelf）及共用排版/代码/表格/归档/深色/打印样式；修复 Grid 首页 `_grid.jpg` 缩略图缺失并打磨 5 套上游模板细节。
 
 ### TODO-003 · 支持音乐、电影的专题页面
 

@@ -36,12 +36,12 @@ type Result struct {
 	Pending          bool               `json:"pending"`
 	PinnableWarning  string             `json:"pinnableWarning,omitempty"`
 	TelegramWarning  string             `json:"telegramWarning,omitempty"`
-	KinpinURL        string             `json:"kinpinUrl,omitempty"`
-	KinpinStatus     string             `json:"kinpinStatus,omitempty"`
-	KinpinHasCurrent bool               `json:"kinpinHasCurrent,omitempty"`
+	KinPinURL        string             `json:"kinpinUrl,omitempty"`
+	KinPinStatus     string             `json:"kinpinStatus,omitempty"`
+	KinPinHasCurrent bool               `json:"kinpinHasCurrent,omitempty"`
 	Deployments      []DeploymentResult `json:"deployments,omitempty"`
 	ArticlePath      string             `json:"-"`
-	KinpinConfigured bool               `json:"-"`
+	KinPinConfigured bool               `json:"-"`
 }
 
 func (r Result) HasWarnings() bool {

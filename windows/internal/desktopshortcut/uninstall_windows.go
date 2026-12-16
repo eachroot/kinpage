@@ -17,7 +17,7 @@ import (
 
 const maxShortcutSize = 1 << 20
 
-// RemoveInstalled removes the current user's Kinpage shortcut if both its
+// RemoveInstalled removes the current user's KinPage shortcut if both its
 // executable and its managed icon identify the desktop installation.
 func RemoveInstalled(exe string) error {
 	cleanup, err := initCOM()
@@ -33,7 +33,7 @@ func RemoveInstalled(exe string) error {
 	if err != nil {
 		return err
 	}
-	return removeDesktopShortcutAt(filepath.Join(desktop, shortcutName), filepath.Join(local, "Kinpage", "DesktopIcons"), exe)
+	return removeDesktopShortcutAt(filepath.Join(desktop, shortcutName), filepath.Join(local, "KinPage", "DesktopIcons"), exe)
 }
 
 func removeDesktopShortcutAt(path, iconDir, exe string) error {

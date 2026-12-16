@@ -68,8 +68,8 @@ var (
 	getDPIForWindow      = user32.NewProc("GetDpiForWindow")
 	systemParametersInfo = user32.NewProc("SystemParametersInfoW")
 
-	petClassName = windows.StringToUTF16Ptr("KinpageDesktopPet")
-	petTitle     = windows.StringToUTF16Ptr("Kinpage Desktop Pet")
+	petClassName = windows.StringToUTF16Ptr("KinPageDesktopPet")
+	petTitle     = windows.StringToUTF16Ptr("KinPage Desktop Pet")
 	petWindows   = make(map[uintptr]*Window) // UI thread only
 	petClass     = sync.OnceValues(registerPetClass)
 )

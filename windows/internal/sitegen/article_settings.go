@@ -20,7 +20,7 @@ type navigationItem struct {
 
 func normalizedSiteProfile(site store.Site) (store.Site, error) {
 	// Filter custom code before building template context and article cache keys.
-	site, _ = WithoutKinpinComments(site)
+	site, _ = WithoutKinPinComments(site)
 	p, err := store.NormalizeSiteProfile(store.SiteProfile{Domain: site.Domain, TwitterUsername: site.TwitterUsername, GithubUsername: site.GithubUsername, TelegramUsername: site.TelegramUsername, MastodonUsername: site.MastodonUsername, DiscordLink: site.DiscordLink})
 	if err != nil {
 		return site, err

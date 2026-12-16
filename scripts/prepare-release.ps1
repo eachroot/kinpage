@@ -53,7 +53,7 @@ foreach ($taskEntry in $taskSignatureRecords) {
 }
 $taskFirstPartySignatures = @()
 $taskCompleteSignatures = $true
-foreach ($taskFile in @('Kinpage.exe', $taskAudit.installer)) {
+foreach ($taskFile in @('KinPage.exe', $taskAudit.installer)) {
     $taskEntries = @($taskSignatureRecords | Where-Object { $_.file -ieq $taskFile })
     if ($taskEntries.Count -ne 1) { $taskCompleteSignatures = $false }
     $taskFirstPartySignatures += $taskEntries

@@ -3,28 +3,21 @@
 <a href="docs/branding/README.md">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/branding/kinpage-horizontal-reversed.svg">
-    <img src="docs/branding/kinpage-horizontal-color.svg" alt="Kinpage (邻页)" width="320">
+    <img src="docs/branding/kinpage-horizontal-color.svg" alt="KinPage (邻页)" width="320">
   </picture>
 </a>
 
 <h3>Decentralized blogging, IPFS publishing, and feed reading — built natively for Windows.</h3>
 
 <p>
-  <a href="https://github.com/puremixlab/kinpage/releases"><img src="https://img.shields.io/github/v/release/puremixlab/kinpage?include_prereleases&label=release&color=007aff" alt="Latest Release"></a>
-  <a href="https://github.com/puremixlab/kinpage/actions/workflows/windows-ci.yml"><img src="https://github.com/puremixlab/kinpage/actions/workflows/windows-ci.yml/badge.svg" alt="Windows Checks"></a>
+  <a href="https://github.com/eachroot/kinpage/releases"><img src="https://img.shields.io/github/v/release/eachroot/kinpage?include_prereleases&label=release&color=007aff" alt="Latest Release"></a>
+  <a href="https://github.com/eachroot/kinpage/actions/workflows/windows-ci.yml"><img src="https://github.com/eachroot/kinpage/actions/workflows/windows-ci.yml/badge.svg" alt="Windows Checks"></a>
   <img src="https://img.shields.io/badge/platform-Windows%20x64-0078d4" alt="Platform: Windows x64">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-2ea043" alt="MIT License"></a>
 </p>
 
 <p>
   <a href="https://awesomemygo.dev/apps/planet-windows"><img src="https://awesomemygo.dev/badge.svg" alt="Listed on Awesome MyGo" height="40"></a>
-  &nbsp;
-  <a href="https://apps.microsoft.com/detail/9NJ4SKP15ZSD?mode=direct">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="https://get.microsoft.com/images/en-us%20light.svg">
-      <img src="https://get.microsoft.com/images/en-us%20dark.svg" alt="Get it from Microsoft" height="40">
-    </picture>
-  </a>
 </p>
 
 <p>
@@ -41,10 +34,10 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/en/workspace-dashboard-dark.png">
-  <img src="docs/screenshots/en/workspace-dashboard.png" alt="Kinpage Native UI Dashboard with the leftmost icon rail, cool-neutral sidebar, date masthead, draggable 3D writing medals, Day/Week/Month activity heatmap, elevated draft sheet, and article cards" width="900">
+  <img src="docs/screenshots/en/workspace-dashboard.png" alt="KinPage Native UI Dashboard with the leftmost icon rail, cool-neutral sidebar, date masthead, draggable 3D writing medals, Day/Week/Month activity heatmap, elevated draft sheet, and article cards" width="900">
 </picture>
 
-<p><sub><strong>Kinpage (邻页)</strong> — an independent Windows native app derived from <a href="https://github.com/Planetable/Planet">Planetable/Planet</a> for macOS, built with MyGo Native UI.</sub></p>
+<p><sub><strong>KinPage (邻页)</strong> — an independent Windows native app derived from <a href="https://github.com/Planetable/Planet">Planetable/Planet</a> for macOS, built with MyGo Native UI.</sub></p>
 
 </div>
 
@@ -70,31 +63,33 @@
 - **Rich Reading Experience** — Interactive GFM To-Do checkboxes, native flowchart rendering, privacy-enhanced YouTube embeds, sandboxed original webpage toggle, hybrid BM25 + semantic search, TTS narration, and offline media pinning.
 
 ### Templates, Backups, Web3 & Integrations
-- **13 Built-In Templates** — Planet collection and Kinpage original layouts, with sandboxed in-app previews and static HTML export.
+- **13 Built-In Templates** — Planet collection and KinPage original layouts, with sandboxed in-app previews and static HTML export.
 - **Portable Data** — `.planet` backup import/export and custom repository relocation.
-- **Hosting & Deployments** — **Kinpin** (`pin.ethna.me`) verified hosting, Cloudflare Pages, SSH/rsync, Pinnable, and Filebase.
+- **Hosting & Deployments** — **KinPin** (`kinpin.eachroot.com`) verified hosting, Cloudflare Pages, SSH/rsync, Pinnable, and Filebase.
 - **Web3 & Social Sync** — Farcaster `.well-known/farcaster.json`, EIP-681 ETH creator tipping, Plausible analytics, Telegram, and X sync.
 
 ## Publishing Ecosystem
 
-The [EachRoot ecosystem guide (简体中文)](docs/kinpage-ecosystem.md) maps seven projects to their proposed product names and [domains](docs/kinpage-ecosystem.md#域名分配). It follows an article from an Android draft to desktop publishing, online hosting, and reader replies. Existing static sites can also [add Nostr comments with one script](https://comments.ethna.me/#guide).
+KinPage is part of [EachRoot](https://github.com/eachroot), an open-source ecosystem for personal digital spaces. Write offline in [KinPage Mobile](https://github.com/eachroot/kinpage-mobile), send a draft to your desktop with [KinLink](https://kinlink.eachroot.org/#guide), and publish it on your own site. [KinTalk](https://kintalk.eachroot.org/#guide) adds Nostr comments and replies to any static article with one script.
+
+The [EachRoot ecosystem guide (简体中文)](docs/kinpage-ecosystem.md) covers all seven repositories and [product names](docs/kinpage-ecosystem.md#品牌名称怎么写). Use the [current endpoints](docs/kinpage-ecosystem.md#现有服务地址) for setup. The [domain plan](docs/kinpage-ecosystem.md#域名分配) separates project documentation (`eachroot.org`), hosted services (`eachroot.com`), and public content and protocols (`ethna.me`).
 
 For sites published to IPFS, these services provide browser access, name resolution, and online hosting.
 
-1. **Public Gateway & Entry Portal — [`ethna.me`](https://ethna.me/)**
+1. **Ethna Gateway — [`ethna.me`](https://ethna.me/)**
    Lets visitors open ENS and IPNS sites directly in a standard browser with zero extensions. The bilingual (English / Chinese) portal showcases how an ENS name like `puremix.eth` maps to an instant web address, supports direct address navigation, and ships with full share cards, SEO metadata, and regional access notices. Sites can be shared in two forms:
    - **Subdomain URL** for everyday sharing — e.g. [`puremix.ethna.me`](https://puremix.ethna.me/)
    - **`/ipns/` Path URL** that preserves the original path and also accepts raw IPNS keys — e.g. [`ethna.me/ipns/puremix.eth/`](https://ethna.me/ipns/puremix.eth/)
 
-   The gateway runs on Cloudflare Workers and is wired to GitHub CI so changes merged to `main` are automatically tested and deployed.
+   The gateway runs on Cloudflare Workers. See the [deployment guide](https://github.com/eachroot/ethna-gateway#部署) for the build configuration.
 
-2. **Self-Hosted DNSLink Resolver — [`dns.ethna.me`](https://dns.ethna.me/dns-query?name=_dnslink.puremix.eth&type=TXT)**
+2. **Ethna DNS — [`dns.ethna.me`](https://dns.ethna.me/dns-query?name=_dnslink.puremix.eth&type=TXT)**
    When the gateway resolves a `.eth` name such as `puremix.eth`, our self-hosted resolver queries Ethereum for its on-chain ENS Content Hash and translates it into a Kubo-compatible DNSLink `TXT` record pointing to the site's current IPNS name or CID. Backed by Redis caching on dedicated infrastructure, it keeps ENS-to-IPNS lookups fast and reliable.
 
-3. **Verified Pinning & Hosting — [Kinpin (`pin.ethna.me`)](https://pin.ethna.me/activate)**
-   Site owners [register an ENS or IPNS name](https://pin.ethna.me/activate) and obtain a site token from the [console](https://pin.ethna.me/console). Kinpin tracks updates and pins the full site, including pages, images, and stylesheets. The hosted URL switches only after the new version has been fetched and verified. Readers can still access the previous version during a sync, and each historical snapshot has its own URL. Kinpage can trigger a sync and check verification status after publishing.
+3. **Verified Pinning & Hosting — [KinPin (`kinpin.eachroot.com`)](https://kinpin.eachroot.com/activate)**
+   Site owners [register an ENS or IPNS name](https://kinpin.eachroot.com/activate) and obtain a site token from the [console](https://kinpin.eachroot.com/console). KinPin tracks updates and pins the full site, including pages, images, and stylesheets. The hosted URL switches only after the new version has been fetched and verified. Readers can still access the previous version during a sync, and each historical snapshot has its own URL. KinPage can trigger a sync and check verification status after publishing.
 
-**Before shutting down your PC**, check that the root CID verified by Kinpin matches the version you just published. Readers can use the hosted URL. With *"Serve verified releases via public gateway"* enabled and `puremix.eth` still pointing to the same source, readers can also keep using `puremix.ethna.me`.
+**Before shutting down your PC**, check that the root CID verified by KinPin matches the version you just published. Readers can use the hosted URL. With *"Serve verified releases via public gateway"* enabled and `puremix.eth` still pointing to the same source, readers can also keep using `puremix.ethna.me`.
 
 ## Screenshots
 
@@ -103,7 +98,7 @@ For sites published to IPFS, these services provide browser access, name resolut
     <td width="50%" align="center" valign="top">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/en/subscription-reader-dark.png">
-        <img src="docs/screenshots/en/subscription-reader.png" alt="Kinpage subscription reader with left icon rail, sidebar, article list header count pill, and rendered post" width="100%">
+        <img src="docs/screenshots/en/subscription-reader.png" alt="KinPage subscription reader with left icon rail, sidebar, article list header count pill, and rendered post" width="100%">
       </picture>
       <br />
       <sub><strong>Subscription Reader</strong> — Left icon rail, sidebar navigation, inline count pill header, and rich Markdown reading view.</sub>
@@ -129,7 +124,7 @@ For sites published to IPFS, these services provide browser access, name resolut
     <td width="50%" align="center" valign="top">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/en/settings-dark.png">
-        <img src="docs/screenshots/en/settings.png" alt="Kinpage layered Global Settings window with instant language switcher and Public IPFS Gateway selector" width="100%">
+        <img src="docs/screenshots/en/settings.png" alt="KinPage layered Global Settings window with instant language switcher and Public IPFS Gateway selector" width="100%">
       </picture>
       <br />
       <sub><strong>Layered Settings &amp; Multi-Language</strong> — Switch languages, Public IPFS Gateways, app icons, and desktop companion settings instantly.</sub>
@@ -139,7 +134,7 @@ For sites published to IPFS, these services provide browser access, name resolut
     <td width="50%" align="center" valign="top">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/en/writing-achievements-dark.png">
-        <img src="docs/screenshots/en/writing-achievements.png" alt="Kinpage Writing Achievements frameless 3D badge showcase with trophy tier, milestone progress, and achievement ID" width="100%">
+        <img src="docs/screenshots/en/writing-achievements.png" alt="KinPage Writing Achievements frameless 3D badge showcase with trophy tier, milestone progress, and achievement ID" width="100%">
       </picture>
       <br />
       <sub><strong>Writing Achievements</strong> — Locally computed frameless 3D badge showcase with trophy tier, milestone progress, and achievement ID.</sub>
@@ -147,7 +142,7 @@ For sites published to IPFS, these services provide browser access, name resolut
     <td width="50%" align="center" valign="top">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/en/year-review-dark.png">
-        <img src="docs/screenshots/en/year-review.png" alt="Kinpage local 4-chapter Writing Year in Review sheet" width="100%">
+        <img src="docs/screenshots/en/year-review.png" alt="KinPage local 4-chapter Writing Year in Review sheet" width="100%">
       </picture>
       <br />
       <sub><strong>Writing Year in Review</strong> — Private, locally generated 4-chapter narrative recap of your writing cadence.</sub>
@@ -162,14 +157,14 @@ For sites published to IPFS, these services provide browser access, name resolut
 - **Quick settings & IPFS:** Click the **IPFS** or **Settings** icon at the bottom of the left icon rail to open docked popovers for node status, Open IPFS Resource, language switch, and **More Settings…**.
 - **Keyboard shortcuts:** `Ctrl+N` new article, `Ctrl+D` quick post, `Ctrl+E` edit current article, `Ctrl+F` toggle list search, `Ctrl+O` open IPFS/IPNS/ENS resource, `Ctrl+,` open Settings.
 
-> Kinpage supports **English**, **Simplified Chinese**, and **Traditional Chinese** — switch languages anytime from **Settings** without restarting. Step-by-step guides for writing, publishing, offline pinning, and service integrations are available in the [full Chinese user guide](windows/README.md).
+> KinPage supports **English**, **Simplified Chinese**, and **Traditional Chinese** — switch languages anytime from **Settings** without restarting. Step-by-step guides for writing, publishing, offline pinning, and service integrations are available in the [full Chinese user guide](windows/README.md).
 
 ## Build from Source
 
 **Prerequisites:** Windows x64, Git, [Go 1.27.4](https://go.dev/dl/) (or compatible toolchain), [Bun](https://bun.sh/), WebView2 Runtime, and [7-Zip](https://www.7-zip.org/) (only required for installer packaging).
 
 ```powershell
-git clone https://github.com/puremixlab/kinpage.git
+git clone https://github.com/eachroot/kinpage.git
 cd kinpage/windows
 bun install --frozen-lockfile
 powershell -NoProfile -File scripts/prepare-kubo.ps1
@@ -186,8 +181,8 @@ Run all commands from `windows/`:
 | `bun run check` | Run full quality checks: docs, `gofmt`, `go vet`, tooling/release tests, Go tests |
 | `bun run check:docs` | Lightweight check for [documentation-only changes](docs/git-workflow.md#纯文档检查) (Git + Bun only) |
 | `bun run security:check` | Run dependency vulnerability audit (requires network access) |
-| `bun run build:exe` | Quickly compile `Kinpage.exe` and runtime resources into `windows/build/exe/windows-amd64/` (skips installer packaging) |
-| `bun run build` | Package the desktop app and installer into `windows/build/windows-amd64/` (close Kinpage/Kubo first) |
+| `bun run build:exe` | Quickly compile `KinPage.exe` and runtime resources into `windows/build/exe/windows-amd64/` (skips installer packaging) |
+| `bun run build` | Package the desktop app and installer into `windows/build/windows-amd64/` (close KinPage/Kubo first) |
 
 ## Tech Stack
 
@@ -202,11 +197,11 @@ Run all commands from `windows/`:
 - [Changelog](CHANGELOG.md) — version history and unreleased changes.
 - [Logo & Branding](docs/branding/README.md) — brand guidelines and SVG assets.
 - [Contributing](CONTRIBUTING.md) · [Git Workflow](docs/git-workflow.md) · [Releasing](docs/releasing.md) — development and release workflows.
-- [Security Policy](SECURITY.md) · [Privacy Policy](PRIVACY.md) · [Issues](https://github.com/puremixlab/kinpage/issues) — vulnerability reporting, privacy details, bugs, and feature requests.
+- [Security Policy](SECURITY.md) · [Privacy Policy](PRIVACY.md) · [Issues](https://github.com/eachroot/kinpage/issues) — vulnerability reporting, privacy details, bugs, and feature requests.
 
 ## Acknowledgements
 
-Kinpage (邻页) is an independent Windows native app inspired by and derived from [Planetable/Planet](https://github.com/Planetable/Planet). Built with [MyGo](https://github.com/egoist/mygo) and [IPFS Kubo](https://github.com/ipfs/kubo).
+KinPage (邻页) is an independent Windows native app inspired by and derived from [Planetable/Planet](https://github.com/Planetable/Planet). Built with [MyGo](https://github.com/egoist/mygo) and [IPFS Kubo](https://github.com/ipfs/kubo).
 
 ## License
 

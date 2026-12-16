@@ -6,7 +6,7 @@
       <h1>{{ article.title|default:"Untitled post"|escape }}</h1>
       {% if planet.authorName %}<p class="byline">{{ planet.authorName|escape }}</p>{% endif %}
     </header>
-    {% if article.externalLink %}<p><a href="{{ article.externalLink|escape }}">Open {{ article.linkHost|default:"external link"|escape }} <span aria-hidden="true">↗</span></a></p>{% endif %}
+    {% if article.externalLink %}<p><a href="{{ article.externalLink|escape }}">Open {{ article.linkHost|default:"external link"|escape }}</a></p>{% endif %}
     {% if article.articleCover %}<img class="reading-cover" src="./{{ article.articleCover|escape }}" alt="" decoding="async">{% endif %}
     {% if article.hasVideo %}<video controls playsinline preload="none" src="./{{ article.videoFilename|escape }}"></video>{% endif %}
     {% if article.hasAudio %}<audio controls preload="metadata" aria-label="Article audio" src="./{{ article.audioFilename|escape }}"></audio>{% endif %}

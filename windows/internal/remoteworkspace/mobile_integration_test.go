@@ -3,9 +3,7 @@ package remoteworkspace
 import (
 	"bytes"
 	"context"
-	"encoding/base64"
 	"encoding/json"
-	"encoding/pem"
 	"image"
 	"image/color"
 	"image/jpeg"
@@ -72,16 +70,12 @@ func startTestRelay(t *testing.T, ctx context.Context, binary string) *url.URL {
 }
 
 func TestPairedMobileClientRecoversSharedPublication(t *testing.T) {
-	mobileDir := os.Getenv("KINPAGE_MOBILE_CLIENT_DIR")
-	if mobileDir == "" {
-		t.Skip("set KINPAGE_MOBILE_CLIENT_DIR to the TypeScript companion client checkout")
+	binary := os.Getenv("KINPAGE_RELAY_BINARY")
+	if binary == "" {
+		t.Skip("set KINPAGE_RELAY_BINARY to the compiled standalone KinLink relay executable")
 	}
 	ctx, cancel := context.WithTimeout(t.Context(), 45*time.Second)
 	defer cancel()
-	binary := os.Getenv("KINPAGE_RELAY_BINARY")
-	if binary == "" {
-		t.Fatal("set KINPAGE_RELAY_BINARY to the compiled standalone kin-remote executable")
-	}
 	dir := t.TempDir()
 	root := filepath.Join(dir, "desktop")
 	library, err := store.Open(root)
@@ -118,40 +112,106 @@ func TestPairedMobileClientRecoversSharedPublication(t *testing.T) {
 		}, http.HandlerFunc(api.ServePairedMobile))
 	}
 	host, hostID, stopDesktop := openDesktop(library)
-	link, _ := newTestPairing(t, host)
+	link, code := newTestPairing(t, host)
+	q := link.Query()
+	if q.Get("v") != "1" || q.Get("relay") != server.URL || q.Get("host") != hostID || !keyPattern.MatchString(code) {
+		t.Fatal("invalid kinlink://pair offer")
+	}
 	token, err := newKey()
 	if err != nil {
 		t.Fatal(err)
 	}
+	// Simulate the Android wire format through the real relay. Keep the pairing
+	// code and device token in memory and use only the test server's TLS trust.
+	const lostReceipt = 0
+	const tasksPath = "mobile/publish-tasks"
+	const operationID = "f6e595ad-286c-48f6-a1d9-1e8ec0d3c9d3"
+	const articleID = "ef62d160-8da1-41fb-b397-8b19c246086d"
+	send := func(path, desktopID string, body any, want int, result any) {
+		t.Helper()
+		method := http.MethodGet
+		var buf bytes.Buffer
+		if body != nil {
+			method = http.MethodPost
+			if err := json.NewEncoder(&buf).Encode(body); err != nil {
+				t.Fatal(err)
+			}
+		}
+		req, err := http.NewRequestWithContext(ctx, method, server.URL+desktopPath+hostID+"/"+path, &buf)
+		if err != nil {
+			t.Fatal(err)
+		}
+		req.Header.Set("Authorization", "Bearer "+token)
+		if desktopID != "" {
+			req.Header.Set("X-KinLink-Desktop-Id", desktopID)
+		}
+		if body != nil {
+			req.Header.Set("Content-Type", "application/json")
+			req.GetBody = nil // Explicitly retry lost receipts instead of letting Transport replay the POST.
+			if path == tasksPath {
+				req.Header.Set("Idempotency-Key", operationID)
+			}
+		}
+		res, err := server.Client().Do(req)
+		if err != nil {
+			if want == lostReceipt {
+				return
+			}
+			t.Fatal(err)
+		}
+		defer res.Body.Close()
+		if res.StatusCode != want {
+			t.Fatalf("%s %s: got %d, want %d", method, path, res.StatusCode, want)
+		}
+		if result != nil {
+			if err := json.NewDecoder(res.Body).Decode(result); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	pair := map[string]string{"code": code, "name": "Test Android"}
+	var paired struct{ HostID, DesktopID, Name string }
+	send("pair", "", pair, lostReceipt, nil)
+	send("pair", "", pair, http.StatusOK, &paired)
+	if !droppedPair.Load() || paired.HostID != hostID || paired.DesktopID == "" || paired.Name != "Windows for test" {
+		t.Fatal("failed to recover the pairing receipt")
+	}
+	var workspace struct {
+		DesktopID            string
+		PublishTasksVersion  int
+		PublishImagesVersion int
+		Sites                []store.PublishSite
+	}
+	send("mobile/workspace", "", nil, http.StatusOK, &workspace)
+	if workspace.DesktopID != paired.DesktopID || workspace.PublishTasksVersion != 1 || workspace.PublishImagesVersion != 1 ||
+		len(workspace.Sites) != 1 || !strings.EqualFold(workspace.Sites[0].ID, site.ID) || !workspace.Sites[0].CanPublish {
+		t.Fatal("paired desktop returned an unexpected workspace")
+	}
+	checkMismatch := func(id string, body any) {
+		t.Helper()
+		var failure struct{ Error string }
+		send(tasksPath, id, body, http.StatusPreconditionFailed, &failure)
+		if failure.Error != "desktop_mismatch" {
+			t.Fatal("expected the desktop to reject a mismatched workspace")
+		}
+	}
+	checkMismatch("", nil)
+	checkMismatch(testDesktopID, nil)
+
 	photo := image.NewRGBA(image.Rect(0, 0, 24, 16))
 	photo.Set(8, 8, color.RGBA{R: 104, G: 192, B: 216, A: 255})
 	var jpegBytes bytes.Buffer
 	if err := jpeg.Encode(&jpegBytes, photo, nil); err != nil {
 		t.Fatal(err)
 	}
-	pairing, _ := json.Marshal(map[string]string{
-		"link": link.String(), "token": token, "jpeg": base64.StdEncoding.EncodeToString(jpegBytes.Bytes()),
-	})
-	pairingFile := filepath.Join(dir, "pairing.json")
-	cert := filepath.Join(dir, "relay-ca.pem")
-	if err := os.WriteFile(pairingFile, pairing, 0600); err != nil {
-		t.Fatal(err)
+	draft := map[string]any{
+		"siteId": site.ID, "articleId": articleID, "title": "Field notes",
+		"content": map[string]any{"markdown": "Original confirmed body.\n", "jpeg": jpegBytes.Bytes()},
 	}
-	if err := os.WriteFile(cert, pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: server.Certificate().Raw}), 0600); err != nil {
-		t.Fatal(err)
-	}
-	runClient := func(phase, taskID, desktopTaskID string) {
-		t.Helper()
-		cmd := exec.CommandContext(ctx, "node", filepath.Join("..", "..", "testdata", "mobile-publish-client.mjs"),
-			phase, mobileDir, server.URL, filepath.Join(dir, "mobile.db"), site.ID, taskID, desktopTaskID, pairingFile)
-		cmd.Env = append(os.Environ(), "NODE_EXTRA_CA_CERTS="+cert)
-		if output, err := cmd.CombinedOutput(); err != nil {
-			t.Fatalf("paired mobile client %s: %v\n%s", phase, err, output)
-		}
-	}
-	runClient("drop", "", "")
+	send(tasksPath, paired.DesktopID, draft, lostReceipt, nil)
+	checkMismatch(testDesktopID, draft)
 	jobs := library.PublishJobs()
-	if len(jobs) != 1 || jobs[0].Task.Status != store.PublishAccepted || len(host.Status().Devices) != 1 {
+	if !droppedTask.Load() || len(jobs) != 1 || jobs[0].Task.Status != store.PublishAccepted || len(host.Status().Devices) != 1 {
 		t.Fatal("expected one persisted pairing and one accepted publish task")
 	}
 	taskID := jobs[0].Task.TaskID
@@ -159,7 +219,7 @@ func TestPairedMobileClientRecoversSharedPublication(t *testing.T) {
 	waitUntil(t, func() bool {
 		return relayDesktopStatus(t.Context(), server, hostID) == http.StatusServiceUnavailable
 	})
-	runClient("offline", "", "")
+	send("mobile/workspace", "", nil, http.StatusServiceUnavailable, nil)
 	library, err = store.Open(root)
 	if err != nil {
 		t.Fatal(err)
@@ -180,7 +240,12 @@ func TestPairedMobileClientRecoversSharedPublication(t *testing.T) {
 		}
 	}
 	setStatus(taskID, store.PublishPublishing)
-	runClient("replay", taskID, "")
+	var receipt store.PublishTask
+	send(tasksPath, paired.DesktopID, draft, http.StatusOK, &receipt)
+	if receipt.TaskID != taskID || receipt.DesktopID != paired.DesktopID || receipt.Status != store.PublishPublishing ||
+		receipt.Source != store.PublishMobile || !strings.EqualFold(receipt.ArticleID, articleID) {
+		t.Fatal("replay did not return the original publication")
+	}
 	articles, err := library.ListArticles(site.ID)
 	if err != nil || len(articles) != 1 || len(library.PublishJobs()) != 1 {
 		t.Fatalf("after relay receipt loss and restart: %d articles, %d tasks, %v", len(articles), len(library.PublishJobs()), err)
@@ -200,16 +265,30 @@ func TestPairedMobileClientRecoversSharedPublication(t *testing.T) {
 	if err != nil || !bytes.Contains(page, []byte(`src="`+imageName+`"`)) {
 		t.Fatal("published HTML does not use the staged attachment", err)
 	}
-	t.Logf("After lost receipts and reopening both stores: 1 article, 1 task (%s)", taskID)
 	desktopTask, err := library.AcceptDesktopPublication(site.ID, "")
 	if err != nil {
 		t.Fatal(err)
 	}
 	setStatus(taskID, store.PublishCompleted)
 	setStatus(desktopTask.TaskID, store.PublishCompleted)
-	runClient("complete", taskID, desktopTask.TaskID)
+	expected := map[string]string{taskID: store.PublishMobile, desktopTask.TaskID: store.PublishDesktop}
+	for id, source := range expected {
+		var task store.PublishTask
+		send(tasksPath+"/"+id, paired.DesktopID, nil, http.StatusOK, &task)
+		if task.TaskID != id || task.Source != source || task.Status != store.PublishCompleted {
+			t.Fatal("wrong task details after completion")
+		}
+	}
+	var recent struct{ Tasks []store.PublishTask }
+	send(tasksPath+"?limit=50", paired.DesktopID, nil, http.StatusOK, &recent)
+	for _, task := range recent.Tasks {
+		delete(expected, task.TaskID)
+	}
+	if len(recent.Tasks) != 2 || len(expected) != 0 {
+		t.Fatal("expected both mobile and desktop publications in the shared queue")
+	}
 	if err := host.Revoke(deviceID(server.URL, token)); err != nil {
 		t.Fatal(err)
 	}
-	runClient("revoked", "", "")
+	send("mobile/workspace", "", nil, http.StatusUnauthorized, nil)
 }

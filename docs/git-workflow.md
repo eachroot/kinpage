@@ -1,6 +1,6 @@
 # Git 协作与版本管理
 
-本仓库的主协作入口是 [GitHub](https://github.com/Stdq123/planet-windows)。`main` 保持可构建，通过短期分支和 Pull Request 合并改动。以下命令使用 PowerShell，在仓库根目录执行，另有说明的除外。
+本仓库的主协作入口是 [GitHub](https://github.com/eachroot/kinpage)。`main` 保持可构建，通过短期分支和 Pull Request 合并改动。以下命令使用 PowerShell，在仓库根目录执行，另有说明的除外。
 
 ## 开始开发
 

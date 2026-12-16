@@ -16,7 +16,7 @@ if (-not (Test-Path -LiteralPath $SevenZip -PathType Leaf)) { throw "7-Zip not f
 if ([System.IO.Path]::GetFileName($InstallerName) -ne $InstallerName) { throw 'InstallerName must be a file name, not a path.' }
 $installerName = $InstallerName
 $installer = Join-Path $bundle $installerName
-$files = @('Kinpage.exe', 'icon.png', 'ipfs.exe', 'kubo-LICENSE.txt', 'kubo-LICENSE-MIT.txt', 'kubo-LICENSE-APACHE.txt', 'LICENSE-PLANET.txt', 'THIRD-PARTY-NOTICES.txt', 'KUBO-BUILDINFO.txt', 'KUBO-DEPENDENCY-LICENSES.txt')
+$files = @('KinPage.exe', 'icon.png', 'ipfs.exe', 'kubo-LICENSE.txt', 'kubo-LICENSE-MIT.txt', 'kubo-LICENSE-APACHE.txt', 'LICENSE-PLANET.txt', 'THIRD-PARTY-NOTICES.txt', 'KUBO-BUILDINFO.txt', 'KUBO-DEPENDENCY-LICENSES.txt')
 if (-not (Test-Path -LiteralPath $installer -PathType Leaf)) { throw "Installer not found: $installer" }
 $installerHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $installer).Hash.ToLowerInvariant()
 
@@ -61,7 +61,7 @@ foreach ($name in $files) {
     if ($archiveHash -ne $diskHash) { throw "Installer and standalone payload differ: $name" }
     $results += [pscustomobject]@{ file = $name; sha256 = $diskHash }
 }
-$signatures = @('Kinpage.exe', $installerName, 'ipfs.exe') | ForEach-Object {
+$signatures = @('KinPage.exe', $installerName, 'ipfs.exe') | ForEach-Object {
     $result = Get-AuthenticodeSignature -LiteralPath (Join-Path $bundle $_)
     [pscustomobject]@{ file = $_; status = [string]$result.Status }
 }
@@ -83,8 +83,11 @@ if ($MsixPath) {
     $zip = [System.IO.Compression.ZipFile]::OpenRead($msix)
     try {
         foreach ($result in $results) {
-            $matches = @($zip.Entries | Where-Object { $_.FullName -ieq $result.file })
-            if ($matches.Count -ne 1 -or $matches[0].FullName -cne $result.file) { throw "MSIX must have exactly one $($result.file) entry." }
+            # The original Store manifest activates Kinpage.exe. Require that
+            # exact path once and compare its bytes with standalone KinPage.exe.
+            $msixName = if ($result.file -ceq 'KinPage.exe') { 'Kinpage.exe' } else { $result.file }
+            $matches = @($zip.Entries | Where-Object { $_.FullName -ieq $msixName })
+            if ($matches.Count -ne 1 -or $matches[0].FullName -cne $msixName) { throw "MSIX must have exactly one $msixName entry." }
             $entry = $matches[0].Open()
             try { $archiveHash = Get-StreamSHA256 $entry } finally { $entry.Dispose() }
             if ($archiveHash -cne $result.sha256) { throw "MSIX and standalone payload differ: $($result.file)" }

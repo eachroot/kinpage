@@ -17,21 +17,21 @@ import (
 	cidlib "github.com/ipfs/go-cid"
 )
 
-const DefaultKinpinBaseURL = "https://kinpin.eachroot.com"
+const DefaultKinPinBaseURL = "https://kinpin.eachroot.com"
 
 var kinpinSlugPattern = regexp.MustCompile(`^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$`)
 var kinpinPeerIDPattern = regexp.MustCompile(`^[1-9A-HJ-NP-Za-km-z]{16,128}$`)
 
-// ValidKinpinSlug reports whether slug satisfies Kinpage Hosting's rules:
+// ValidKinPinSlug reports whether slug satisfies KinPin's rules:
 // 1-40 lowercase ASCII letters, digits, or hyphens; starts and ends with a
 // letter or digit; no consecutive hyphens.
-func ValidKinpinSlug(slug string) bool {
+func ValidKinPinSlug(slug string) bool {
 	return kinpinSlugPattern.MatchString(slug) && !strings.Contains(slug, "--")
 }
 
-// ValidKinpinSource performs basic syntactic validation for an ENS name, native
+// ValidKinPinSource performs basic syntactic validation for an ENS name, native
 // IPNS key name, /ipns/<name>, or ipns://<name>.
-func ValidKinpinSource(source string) bool {
+func ValidKinPinSource(source string) bool {
 	s := strings.TrimSpace(source)
 	if s == "" || len(s) > 255 || strings.ContainsAny(s, " \t\r\n?#\\") {
 		return false
@@ -50,13 +50,13 @@ func isLoopbackHost(host string) bool {
 	return false
 }
 
-// KinpinServerOrigin normalizes and validates the Kinpage Hosting API base URL.
+// KinPinServerOrigin normalizes and validates the KinPin API base URL.
 // Plain HTTP is permitted only for loopback hosts (e.g. http://localhost:8790);
 // remote deployments must use HTTPS.
-func KinpinServerOrigin(value string) (string, error) {
+func KinPinServerOrigin(value string) (string, error) {
 	value = strings.TrimSpace(value)
 	if value == "" {
-		value = DefaultKinpinBaseURL
+		return "", errors.New("请输入 KinPin 服务地址")
 	}
 	if !strings.Contains(value, "://") {
 		hostPart := value
@@ -75,26 +75,26 @@ func KinpinServerOrigin(value string) (string, error) {
 	}
 	u, err := url.Parse(value)
 	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.User != nil || u.RawQuery != "" || u.ForceQuery || u.Fragment != "" || u.RawPath != "" || (u.Path != "" && u.Path != "/") || strings.ContainsAny(value, "\r\n\\") || strings.HasSuffix(u.Host, ":") {
-		return "", errors.New("Kinpin 服务地址必须是有效的 HTTP(仅本机) 或 HTTPS 地址，不含路径和凭据")
+		return "", errors.New("KinPin 服务地址必须是有效的 HTTP(仅本机) 或 HTTPS 地址，不含路径和凭据")
 	}
 	host := u.Hostname()
 	if host == "" || strings.Contains(host, "%") || (net.ParseIP(host) == nil && (len(host) > 253 || !plausibleServerHost.MatchString(host))) {
-		return "", errors.New("Kinpin 服务地址无效")
+		return "", errors.New("KinPin 服务地址无效")
 	}
 	if u.Scheme == "http" && !isLoopbackHost(host) {
-		return "", errors.New("远程 Kinpin 服务地址必须使用 HTTPS")
+		return "", errors.New("远程 KinPin 服务地址必须使用 HTTPS")
 	}
 	if port := u.Port(); port != "" {
 		n, e := strconv.Atoi(port)
 		if e != nil || n < 1 || n > 65535 {
-			return "", errors.New("Kinpin 服务端口无效")
+			return "", errors.New("KinPin 服务端口无效")
 		}
 	}
 	return u.Scheme + "://" + strings.ToLower(u.Host), nil
 }
 
-// KinpinSnapshot describes a single verified snapshot returned by Kinpage Hosting.
-type KinpinSnapshot struct {
+// KinPinSnapshot describes a single verified snapshot returned by KinPin.
+type KinPinSnapshot struct {
 	ID         string `json:"id"`
 	CID        string `json:"cid"`
 	Path       string `json:"path"`
@@ -102,8 +102,8 @@ type KinpinSnapshot struct {
 	URL        string `json:"url"`
 }
 
-// KinpinSite describes a registered site and its sync/snapshot state.
-type KinpinSite struct {
+// KinPinSite describes a registered site and its sync/snapshot state.
+type KinPinSite struct {
 	Slug        string           `json:"slug"`
 	Source      string           `json:"source"`
 	Status      string           `json:"status"`
@@ -112,12 +112,12 @@ type KinpinSite struct {
 	LastChecked string           `json:"lastChecked,omitempty"`
 	Observed    string           `json:"observed,omitempty"`
 	LastError   string           `json:"lastError,omitempty"`
-	Current     *KinpinSnapshot  `json:"current,omitempty"`
-	Snapshots   []KinpinSnapshot `json:"snapshots"`
+	Current     *KinPinSnapshot  `json:"current,omitempty"`
+	Snapshots   []KinPinSnapshot `json:"snapshots"`
 }
 
-// KinpinConfigInfo is the non-secret summary of a site's saved Kinpin config.
-type KinpinConfigInfo struct {
+// KinPinConfigInfo is the non-secret summary of a site's saved KinPin config.
+type KinPinConfigInfo struct {
 	Configured bool   `json:"configured"`
 	Server     string `json:"server,omitempty"`
 	Slug       string `json:"slug,omitempty"`
@@ -126,13 +126,13 @@ type KinpinConfigInfo struct {
 	LastCID    string `json:"lastCid,omitempty"`
 }
 
-// KinpinAPIError captures a structured HTTP error returned by Kinpage Hosting.
-type KinpinAPIError struct {
+// KinPinAPIError captures a structured HTTP error returned by KinPin.
+type KinPinAPIError struct {
 	StatusCode int
 	Message    string
 }
 
-func (e *KinpinAPIError) Error() string {
+func (e *KinPinAPIError) Error() string {
 	var hint string
 	switch e.StatusCode {
 	case http.StatusBadRequest:
@@ -140,13 +140,13 @@ func (e *KinpinAPIError) Error() string {
 	case http.StatusUnauthorized:
 		hint = "管理令牌缺失或无效，请核对 API 地址和令牌"
 	case http.StatusNotFound:
-		hint = "站点尚未在 Kinpin 登记"
+		hint = "站点尚未在 KinPin 登记"
 	case http.StatusConflict:
 		hint = "该 slug 已绑定其他来源，请更换 slug 或使用原来源"
 	case http.StatusInternalServerError:
 		hint = "服务端保存失败，请稍后重试"
 	default:
-		hint = fmt.Sprintf("Kinpin 返回 HTTP %d", e.StatusCode)
+		hint = fmt.Sprintf("KinPin 返回 HTTP %d", e.StatusCode)
 	}
 	if strings.TrimSpace(e.Message) != "" {
 		return hint + "（" + strings.TrimSpace(e.Message) + "）"
@@ -162,9 +162,9 @@ func canonicalCIDString(raw string) (string, bool) {
 	return cidlib.NewCidV1(c.Type(), c.Hash()).String(), true
 }
 
-// KinpinPathMatchesCID checks whether a Kinpin snapshot path (e.g. "/ipfs/<CID>")
+// KinPinPathMatchesCID checks whether a KinPin snapshot path (e.g. "/ipfs/<CID>")
 // refers to the root of expectedCID, normalizing CIDv0 and CIDv1 encodings.
-func KinpinPathMatchesCID(snapshotPath, expectedCID string) bool {
+func KinPinPathMatchesCID(snapshotPath, expectedCID string) bool {
 	want, ok := canonicalCIDString(expectedCID)
 	if !ok {
 		return false
@@ -181,20 +181,20 @@ func KinpinPathMatchesCID(snapshotPath, expectedCID string) bool {
 	return ok && got == want
 }
 
-// KinpinSiteMatchesCID reports whether site.Current is present and matches expectedCID.
-func KinpinSiteMatchesCID(site KinpinSite, expectedCID string) bool {
+// KinPinSiteMatchesCID reports whether site.Current is present and matches expectedCID.
+func KinPinSiteMatchesCID(site KinPinSite, expectedCID string) bool {
 	if site.Current == nil {
 		return false
 	}
-	return KinpinPathMatchesCID(site.Current.Path, expectedCID)
+	return KinPinPathMatchesCID(site.Current.Path, expectedCID)
 }
 
-func parseKinpinAPIError(statusCode int, body []byte) error {
+func parseKinPinAPIError(statusCode int, body []byte) error {
 	var errBody struct {
 		Error string `json:"error"`
 	}
 	_ = json.Unmarshal(body, &errBody)
-	return &KinpinAPIError{StatusCode: statusCode, Message: errBody.Error}
+	return &KinPinAPIError{StatusCode: statusCode, Message: errBody.Error}
 }
 
 func (c *Client) kinpinDo(method, endpoint, token string, body any, out any, expectedStatuses ...int) (int, error) {
@@ -215,11 +215,11 @@ func (c *Client) kinpinDoContext(ctx context.Context, method, endpoint, token st
 	}
 	req, err := http.NewRequestWithContext(ctx, method, endpoint, bodyReader)
 	if err != nil {
-		return 0, errors.New("Kinpin 服务地址无效")
+		return 0, errors.New("KinPin 服务地址无效")
 	}
 	if token != "" {
 		if !validToken(token) {
-			return 0, errors.New("Kinpin 管理令牌无效")
+			return 0, errors.New("KinPin 管理令牌无效")
 		}
 		req.Header.Set("Authorization", "Bearer "+token)
 	}
@@ -229,12 +229,12 @@ func (c *Client) kinpinDoContext(ctx context.Context, method, endpoint, token st
 	req.Header.Set("Accept", "application/json")
 	resp, err := c.http.Do(req)
 	if err != nil {
-		return 0, errors.New("无法连接 Kinpin 服务")
+		return 0, errors.New("无法连接 KinPin 服务")
 	}
 	defer resp.Body.Close()
 	b, err := io.ReadAll(io.LimitReader(resp.Body, (512<<10)+1))
 	if err != nil || len(b) > 512<<10 {
-		return resp.StatusCode, errors.New("Kinpin 服务响应无效")
+		return resp.StatusCode, errors.New("KinPin 服务响应无效")
 	}
 	okStatus := false
 	for _, s := range expectedStatuses {
@@ -244,19 +244,19 @@ func (c *Client) kinpinDoContext(ctx context.Context, method, endpoint, token st
 		}
 	}
 	if !okStatus {
-		return resp.StatusCode, parseKinpinAPIError(resp.StatusCode, b)
+		return resp.StatusCode, parseKinPinAPIError(resp.StatusCode, b)
 	}
 	if out != nil {
 		if err := json.Unmarshal(b, out); err != nil {
-			return resp.StatusCode, errors.New("Kinpin 服务响应格式无效")
+			return resp.StatusCode, errors.New("KinPin 服务响应格式无效")
 		}
 	}
 	return resp.StatusCode, nil
 }
 
-// KinpinHealth calls GET /healthz without authentication to verify reachability.
-func (c *Client) KinpinHealth(server string) error {
-	origin, err := KinpinServerOrigin(server)
+// KinPinHealth calls GET /healthz without authentication to verify reachability.
+func (c *Client) KinPinHealth(server string) error {
+	origin, err := KinPinServerOrigin(server)
 	if err != nil {
 		return err
 	}
@@ -267,48 +267,48 @@ func (c *Client) KinpinHealth(server string) error {
 		return err
 	}
 	if out.Status != "ok" {
-		return errors.New("Kinpin 健康检查返回异常状态")
+		return errors.New("KinPin 健康检查返回异常状态")
 	}
 	return nil
 }
 
-// KinpinListSites calls GET /api/v1/sites.
-func (c *Client) KinpinListSites(server, token string) ([]KinpinSite, error) {
-	origin, err := KinpinServerOrigin(server)
+// KinPinListSites calls GET /api/v1/sites.
+func (c *Client) KinPinListSites(server, token string) ([]KinPinSite, error) {
+	origin, err := KinPinServerOrigin(server)
 	if err != nil {
 		return nil, err
 	}
 	if !validToken(token) {
-		return nil, errors.New("Kinpin 管理令牌无效")
+		return nil, errors.New("KinPin 管理令牌无效")
 	}
-	var sites []KinpinSite
+	var sites []KinPinSite
 	if _, err := c.kinpinDo(http.MethodGet, origin+"/api/v1/sites", token, nil, &sites, http.StatusOK); err != nil {
 		return nil, err
 	}
 	return sites, nil
 }
 
-// KinpinVerify checks both GET /healthz connectivity and Bearer token authorization.
-func (c *Client) KinpinVerify(server, token string) error {
-	if err := c.KinpinHealth(server); err != nil {
+// KinPinVerify checks both GET /healthz connectivity and Bearer token authorization.
+func (c *Client) KinPinVerify(server, token string) error {
+	if err := c.KinPinHealth(server); err != nil {
 		return err
 	}
-	_, err := c.KinpinListSites(server, token)
+	_, err := c.KinPinListSites(server, token)
 	return err
 }
 
-// ValidKinpinPeerID reports whether peerID is a plausible base58 IPFS peer ID.
-func ValidKinpinPeerID(peerID string) bool {
+// ValidKinPinPeerID reports whether peerID is a plausible base58 IPFS peer ID.
+func ValidKinPinPeerID(peerID string) bool {
 	return kinpinPeerIDPattern.MatchString(peerID)
 }
 
-// KinpinSwarmAddress builds the secure WebSocket swarm multiaddr for a
-// configured HTTPS Kinpin server and a validated peer ID.
-func KinpinSwarmAddress(server, peerID string) (string, bool) {
-	if !ValidKinpinPeerID(peerID) {
+// KinPinSwarmAddress builds the secure WebSocket swarm multiaddr for a
+// configured HTTPS KinPin server and a validated peer ID.
+func KinPinSwarmAddress(server, peerID string) (string, bool) {
+	if !ValidKinPinPeerID(peerID) {
 		return "", false
 	}
-	origin, err := KinpinServerOrigin(server)
+	origin, err := KinPinServerOrigin(server)
 	if err != nil {
 		return "", false
 	}
@@ -333,22 +333,22 @@ func KinpinSwarmAddress(server, peerID string) (string, bool) {
 	return "/" + protocol + "/" + host + "/tcp/" + port + tls + "/ws/p2p/" + peerID, true
 }
 
-func (c *Client) kinpinRegisterSite(server, token, slug, source string) (KinpinSite, int, error) {
-	origin, err := KinpinServerOrigin(server)
+func (c *Client) kinpinRegisterSite(server, token, slug, source string) (KinPinSite, int, error) {
+	origin, err := KinPinServerOrigin(server)
 	if err != nil {
-		return KinpinSite{}, 0, err
+		return KinPinSite{}, 0, err
 	}
 	if !validToken(token) {
-		return KinpinSite{}, 0, errors.New("Kinpin 管理令牌无效")
+		return KinPinSite{}, 0, errors.New("KinPin 管理令牌无效")
 	}
-	if !ValidKinpinSlug(slug) {
-		return KinpinSite{}, 0, errors.New("Kinpin 站点标识（slug）无效")
+	if !ValidKinPinSlug(slug) {
+		return KinPinSite{}, 0, errors.New("KinPin 站点标识（slug）无效")
 	}
 	source = strings.TrimSpace(source)
-	if !ValidKinpinSource(source) {
-		return KinpinSite{}, 0, errors.New("Kinpin 来源名称无效")
+	if !ValidKinPinSource(source) {
+		return KinPinSite{}, 0, errors.New("KinPin 来源名称无效")
 	}
-	var site KinpinSite
+	var site KinPinSite
 	status, err := c.kinpinDo(http.MethodPost, origin+"/api/v1/sites", token, map[string]string{
 		"slug":   slug,
 		"source": source,
@@ -356,68 +356,68 @@ func (c *Client) kinpinRegisterSite(server, token, slug, source string) (KinpinS
 	return site, status, err
 }
 
-// KinpinRegisterSite calls POST /api/v1/sites to register a site.
-func (c *Client) KinpinRegisterSite(server, token, slug, source string) (KinpinSite, error) {
+// KinPinRegisterSite calls POST /api/v1/sites to register a site.
+func (c *Client) KinPinRegisterSite(server, token, slug, source string) (KinPinSite, error) {
 	site, _, err := c.kinpinRegisterSite(server, token, slug, source)
 	return site, err
 }
 
-// KinpinSiteStatus calls GET /api/v1/sites/{slug}.
-func (c *Client) KinpinSiteStatus(server, token, slug string) (KinpinSite, error) {
-	return c.KinpinSiteStatusContext(context.Background(), server, token, slug)
+// KinPinSiteStatus calls GET /api/v1/sites/{slug}.
+func (c *Client) KinPinSiteStatus(server, token, slug string) (KinPinSite, error) {
+	return c.KinPinSiteStatusContext(context.Background(), server, token, slug)
 }
 
-func (c *Client) KinpinSiteStatusContext(ctx context.Context, server, token, slug string) (KinpinSite, error) {
-	origin, err := KinpinServerOrigin(server)
+func (c *Client) KinPinSiteStatusContext(ctx context.Context, server, token, slug string) (KinPinSite, error) {
+	origin, err := KinPinServerOrigin(server)
 	if err != nil {
-		return KinpinSite{}, err
+		return KinPinSite{}, err
 	}
 	if !validToken(token) {
-		return KinpinSite{}, errors.New("Kinpin 管理令牌无效")
+		return KinPinSite{}, errors.New("KinPin 管理令牌无效")
 	}
-	if !ValidKinpinSlug(slug) {
-		return KinpinSite{}, errors.New("Kinpin 站点标识（slug）无效")
+	if !ValidKinPinSlug(slug) {
+		return KinPinSite{}, errors.New("KinPin 站点标识（slug）无效")
 	}
-	var site KinpinSite
+	var site KinPinSite
 	_, err = c.kinpinDoContext(ctx, http.MethodGet, origin+"/api/v1/sites/"+url.PathEscape(slug), token, nil, &site, http.StatusOK)
 	return site, err
 }
 
-// KinpinSyncSite calls POST /api/v1/sites/{slug}/sync with an empty request body.
-func (c *Client) KinpinSyncSite(server, token, slug string) (KinpinSite, error) {
-	origin, err := KinpinServerOrigin(server)
+// KinPinSyncSite calls POST /api/v1/sites/{slug}/sync with an empty request body.
+func (c *Client) KinPinSyncSite(server, token, slug string) (KinPinSite, error) {
+	origin, err := KinPinServerOrigin(server)
 	if err != nil {
-		return KinpinSite{}, err
+		return KinPinSite{}, err
 	}
 	if !validToken(token) {
-		return KinpinSite{}, errors.New("Kinpin 管理令牌无效")
+		return KinPinSite{}, errors.New("KinPin 管理令牌无效")
 	}
-	if !ValidKinpinSlug(slug) {
-		return KinpinSite{}, errors.New("Kinpin 站点标识（slug）无效")
+	if !ValidKinPinSlug(slug) {
+		return KinPinSite{}, errors.New("KinPin 站点标识（slug）无效")
 	}
-	var site KinpinSite
+	var site KinPinSite
 	_, err = c.kinpinDo(http.MethodPost, origin+"/api/v1/sites/"+url.PathEscape(slug)+"/sync", token, nil, &site, http.StatusAccepted)
 	return site, err
 }
 
-// KinpinSyncer abstracts the Kinpin client calls needed during publish/sync.
-type KinpinSyncer interface {
-	KinpinRegisterSite(server, token, slug, source string) (KinpinSite, error)
-	KinpinSyncSite(server, token, slug string) (KinpinSite, error)
+// KinPinSyncer abstracts the KinPin client calls needed during publish/sync.
+type KinPinSyncer interface {
+	KinPinRegisterSite(server, token, slug, source string) (KinPinSite, error)
+	KinPinSyncSite(server, token, slug string) (KinPinSite, error)
 }
 
-// SyncKinpinPublished registers (if not yet registered) and queues a sync on
-// Kinpage Hosting for the published site. Returns zero value and nil error when
-// Kinpin is not configured for siteID.
-func SyncKinpinPublished(root, siteID, ipns, ens, cid string, syncer KinpinSyncer) (KinpinSite, error) {
+// SyncKinPinPublished registers (if not yet registered) and queues a sync on
+// KinPin for the published site. Returns zero value and nil error when
+// KinPin is not configured for siteID.
+func SyncKinPinPublished(root, siteID, ipns, ens, cid string, syncer KinPinSyncer) (KinPinSite, error) {
 	cfg, err := LoadConfig(root, siteID, "kinpin")
 	if err != nil {
-		return KinpinSite{}, err
+		return KinPinSite{}, err
 	}
 	if cfg.Token == "" {
-		return KinpinSite{}, nil
+		return KinPinSite{}, nil
 	}
-	source := strings.TrimSpace(cfg.KinpinSource)
+	source := strings.TrimSpace(cfg.KinPinSource)
 	if source == "" {
 		source = strings.TrimSpace(ipns)
 	}
@@ -425,32 +425,32 @@ func SyncKinpinPublished(root, siteID, ipns, ens, cid string, syncer KinpinSynce
 		source = strings.TrimSpace(ens)
 	}
 	if source == "" {
-		return KinpinSite{}, errors.New("缺少站点 IPNS 或 ENS 来源，请先发布站点")
+		return KinPinSite{}, errors.New("缺少站点 IPNS 或 ENS 来源，请先发布站点")
 	}
 
-	site, err := syncer.KinpinSyncSite(cfg.Server, cfg.Token, cfg.Name)
+	site, err := syncer.KinPinSyncSite(cfg.Server, cfg.Token, cfg.Name)
 	if err != nil {
-		var apiErr *KinpinAPIError
+		var apiErr *KinPinAPIError
 		if errors.As(err, &apiErr) && apiErr.StatusCode == http.StatusNotFound {
 			if c, ok := syncer.(*Client); ok {
 				var status int
 				site, status, err = c.kinpinRegisterSite(cfg.Server, cfg.Token, cfg.Name, source)
 				if err != nil {
-					return KinpinSite{}, err
+					return KinPinSite{}, err
 				}
 				if status == http.StatusOK {
-					if synced, syncErr := c.KinpinSyncSite(cfg.Server, cfg.Token, cfg.Name); syncErr == nil {
+					if synced, syncErr := c.KinPinSyncSite(cfg.Server, cfg.Token, cfg.Name); syncErr == nil {
 						site = synced
 					}
 				}
 			} else {
-				site, err = syncer.KinpinRegisterSite(cfg.Server, cfg.Token, cfg.Name, source)
+				site, err = syncer.KinPinRegisterSite(cfg.Server, cfg.Token, cfg.Name, source)
 				if err != nil {
-					return KinpinSite{}, err
+					return KinPinSite{}, err
 				}
 			}
 		} else {
-			return KinpinSite{}, err
+			return KinPinSite{}, err
 		}
 	}
 
@@ -461,11 +461,11 @@ func SyncKinpinPublished(root, siteID, ipns, ens, cid string, syncer KinpinSynce
 	if cid != "" {
 		updated.LastCID = cid
 	}
-	if updated.KinpinSource == "" && site.Source != "" {
-		updated.KinpinSource = site.Source
+	if updated.KinPinSource == "" && site.Source != "" {
+		updated.KinPinSource = site.Source
 	}
-	if ValidKinpinPeerID(site.SwarmPeerID) {
-		updated.KinpinSwarmPeerID = site.SwarmPeerID
+	if ValidKinPinPeerID(site.SwarmPeerID) {
+		updated.KinPinSwarmPeerID = site.SwarmPeerID
 	}
 	if updated != cfg {
 		_ = SaveConfig(root, siteID, "kinpin", updated)

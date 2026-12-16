@@ -25,7 +25,7 @@ import (
 
 var releaseVersion string // set by the build from release.json
 
-var updateKey = `Software\Kinpage\UpdateTransaction`
+var updateKey = `Software\KinPage\UpdateTransaction`
 
 // The journal names files, never arbitrary paths. Backups remain private local
 // recovery evidence; they are not an application/data rollback mechanism.
@@ -34,6 +34,7 @@ type upgradeJournal struct {
 	Version          string
 	Old, New         map[string]string
 	State, Uninstall map[string]string
+	MigrateIdentity  bool `json:",omitempty"`
 }
 
 func openOwned(path, want string) (*os.File, error) {
@@ -336,10 +337,10 @@ func applyPayload(root, source string, j upgradeJournal, commit func() error, ch
 		if a == b {
 			return false
 		}
-		if names[a] == "Kinpage.exe" {
+		if names[a] == "KinPage.exe" {
 			return true
 		}
-		if names[b] == "Kinpage.exe" {
+		if names[b] == "KinPage.exe" {
 			return false
 		}
 		return names[a] < names[b]
@@ -406,6 +407,10 @@ func readRegistryStrings(path string) (map[string]string, error) {
 		return nil, e
 	}
 	defer k.Close()
+	return registryStrings(k, path == stateKey)
+}
+
+func registryStrings(k registry.Key, state bool) (map[string]string, error) {
 	names, e := k.ReadValueNames(0)
 	if e != nil {
 		return nil, e
@@ -415,6 +420,11 @@ func readRegistryStrings(path string) (map[string]string, error) {
 		v, _, e := k.GetStringValue(name)
 		if e != nil {
 			return nil, e
+		}
+		// Registry names retain their first spelling even after a value update.
+		// The journal, unlike the registry, uses case-sensitive map keys.
+		if state && name == "Kinpage.exe" {
+			name = "KinPage.exe"
 		}
 		values[name] = v
 	}
@@ -439,6 +449,10 @@ func applyUpgrade(root, source string, files map[string]string) error {
 	// holds the protocol mutex across staging, activation and process teardown.
 	var e error
 	root, e = safeDirectory(root)
+	if e != nil {
+		return e
+	}
+	registration, e := installedRegistration()
 	if e != nil {
 		return e
 	}
@@ -487,7 +501,7 @@ func applyUpgrade(root, source string, files map[string]string) error {
 		if state["TransactionProtocol"] != "2" {
 			return errors.New("this legacy installer has no transaction lock; automatic migration is refused")
 		}
-		uninstall, e := readRegistryStrings(uninstallKey)
+		uninstall, e := readRegistryStrings(registration)
 		if e != nil {
 			return e
 		}
@@ -496,6 +510,7 @@ func applyUpgrade(root, source string, files map[string]string) error {
 			return errors.New("update must be a strictly newer release")
 		}
 		j = upgradeJournal{Format: 1, Version: releaseVersion, Old: map[string]string{}, New: map[string]string{}, State: state, Uninstall: uninstall}
+		j.MigrateIdentity = registration == previousUninstallKey()
 		for name := range files {
 			j.Old[name] = state[name]
 			j.New[name] = files[name]
@@ -527,10 +542,24 @@ func applyUpgrade(root, source string, files map[string]string) error {
 	if e = validJournal(j); e != nil {
 		return e
 	}
+	if j.MigrateIdentity {
+		if e := validatePreviousRegistration(root, j.Uninstall); e != nil {
+			return e
+		}
+		if registration == previousUninstallKey() {
+			k, err := openPreviousRegistration(j.Uninstall)
+			if err != nil {
+				return err
+			}
+			k.Close()
+		}
+	} else if registration != uninstallKey {
+		return errors.New("unexpected previous uninstall registration")
+	}
 	if anchorErr == nil {
 		// Registry writes can be interrupted value by value, but recovery must
 		// never adopt a removed registration or another installation's values.
-		for key, original := range map[string]map[string]string{stateKey: j.State, uninstallKey: j.Uninstall} {
+		for key, original := range map[string]map[string]string{stateKey: j.State, registration: j.Uninstall} {
 			current, err := readRegistryStrings(key)
 			if err != nil {
 				return err
@@ -550,6 +579,8 @@ func applyUpgrade(root, source string, files map[string]string) error {
 					}
 				} else if name == "DisplayVersion" {
 					newValue = j.Version
+				} else if j.MigrateIdentity && name == "DisplayName" {
+					newValue = "KinPage"
 				}
 				if value != old && value != newValue {
 					return errors.New("registration changed during pending update")
@@ -570,8 +601,16 @@ func applyUpgrade(root, source string, files map[string]string) error {
 			uninstall[n] = v
 		}
 		uninstall["DisplayVersion"] = releaseVersion
+		if j.MigrateIdentity {
+			uninstall["DisplayName"] = "KinPage"
+		}
 		if e := setRegistryStrings(stateKey, state); e != nil {
 			return e
+		}
+		if registration == previousUninstallKey() {
+			if e := migrateRegistration(j.Uninstall); e != nil {
+				return e
+			}
 		}
 		return setRegistryStrings(uninstallKey, uninstall)
 	}

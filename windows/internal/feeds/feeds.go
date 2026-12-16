@@ -184,7 +184,7 @@ func fetchDocument(ctx context.Context, client *http.Client, u *url.URL, previou
 	if err != nil {
 		return feedDocument{}, err
 	}
-	req.Header.Set("User-Agent", "Kinpage/0.1")
+	req.Header.Set("User-Agent", "KinPage/0.1")
 	if previous != nil && u.String() == previous.URL {
 		if previous.ETag != "" {
 			req.Header.Set("If-None-Match", previous.ETag)

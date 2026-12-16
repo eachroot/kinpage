@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 
 const windowsDir = resolve(import.meta.dir, "..");
@@ -9,8 +9,18 @@ const msixConfigPath = resolve(windowsDir, "msix/msix.config.json");
 const msixTemplatePath = resolve(windowsDir, "msix/AppxManifest.template.xml");
 const releaseJsonPath = resolve(windowsDir, "release.json");
 
+// Verified against the signed Store installation and the original 0.2.0 MSIX.
+// Keep these expectations independent of the configuration being tested.
+const storeIdentity = {
+  packageName: "puremixai.KinPage",
+  publisher: "CN=70D68E0B-77E2-4210-AD12-95D8EE0C5AA0",
+  publisherDisplayName: "PureMixLab",
+  applicationId: "Kinpage",
+  executable: "Kinpage.exe",
+};
+
 const requiredPayloadFiles = [
-  "Kinpage.exe",
+  "KinPage.exe",
   "ipfs.exe",
   "icon.png",
   "kubo-LICENSE.txt",
@@ -49,8 +59,10 @@ function createSyntheticPayload(): string {
 
 test("MSIX config and manifest template declare required desktop capabilities", () => {
   const config = JSON.parse(readFileSync(msixConfigPath, "utf8"));
-  expect(config.packageName).toMatch(/^[A-Za-z0-9.-]{3,50}$/);
-  expect(config.publisher).toMatch(/^CN=.+/);
+  expect(config.packageName).toBe(storeIdentity.packageName);
+  expect(config.displayName).toBe("KinPage");
+  expect(config.publisher).toBe(storeIdentity.publisher);
+  expect(config.publisherDisplayName).toBe(storeIdentity.publisherDisplayName);
   expect(config.languages).toContain("zh-CN");
   expect(config.languages).toContain("en-US");
 
@@ -58,7 +70,10 @@ test("MSIX config and manifest template declare required desktop capabilities", 
   expect(template).toContain('Name="internetClient"');
   expect(template).toContain('Name="privateNetworkClientServer"');
   expect(template).toContain('Name="runFullTrust"');
-  expect(template).toContain('Executable="Kinpage.exe"');
+  expect(template).toContain(`Id="${storeIdentity.applicationId}"`);
+  expect(template).toContain(`Executable="${storeIdentity.executable}"`);
+  const shortcut = readFileSync(join(windowsDir, "internal/desktopshortcut/shortcut_windows.go"), "utf8");
+  expect(shortcut).toContain(`family + "!${storeIdentity.applicationId}"`);
 });
 
 test("build-msix.ps1 stages manifest, payload files, and generated PNG assets", () => {
@@ -76,6 +91,8 @@ test("build-msix.ps1 stages manifest, payload files, and generated PNG assets", 
       payloadDir,
       "-StageDir",
       stageDir,
+      "-Store",
+      "-AllowPrerelease",
       "-StageOnly",
       "-SkipVersionProbe",
     ]);
@@ -88,6 +105,13 @@ test("build-msix.ps1 stages manifest, payload files, and generated PNG assets", 
     const manifest = readFileSync(join(stageDir, "AppxManifest.xml"), "utf8");
 
     expect(manifest).not.toContain("{{");
+    expect(manifest).toContain(`Name="${storeIdentity.packageName}"`);
+    expect(manifest).toContain(`Publisher="${storeIdentity.publisher}"`);
+    expect(manifest).toContain(`<PublisherDisplayName>${storeIdentity.publisherDisplayName}</PublisherDisplayName>`);
+    expect(manifest).toContain(`Id="${storeIdentity.applicationId}"`);
+    expect(manifest).toContain(`Executable="${storeIdentity.executable}"`);
+    expect(readdirSync(stageDir)).toContain(storeIdentity.executable);
+    expect(readFileSync(join(stageDir, storeIdentity.executable))).toEqual(readFileSync(join(payloadDir, "KinPage.exe")));
     expect(manifest).toContain(`Version="${expectedMsixVersion}"`);
     expect(manifest).toContain('ProcessorArchitecture="x64"');
     expect(manifest).toContain('<Resource Language="zh-CN" />');
@@ -129,7 +153,7 @@ test("build-msix.ps1 -Store rejects placeholder publisher and non-zero revision"
       "-StageDir",
       stageDir,
       "-Publisher",
-      "CN=KinpageLocalDev",
+      "CN=KinPageLocalDev",
       "-Store",
       "-AllowPrerelease",
       "-StageOnly",
@@ -137,6 +161,21 @@ test("build-msix.ps1 -Store rejects placeholder publisher and non-zero revision"
     ]);
     expect(placeholderResult.exitCode).not.toBe(0);
     expect(placeholderResult.stderr.toString()).toContain("Partner Center Publisher ID");
+
+    for (const [flag, value] of [
+      ["-PackageName", "org.eachroot.kinpage"],
+      ["-PackageName", "puremixai.Kinpage"],
+      ["-Publisher", "CN=12345678-1234-1234-1234-1234567890AB"],
+      ["-PublisherDisplayName", "EachRoot"],
+    ] as const) {
+      const changed = Bun.spawnSync([
+        "powershell", "-NoProfile", "-File", msixScript, "-PayloadDir", payloadDir,
+        "-StageDir", stageDir, flag, value, "-Store", "-AllowPrerelease", "-StageOnly", "-SkipVersionProbe",
+      ]);
+      expect(changed.exitCode).not.toBe(0);
+      expect(changed.stderr.toString()).toContain("Store identity mismatch");
+      expect(existsSync(join(stageDir, "AppxManifest.xml"))).toBe(false);
+    }
 
     const badRevisionResult = Bun.spawnSync([
       "powershell",
@@ -149,8 +188,6 @@ test("build-msix.ps1 -Store rejects placeholder publisher and non-zero revision"
       payloadDir,
       "-StageDir",
       stageDir,
-      "-Publisher",
-      "CN=12345678-1234-1234-1234-1234567890AB",
       "-MsixVersion",
       "0.0.1.1",
       "-Store",

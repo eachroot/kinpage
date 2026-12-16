@@ -153,7 +153,7 @@ func TestStatusDoesNotStartNodeAndReadsOwnedDaemon(t *testing.T) {
 		t.Fatalf("missing local gateway: %+v", status)
 	}
 	dir := t.TempDir()
-	const document = "<p>Kinpage window gateway fixture</p>"
+	const document = "<p>KinPage window gateway fixture</p>"
 	if err := os.WriteFile(filepath.Join(dir, "index.html"), []byte(document), 0600); err != nil {
 		t.Fatal(err)
 	}

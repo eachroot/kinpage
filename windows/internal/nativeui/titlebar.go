@@ -50,7 +50,7 @@ func (a *App) viewSidebarHeader(c *ui.Context) {
 			ui.Box(c).Size(22, 22).Center().Shrink(0).Children(func() {
 				ui.Icon(c, iconPlanet).Size(17, 17).TextColor(pal.ink)
 			})
-			ui.Text(c, "Kinpage").Font(macPlanetFont).FontSize(14).FontWeight(600).TextColor(pal.ink).NoWrap()
+			ui.Text(c, "KinPage").Font(macPlanetFont).FontSize(14).FontWeight(600).TextColor(pal.ink).NoWrap()
 		})
 		if toolbarIconBtn(c, "tb-toggle-sidebar", lucide.PanelLeftClose(), a.t("nav.collapseSidebar")).Clicked() {
 			a.sidebarCollapsed = true

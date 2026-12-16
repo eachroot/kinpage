@@ -4,9 +4,11 @@ User-facing changes are recorded here. Release entries use `MAJOR.MINOR.PATCH` w
 
 ## [Unreleased]
 
-### Website
+### Fixed
 
-- Link both languages to the published Windows installer and its checksum. Keep Microsoft Store updates on the existing product page. Add links to all EachRoot product sites.
+- Keep confirmed publication receipts when a plugin stops or a follow-up step fails. Retry only unfinished work after a restart. Verify the hosted root CID and verification time before showing a successful result.
+- Isolate plugin startup and shutdown failures, support retrying cancelled idea captures and preserve a custom KinLink address when enabling the relay.
+- Remove diagonal link arrows from the dashboard and built-in templates. Distinguish the Microsoft Store channel from the standalone Windows download on the product site.
 
 ### Added
 
@@ -20,10 +22,11 @@ User-facing changes are recorded here. Release entries use `MAJOR.MINOR.PATCH` w
 
 - Use `kinpin.eachroot.com` for the official management API and IPFS WebSocket. If you used a retired official relay, update your KinTalk relay and republish with the original discussion ID, or scan a fresh KinLink pairing code after checking pending tasks.
 
-- Update the links for [KinLink](https://github.com/eachroot/kinlink) device pairing, [KinTalk](https://github.com/eachroot/kintalk) comments, and the [KinTalk-kit](https://github.com/eachroot/kintalk-kit) web component.
+- Use `org.eachroot.kinpage` for the standalone Windows installer and update manifests. The standalone executable is `KinPage.exe`. Microsoft Store updates retain the original `puremixai.KinPage` package identity and launch target so existing installations and shortcuts continue to work.
+- Use KinLink for mobile pairing and KinTalk for site comments. Pair the current desktop and mobile clients through a KinLink device relay. Sites can embed the KinTalk-kit web component and use the KinTalk comment service. KinPin hosting and the relay settings now offer editable service addresses before connecting.
 - Update repository, download, and issue links to [eachroot/kinpage](https://github.com/eachroot/kinpage) following the move to the EachRoot organization.
 - Publish Nostr comments with one site-local script. New configurations default to `wss://kintalk.eachroot.com/` and existing custom relays are preserved.
-- Skip the two retired hosted comment scripts in published Custom Code, even when Nostr comments are off. Saved snippets stay intact. Previous Kinpin comments do not migrate automatically.
+- Skip the two retired hosted comment scripts in published Custom Code, even when Nostr comments are off. Saved snippets stay intact. Previous KinPin comments do not migrate automatically.
 - Manage Amo Desktop Pet from the plugin list or system tray, retaining its saved visibility and position.
 - Manage Read Aloud, Writing Calendar, and video compression as built-in plugins so their actions can be turned off independently.
 - Register SSH and Cloudflare Pages as site publication targets. Run Telegram sync after successful publication and allow pausing it per site while keeping its settings and history.
@@ -32,7 +35,13 @@ User-facing changes are recorded here. Release entries use `MAJOR.MINOR.PATCH` w
 
 ### Fixed
 
-- Honor the KinLink relay address entered in desktop settings. Only suggest the official relay when no address is saved, so existing pairings stay visible.
+- Report an interrupted Idea Inbox fetch as cancelled. Keep the link for retry and preserve any draft already saved by the desktop.
+- Preserve a successful publication across shutdown and resume pending plugin work without publishing the site again. Keep the queue moving if a post-publish plugin fails.
+- Isolate plugin startup and shutdown failures, release partially started resources, and allow a failed stop to be retried.
+- Require a matching root CID and a valid verification time before confirming KinPin hosting.
+- Keep existing KinPage v1 and v2 templates usable after the author name change. Retain validation of all template files and assets.
+- Preserve plugin preferences and mobile publishing during the KinLink transition. Reject conflicting desktop identifiers.
+- Upgrade verified v0.2.0 standalone installations to the EachRoot identity in place, including recovery if interrupted during registration.
 - Update the IPFS indicator in the left navigation as soon as the local node starts, without opening its status panel.
 
 ### Security

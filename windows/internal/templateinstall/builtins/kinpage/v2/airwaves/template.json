@@ -1,7 +1,7 @@
 {
   "name": "Airwaves",
   "description": "An episode list with built-in audio players and a podcast feed link.",
-  "author": "Kinpage contributors",
+  "author": "KinPage contributors",
   "version": "2.0.0",
   "idealItemsPerPage": 8,
   "generateIndexPagination": true,

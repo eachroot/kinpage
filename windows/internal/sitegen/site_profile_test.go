@@ -130,7 +130,7 @@ func TestBuiltinTemplatesRenderSocialLinksWithoutFallbackOnArticles(t *testing.T
 			dir := t.TempDir()
 			site := store.Site{
 				ID:               "S",
-				Name:             "Kinpage",
+				Name:             "KinPage",
 				TwitterUsername:  "alice",
 				GithubUsername:   "alice-smith",
 				TelegramUsername: "alice_tg",
@@ -179,7 +179,7 @@ func TestBuiltinTemplatesRenderSocialLinksWithoutFallbackOnArticles(t *testing.T
 
 		t.Run(tc.name+"_unbound", func(t *testing.T) {
 			dir := t.TempDir()
-			site := store.Site{ID: "S", Name: "Kinpage"}
+			site := store.Site{ID: "S", Name: "KinPage"}
 			article := store.Article{
 				ID:      "POST1",
 				SiteID:  "S",

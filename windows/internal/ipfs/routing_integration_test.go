@@ -56,7 +56,7 @@ func TestOnlineDHTPublicationAndDelegatedReads(t *testing.T) {
 		t.Fatal(err)
 	}
 	dir := t.TempDir()
-	const content = "Kinpage isolated IPFS routing test"
+	const content = "KinPage isolated IPFS routing test"
 	if err := os.WriteFile(filepath.Join(dir, "index.html"), []byte(content), 0600); err != nil {
 		t.Fatal(err)
 	}

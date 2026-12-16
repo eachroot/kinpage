@@ -18,13 +18,6 @@
 
 <p>
   <a href="https://awesomemygo.dev/apps/planet-windows"><img src="https://awesomemygo.dev/badge.svg" alt="Listed on Awesome MyGo" height="40"></a>
-  &nbsp;
-  <a href="https://apps.microsoft.com/detail/9NJ4SKP15ZSD?hl=zh-cn&gl=CN&mode=direct">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="https://get.microsoft.com/images/zh-cn%20light.svg">
-      <img src="https://get.microsoft.com/images/zh-cn%20dark.svg" alt="从 Microsoft 获取" height="40">
-    </picture>
-  </a>
 </p>
 
 <p>
@@ -77,18 +70,20 @@
 
 ## 发布与在线访问生态
 
-[EachRoot（森邻）生态说明](docs/kinpage-ecosystem.md) 介绍七个项目的分工与[域名规划](docs/kinpage-ecosystem.md#域名分配)，并用一篇文章串起手机交稿、桌面发布、在线托管和读者留言。[KinLink](https://kinlink.eachroot.org/zh/) 负责设备协同，[KinTalk（邻语）](https://kintalk.eachroot.org/zh/) 提供评论服务，[KinTalk-kit](https://github.com/eachroot/kintalk-kit) 是网页评论组件。已有静态网站也可以[用一行脚本接入评论](docs/kinpage-ecosystem.md#给已有静态网站加评论)。
+KinPage（邻页）属于 [EachRoot（森邻）](https://github.com/eachroot) 开源生态。用 [KinPage Mobile（邻页移动端）](https://github.com/eachroot/kinpage-mobile) 离线写稿，通过 [KinLink](https://kinlink.eachroot.org/zh/#guide) 交给桌面发布，按需用 KinPin（邻存）保留在线副本。已有静态网站也可以[用一行脚本接入 KinTalk（邻语）](https://kintalk.eachroot.org/zh/#guide)，让读者在文章页留言和回复。
+
+[EachRoot 生态说明](docs/kinpage-ecosystem.md) 介绍七个仓库的分工和[品牌规范](docs/kinpage-ecosystem.md#品牌名称怎么写)。按[域名规划](docs/kinpage-ecosystem.md#域名分配)，`eachroot.org` 提供项目资料，`eachroot.com` 承载官方服务，`ethna.me` 提供公开内容和协议访问。配置客户端请使用[现有服务地址](docs/kinpage-ecosystem.md#现有服务地址)。
 
 使用 IPFS 发布时，以下服务分别负责浏览器访问、域名解析和在线托管。
 
-1. **公共网关与访问入口 — [`ethna.me`](https://ethna.me/)**
+1. **Ethna Gateway 公共网关 — [`ethna.me`](https://ethna.me/)**
    访客无需安装任何插件，用普通浏览器即可直接浏览 ENS 或 IPNS 站点。首页支持中英文切换与地址直达，并以 Puremix 为示例直观展示 `puremix.eth` 的访问方式，同时完善了品牌图标、分享卡片、搜索元数据与地区访问提示。站点提供两种入口形态：
    - **子域名入口**（适合日常传播与分享）：例如 [`puremix.ethna.me`](https://puremix.ethna.me/)
    - **`/ipns/` 路径入口**（地址栏保留原路径，也兼容原生 IPNS 名称）：例如 [`ethna.me/ipns/puremix.eth/`](https://ethna.me/ipns/puremix.eth/)
 
-   网关运行在 Cloudflare Workers 上，并已与 GitHub 联动——代码合入 `main` 且自动测试通过后即刻发布上线。
+   网关运行在 Cloudflare Workers 上，构建配置见[部署说明](https://github.com/eachroot/ethna-gateway#部署)。
 
-2. **自建 DNSLink 解析服务 — [`dns.ethna.me`](https://dns.ethna.me/dns-query?name=_dnslink.puremix.eth&type=TXT)**
+2. **Ethna DNS 解析服务 — [`dns.ethna.me`](https://dns.ethna.me/dns-query?name=_dnslink.puremix.eth&type=TXT)**
    当网关需要解析 `puremix.eth` 等 ENS 域名时，独立部署的解析器会直接从以太坊读取该域名的 ENS Content Hash，并将其转译为 Kubo 可识别的 DNSLink `TXT` 记录，从而顺着 IPNS 名称或内容地址定位到最新站点版本。解析服务部署在自有服务器上，并通过 Redis 缓存加速重复查询。
 
 3. **KinPin 核验固定与托管服务 — [`kinpin.eachroot.com`](https://kinpin.eachroot.com/activate)**
@@ -186,7 +181,7 @@ bun run dev
 | `bun run check` | 运行完整质量检查：文档、Go 格式、`go vet`、工具与发布脚本测试、Go 测试 |
 | `bun run check:docs` | 仅修改[文档白名单](docs/git-workflow.md#纯文档检查)时的轻量检查（仅需 Git 和 Bun） |
 | `bun run security:check` | 运行依赖漏洞安全扫描（需联网） |
-| `bun run build:exe` | 快速仅打包 `Kinpage.exe` 及运行资源到 `windows/build/exe/windows-amd64/`（跳过安装包制作） |
+| `bun run build:exe` | 快速仅打包 `KinPage.exe` 及运行资源到 `windows/build/exe/windows-amd64/`（跳过安装包制作） |
 | `bun run build` | 构建程序与独立安装包，输出到 `windows/build/windows-amd64/`（构建前先关闭 KinPage/Kubo） |
 
 ## 技术栈

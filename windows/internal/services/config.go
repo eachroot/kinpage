@@ -23,8 +23,8 @@ type Config struct {
 	DeleteRemote      bool          `json:"deleteRemote,omitempty"`
 	AutoDeploy        bool          `json:"autoDeploy,omitempty"`
 	LastURL           string        `json:"lastUrl,omitempty"`
-	KinpinSource      string        `json:"kinpinSource,omitempty"`
-	KinpinSwarmPeerID string        `json:"kinpinSwarmPeerId,omitempty"`
+	KinPinSource      string        `json:"kinpinSource,omitempty"`
+	KinPinSwarmPeerID string        `json:"kinpinSwarmPeerId,omitempty"`
 	XCredentials      *XCredentials `json:"xCredentials,omitempty"`
 	AutoSync          bool          `json:"autoSync,omitempty"`
 	XEnabledAt        time.Time     `json:"xEnabledAt,omitempty"`
@@ -103,18 +103,18 @@ func SaveConfig(root, id, kind string, cfg Config) error {
 		cfg.Server = origin
 	}
 	if kind == "kinpin" && cfg.Token != "" {
-		origin, err := KinpinServerOrigin(cfg.Server)
+		origin, err := KinPinServerOrigin(cfg.Server)
 		if err != nil {
 			return err
 		}
-		if !ValidKinpinSlug(cfg.Name) {
-			return errors.New("Kinpin 站点标识（slug）无效")
+		if !ValidKinPinSlug(cfg.Name) {
+			return errors.New("KinPin 站点标识（slug）无效")
 		}
-		if cfg.KinpinSource != "" && !ValidKinpinSource(cfg.KinpinSource) {
-			return errors.New("Kinpin 来源名称无效")
+		if cfg.KinPinSource != "" && !ValidKinPinSource(cfg.KinPinSource) {
+			return errors.New("KinPin 来源名称无效")
 		}
-		if cfg.KinpinSwarmPeerID != "" && !ValidKinpinPeerID(cfg.KinpinSwarmPeerID) {
-			cfg.KinpinSwarmPeerID = ""
+		if cfg.KinPinSwarmPeerID != "" && !ValidKinPinPeerID(cfg.KinPinSwarmPeerID) {
+			cfg.KinPinSwarmPeerID = ""
 		}
 		cfg.Server = origin
 	}
@@ -237,20 +237,15 @@ func LoadConfig(root, id, kind string) (Config, error) {
 		cfg.Server = origin
 	}
 	if kind == "kinpin" {
-		// Existing configurations with an implicit endpoint used the local server.
-		// Never forward their stored tokens to a newly suggested remote endpoint.
-		if strings.TrimSpace(cfg.Server) == "" {
-			cfg.Server = "http://localhost:8790"
-		}
-		origin, err := KinpinServerOrigin(cfg.Server)
+		origin, err := KinPinServerOrigin(cfg.Server)
 		if err != nil {
 			return Config{}, err
 		}
-		if !ValidKinpinSlug(cfg.Name) {
-			return Config{}, errors.New("Kinpin 站点标识（slug）无效")
+		if !ValidKinPinSlug(cfg.Name) {
+			return Config{}, errors.New("KinPin 站点标识（slug）无效")
 		}
-		if cfg.KinpinSource != "" && !ValidKinpinSource(cfg.KinpinSource) {
-			return Config{}, errors.New("Kinpin 来源名称无效")
+		if cfg.KinPinSource != "" && !ValidKinPinSource(cfg.KinPinSource) {
+			return Config{}, errors.New("KinPin 来源名称无效")
 		}
 		cfg.Server = origin
 	}

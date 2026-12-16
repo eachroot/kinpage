@@ -5,12 +5,11 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
-	"os"
 	"strings"
 	"testing"
 )
 
-func TestKinpinSwarmAddress(t *testing.T) {
+func TestKinPinSwarmAddress(t *testing.T) {
 	const peerID = "12D3KooWFDpahx2medRbWCMxxLmGDomiEj5mSmV1CjGjFXv9LKoa"
 	cases := []struct {
 		name   string
@@ -92,15 +91,15 @@ func TestKinpinSwarmAddress(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			got, ok := KinpinSwarmAddress(tc.server, tc.peerID)
+			got, ok := KinPinSwarmAddress(tc.server, tc.peerID)
 			if ok != tc.ok || got != tc.want {
-				t.Errorf("KinpinSwarmAddress(%q, %q) = (%q, %v), want (%q, %v)", tc.server, tc.peerID, got, ok, tc.want, tc.ok)
+				t.Errorf("KinPinSwarmAddress(%q, %q) = (%q, %v), want (%q, %v)", tc.server, tc.peerID, got, ok, tc.want, tc.ok)
 			}
 		})
 	}
 }
 
-func TestSyncKinpinPublishedPersistsSwarmPeerID(t *testing.T) {
+func TestSyncKinPinPublishedPersistsSwarmPeerID(t *testing.T) {
 	const peerID = "12D3KooWFDpahx2medRbWCMxxLmGDomiEj5mSmV1CjGjFXv9LKoa"
 	const ipns = "k51qzi5uqu5dlvj2baxnqndepeb86cbk3ng7n3i46uzyxzyqj2xjonzllnv0v8"
 
@@ -115,7 +114,7 @@ func TestSyncKinpinPublishedPersistsSwarmPeerID(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				w.WriteHeader(http.StatusAccepted)
-				_ = json.NewEncoder(w).Encode(KinpinSite{
+				_ = json.NewEncoder(w).Encode(KinPinSite{
 					Slug:        "puremix",
 					Status:      "syncing",
 					SwarmPeerID: tc.returned,
@@ -132,43 +131,44 @@ func TestSyncKinpinPublishedPersistsSwarmPeerID(t *testing.T) {
 			}); err != nil {
 				t.Fatal(err)
 			}
-			site, err := SyncKinpinPublished(root, "site-1", ipns, "", "bafybeigdyrzt5sfp7udm7hu76uh7y26nf3efuylqabf3oclgtqy55fbzdi", newClient(server.Client()))
+			site, err := SyncKinPinPublished(root, "site-1", ipns, "", "bafybeigdyrzt5sfp7udm7hu76uh7y26nf3efuylqabf3oclgtqy55fbzdi", newClient(server.Client()))
 			if err != nil || site.Status != "syncing" {
-				t.Fatalf("SyncKinpinPublished returned %+v, %v", site, err)
+				t.Fatalf("SyncKinPinPublished returned %+v, %v", site, err)
 			}
 			saved, err := LoadConfig(root, "site-1", "kinpin")
 			if err != nil {
 				t.Fatal(err)
 			}
-			if saved.KinpinSwarmPeerID != tc.want {
-				t.Errorf("saved KinpinSwarmPeerID = %q, want %q", saved.KinpinSwarmPeerID, tc.want)
+			if saved.KinPinSwarmPeerID != tc.want {
+				t.Errorf("saved KinPinSwarmPeerID = %q, want %q", saved.KinPinSwarmPeerID, tc.want)
 			}
 		})
 	}
 }
 
-func TestValidKinpinSlug(t *testing.T) {
+func TestValidKinPinSlug(t *testing.T) {
 	valid := []string{"a", "0", "puremix", "my-site-1", strings.Repeat("a", 40)}
 	for _, s := range valid {
-		if !ValidKinpinSlug(s) {
+		if !ValidKinPinSlug(s) {
 			t.Errorf("expected valid slug %q", s)
 		}
 	}
 	invalid := []string{"", "-abc", "abc-", "a--b", "PureMix", "a_b", "a.b", strings.Repeat("a", 41)}
 	for _, s := range invalid {
-		if ValidKinpinSlug(s) {
+		if ValidKinPinSlug(s) {
 			t.Errorf("expected invalid slug %q", s)
 		}
 	}
 }
 
-func TestKinpinServerOrigin(t *testing.T) {
+func TestKinPinServerOrigin(t *testing.T) {
 	cases := []struct {
 		in      string
 		want    string
 		wantErr bool
 	}{
-		{"", "https://kinpin.eachroot.com", false},
+		{"", "", true},
+		{DefaultKinPinBaseURL, "https://kinpin.eachroot.com", false},
 		{"https://pin.example.org", "https://pin.example.org", false},
 		{"http://localhost:8790", "http://localhost:8790", false},
 		{"http://localhost:8790/", "http://localhost:8790", false},
@@ -182,44 +182,44 @@ func TestKinpinServerOrigin(t *testing.T) {
 		{"ftp://localhost:8790", "", true},
 	}
 	for _, tc := range cases {
-		got, err := KinpinServerOrigin(tc.in)
+		got, err := KinPinServerOrigin(tc.in)
 		if (err != nil) != tc.wantErr {
-			t.Errorf("KinpinServerOrigin(%q) err=%v, wantErr=%v", tc.in, err, tc.wantErr)
+			t.Errorf("KinPinServerOrigin(%q) err=%v, wantErr=%v", tc.in, err, tc.wantErr)
 			continue
 		}
 		if got != tc.want {
-			t.Errorf("KinpinServerOrigin(%q) = %q, want %q", tc.in, got, tc.want)
+			t.Errorf("KinPinServerOrigin(%q) = %q, want %q", tc.in, got, tc.want)
 		}
 	}
 }
 
-func TestKinpinPathMatchesCIDNormalizesV0AndV1(t *testing.T) {
+func TestKinPinPathMatchesCIDNormalizesV0AndV1(t *testing.T) {
 	cidV0 := "QmRzyJsLxEaNfnQxH1iSFmE67L4JjW3HnABTeJ8KYC4WPE"
 	cidV1, ok := canonicalCIDString(cidV0)
 	if !ok {
 		t.Fatal("failed to convert CIDv0 to CIDv1")
 	}
-	if !KinpinPathMatchesCID("/ipfs/"+cidV0, cidV1) {
+	if !KinPinPathMatchesCID("/ipfs/"+cidV0, cidV1) {
 		t.Error("expected CIDv0 snapshot path to match equivalent CIDv1")
 	}
-	if !KinpinPathMatchesCID("/ipfs/"+cidV1+"/", cidV0) {
+	if !KinPinPathMatchesCID("/ipfs/"+cidV1+"/", cidV0) {
 		t.Error("expected CIDv1 snapshot path to match equivalent CIDv0")
 	}
-	if KinpinPathMatchesCID("/ipfs/"+cidV0+"/subdir", cidV0) {
+	if KinPinPathMatchesCID("/ipfs/"+cidV0+"/subdir", cidV0) {
 		t.Error("subpath should not match root CID")
 	}
-	if KinpinPathMatchesCID("/ipns/"+cidV0, cidV0) {
+	if KinPinPathMatchesCID("/ipns/"+cidV0, cidV0) {
 		t.Error("non-/ipfs/ path should not match")
 	}
 }
 
-func TestKinpinConfigRoundTripAndRemoval(t *testing.T) {
+func TestKinPinConfigRoundTripAndRemoval(t *testing.T) {
 	root := t.TempDir()
 	cfg := Config{
 		Name:         "puremix",
 		Token:        "secret-kinpin-token",
 		Server:       "http://localhost:8790",
-		KinpinSource: "puremix.eth",
+		KinPinSource: "puremix.eth",
 		LastURL:      "http://puremix.localhost:8790/",
 	}
 	if err := SaveConfig(root, "site-1", "kinpin", cfg); err != nil {
@@ -241,7 +241,7 @@ func TestKinpinConfigRoundTripAndRemoval(t *testing.T) {
 	}
 }
 
-func TestKinpinClientEndpointsAndSyncFlow(t *testing.T) {
+func TestKinPinClientEndpointsAndSyncFlow(t *testing.T) {
 	const token = "kinpin-admin-token"
 	const cid = "QmRzyJsLxEaNfnQxH1iSFmE67L4JjW3HnABTeJ8KYC4WPE"
 	registered := false
@@ -303,15 +303,15 @@ func TestKinpinClientEndpointsAndSyncFlow(t *testing.T) {
 	defer server.Close()
 
 	client := newClient(server.Client())
-	if err := client.KinpinVerify(server.URL, token); err != nil {
-		t.Fatalf("KinpinVerify: %v", err)
+	if err := client.KinPinVerify(server.URL, token); err != nil {
+		t.Fatalf("KinPinVerify: %v", err)
 	}
-	if err := client.KinpinVerify(server.URL, "wrong-token"); err == nil {
+	if err := client.KinPinVerify(server.URL, "wrong-token"); err == nil {
 		t.Fatal("expected unauthorized error")
 	} else {
-		var apiErr *KinpinAPIError
+		var apiErr *KinPinAPIError
 		if !errors.As(err, &apiErr) || apiErr.StatusCode != http.StatusUnauthorized {
-			t.Fatalf("expected 401 KinpinAPIError, got %v", err)
+			t.Fatalf("expected 401 KinPinAPIError, got %v", err)
 		}
 	}
 
@@ -320,61 +320,35 @@ func TestKinpinClientEndpointsAndSyncFlow(t *testing.T) {
 		Name:         "puremix",
 		Token:        token,
 		Server:       server.URL,
-		KinpinSource: "puremix.eth",
+		KinPinSource: "puremix.eth",
 	}); err != nil {
 		t.Fatal(err)
 	}
 
-	// First SyncKinpinPublished gets 404 on sync, then registers (201 Created).
-	site, err := SyncKinpinPublished(root, "site-1", "k51qzi5uqu5dlvj2baxnqndepeb86cbk3ng7n3i46uzyxzyqj2xjonzllnv0v8", "puremix.eth", cid, client)
+	// First SyncKinPinPublished gets 404 on sync, then registers (201 Created).
+	site, err := SyncKinPinPublished(root, "site-1", "k51qzi5uqu5dlvj2baxnqndepeb86cbk3ng7n3i46uzyxzyqj2xjonzllnv0v8", "puremix.eth", cid, client)
 	if err != nil {
-		t.Fatalf("first SyncKinpinPublished: %v", err)
+		t.Fatalf("first SyncKinPinPublished: %v", err)
 	}
 	if site.Status != "syncing" || site.URL != "http://puremix.localhost:8790/" || !registered {
 		t.Fatalf("unexpected first sync result: %+v", site)
 	}
 
-	// Second SyncKinpinPublished calls sync directly (202 Accepted).
-	site, err = SyncKinpinPublished(root, "site-1", "k51qzi5uqu5dlvj2baxnqndepeb86cbk3ng7n3i46uzyxzyqj2xjonzllnv0v8", "puremix.eth", cid, client)
+	// Second SyncKinPinPublished calls sync directly (202 Accepted).
+	site, err = SyncKinPinPublished(root, "site-1", "k51qzi5uqu5dlvj2baxnqndepeb86cbk3ng7n3i46uzyxzyqj2xjonzllnv0v8", "puremix.eth", cid, client)
 	if err != nil {
-		t.Fatalf("second SyncKinpinPublished: %v", err)
+		t.Fatalf("second SyncKinPinPublished: %v", err)
 	}
 	if syncCalls != 2 {
 		t.Fatalf("expected 2 sync attempts (1 initial 404 + 1 accepted), got %d", syncCalls)
 	}
 
 	// Status check returns verified snapshot matching published CID.
-	status, err := client.KinpinSiteStatus(server.URL, token, "puremix")
+	status, err := client.KinPinSiteStatus(server.URL, token, "puremix")
 	if err != nil {
-		t.Fatalf("KinpinSiteStatus: %v", err)
+		t.Fatalf("KinPinSiteStatus: %v", err)
 	}
-	if !KinpinSiteMatchesCID(status, cid) || status.Current == nil || status.Current.URL == "" {
+	if !KinPinSiteMatchesCID(status, cid) || status.Current == nil || status.Current.URL == "" {
 		t.Fatalf("expected verified snapshot matching CID, got %+v", status)
-	}
-}
-
-func TestKinpinImplicitSavedServerRemainsLocal(t *testing.T) {
-	root := t.TempDir()
-	path, err := configPath(root, "old-site", "kinpin", true)
-	if err != nil {
-		t.Fatal(err)
-	}
-	raw, err := json.Marshal(Config{Name: "example", Token: "synthetic-old-token"})
-	if err != nil {
-		t.Fatal(err)
-	}
-	sealed, err := protect(raw)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(path, sealed, 0600); err != nil {
-		t.Fatal(err)
-	}
-	got, err := LoadConfig(root, "old-site", "kinpin")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if got.Server != "http://localhost:8790" || got.Token != "synthetic-old-token" {
-		t.Fatal("the stored credential must remain bound to its original loopback endpoint")
 	}
 }

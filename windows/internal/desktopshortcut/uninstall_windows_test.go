@@ -24,7 +24,7 @@ func TestRemoveDesktopShortcutPreservesForeignLinks(t *testing.T) {
 			path := filepath.Join(root, shortcutName)
 			managedIcons := filepath.Join(root, "managed-icons")
 			install := filepath.Join(root, "installed")
-			executables := []string{filepath.Join(install, "Kinpage.exe"), filepath.Join(root, "AnotherApp.exe")}
+			executables := []string{filepath.Join(install, "KinPage.exe"), filepath.Join(root, "AnotherApp.exe")}
 			if err := os.Mkdir(install, 0700); err != nil {
 				t.Fatal(err)
 			}
@@ -82,7 +82,7 @@ func TestCreateAndRemoveInstalledShortcut(t *testing.T) {
 		t.Fatal(err)
 	}
 	iconDir := filepath.Join(root, "DesktopIcons")
-	exe := filepath.Join(root, "App", "Kinpage.exe")
+	exe := filepath.Join(root, "App", "KinPage.exe")
 	if err := os.MkdirAll(filepath.Dir(exe), 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -100,7 +100,7 @@ func TestCreateAndRemoveInstalledShortcut(t *testing.T) {
 	}
 
 	// Repeat calls must preserve an existing shortcut without overwriting it.
-	if err := createInstalledAt(path, iconDir, filepath.Join(root, "Other", "Kinpage.exe")); err != nil {
+	if err := createInstalledAt(path, iconDir, filepath.Join(root, "Other", "KinPage.exe")); err != nil {
 		t.Fatalf("repeat createInstalledAt: %v", err)
 	}
 	after, err := os.ReadFile(path)

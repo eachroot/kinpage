@@ -5,6 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="theme-color" content="#FFFFFF" />
   <title>邻页 · KinPage — Windows 原生去中心化写作与阅读工具</title>
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="邻页 · KinPage — Windows 原生去中心化写作与阅读工具" />
+  <meta property="og:description" content="邻页（KinPage）是一款 Windows 原生桌面应用：在本地用 Markdown 写作，直接发布至 IPFS 与 ENS，也支持离线订阅阅读。" />
+  <meta property="og:url" content="https://kinpage.eachroot.org/zh/" />
+  <meta property="og:image" content="https://kinpage.eachroot.org/share.png" />
   <meta name="description" content="邻页（KinPage）是一款 Windows 原生桌面应用：在本地用 Markdown 写作，直接发布至 IPFS 与 ENS，也支持离线订阅阅读。" />
   <link rel="icon" type="image/svg+xml" href="../favicon.svg" />
   <link rel="icon" href="../favicon.ico" sizes="any" />
@@ -55,7 +60,7 @@
             <path fill="#333432" d="M56 32H160A24 24 0 0 1 184 56V76H96A16 16 0 0 0 80 92V144H56A24 24 0 0 1 32 120V56A24 24 0 0 1 56 32Z"/>
             <path fill="#4F6B5B" d="M56 32H160A24 24 0 0 1 184 56V76H96A16 16 0 0 0 80 92V144H56A24 24 0 0 1 32 120V56A24 24 0 0 1 56 32Z" transform="rotate(180 128 128)"/>
           </svg>
-          <span>Windows x64 原生应用{{RELEASE_LABEL}} · MIT 开源</span>
+          <span>Windows x64 · 商店版 0.3.0 · MIT 开源</span>
         </div>
 
         <h1 class="display-title">
@@ -69,7 +74,7 @@
         <div class="hero-actions">
           <div class="download-split">
             <a class="download-primary" href="{{SETUP_URL}}">
-              下载 Windows 安装包
+              下载独立版{{RELEASE_LABEL}}
             </a>
             <button
               id="download-caret"
@@ -88,7 +93,7 @@
             <div id="download-menu" class="download-menu" role="menu" hidden>
               <a class="download-menu-item" role="menuitem" href="https://apps.microsoft.com/detail/9NJ4SKP15ZSD?hl=zh-cn&amp;mode=direct" target="_blank" rel="noopener noreferrer">
                 <span>Microsoft Store</span>
-                <span class="download-menu-meta">MSIX · 推荐</span>
+                <span class="download-menu-meta">MSIX · 0.3.0</span>
               </a>
               <a class="download-menu-item" role="menuitem" href="{{RELEASE_URL}}" target="_blank" rel="noopener noreferrer">
                 <span>GitHub Releases</span>
@@ -107,18 +112,21 @@
           </div>
 
           <a class="btn-secondary" href="https://apps.microsoft.com/detail/9NJ4SKP15ZSD?hl=zh-cn&amp;mode=direct" target="_blank" rel="noopener noreferrer">
-            Microsoft Store 获取
+            Microsoft Store 0.3.0
           </a>
         </div>
         <details class="installer-info">
           <summary>安装说明和文件校验</summary>
+          <p>商店版 0.3.0 支持 KinTalk 随站评论。使用独立版 0.2.0 时，请手动填写 KinPin 服务地址 https://kinpin.eachroot.com 和 KinLink 中继地址 https://kinlink.eachroot.com。</p>
           <p>已通过 Microsoft Store 安装？请在商店更新，沿用原应用身份。独立版 x64 安装程序由 GitHub 分发。</p>
           <p>如需校验，在 PowerShell 中用 <code>Get-FileHash</code> 计算安装文件的 SHA-256，再逐位比对。</p>
           {{CHECKSUM}}
-          <a href="{{RELEASE_URL}}">发布说明和其他文件 ↗</a>
+          <a href="{{RELEASE_URL}}">发布说明和其他文件</a>
         </details>
 
         <div class="hero-sublinks">
+          <a href="https://github.com/eachroot/kinpage-mobile">Android 版 · 从源码构建</a>
+          <span aria-hidden="true">·</span>
           <a href="https://awesomemygo.dev/apps/planet-windows" target="_blank" rel="noopener noreferrer">Awesome MyGo</a>
           <span aria-hidden="true">·</span>
           <a href="https://ethna.me/" target="_blank" rel="noopener noreferrer">ethna.me 网关</a>
@@ -204,7 +212,7 @@
 
             <figcaption class="showcase-caption">
               <span id="showcase-caption">写作台 · 日期刊头、14 周写作热力条与 3D 成就徽章</span>
-              <span>点击截图可查看大图{{RELEASE_LABEL}}</span>
+              <span>点击截图可查看大图</span>
             </figcaption>
           </figure>
         </div>
@@ -514,13 +522,13 @@
           </svg>
         </div>
         <h2 class="section-title">专注写作，回归内容本身。</h2>
-        <p class="lead">Windows x64{{RELEASE_LABEL}} · MIT 开源免费</p>
+        <p class="lead">商店版 0.3.0 · 独立版{{RELEASE_LABEL}}</p>
         <div class="hero-actions">
           <a class="btn-primary-pill" href="{{SETUP_URL}}">
-            下载 Windows 安装包
+            下载独立版{{RELEASE_LABEL}}
           </a>
           <a class="btn-secondary" href="https://apps.microsoft.com/detail/9NJ4SKP15ZSD?hl=zh-cn&amp;mode=direct" target="_blank" rel="noopener noreferrer">
-            Microsoft Store
+            Microsoft Store 0.3.0
           </a>
         </div>
       </div>

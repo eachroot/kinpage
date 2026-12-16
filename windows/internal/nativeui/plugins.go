@@ -88,6 +88,36 @@ func (a *App) inheritLegacyPluginEnabled(id string, enabled bool) {
 	}
 }
 
+// Contain faults at the plugin boundary. A callback may panic with credentials
+// or private content, so report the affected plugin without the panic value.
+func (a *App) startNativePlugin(p nativePlugin) (err error) {
+	if p.start == nil {
+		return nil
+	}
+	defer func() {
+		if recover() != nil {
+			err = errors.New(a.tf("plugins.startFailed", a.t(p.title)))
+		}
+		if err != nil {
+			err = errors.Join(err, a.stopNativePlugin(p))
+		}
+	}()
+	return p.start()
+}
+
+func (a *App) stopNativePlugin(p nativePlugin) (err error) {
+	if p.stop == nil {
+		return nil
+	}
+	defer func() {
+		if recover() != nil {
+			err = errors.New(a.tf("plugins.stopFailed", a.t(p.title)))
+		}
+	}()
+	p.stop()
+	return nil
+}
+
 // RestoreServicePlugins applies stored enablement after the service hosts are ready.
 func (a *App) RestoreServicePlugins() {
 	if a.backend == nil {
@@ -95,13 +125,9 @@ func (a *App) RestoreServicePlugins() {
 	}
 	api, _ := a.backend.LocalAPIStatus()
 	a.inheritLegacyPluginEnabled(localAPIPluginID, api.Enabled)
-	if remote, ok := a.backend.(remoteWorkspaceBackend); ok {
-		status, _ := remote.RemoteWorkspaceStatus()
-		a.inheritLegacyPluginEnabled(remoteWorkspacePluginID, status.Relay != "")
-	}
 	for _, plugin := range a.plugins {
 		if plugin.restoreOnStartup && a.pluginEnabled(plugin) {
-			if err := plugin.start(); err != nil {
+			if err := a.startNativePlugin(plugin); err != nil {
 				a.setError(err.Error())
 			}
 		}
@@ -146,21 +172,25 @@ func (a *App) setPluginEnabled(id string, enabled bool) error {
 		a.disabledPlugins = append(a.disabledPlugins, id)
 	}
 	if enabled && plugin.start != nil {
-		if err := plugin.start(); err != nil {
+		if err := a.startNativePlugin(plugin); err != nil {
 			a.enabledPlugins, a.disabledPlugins = previousEnabled, previousDisabled
 			return err
 		}
 	}
 	if err := a.maybeSaveLayoutPrefs(); err != nil {
 		a.enabledPlugins, a.disabledPlugins = previousEnabled, previousDisabled
-		if enabled && plugin.start != nil && plugin.stop != nil {
-			plugin.stop()
+		saveErr := fmt.Errorf("%s (%w)", a.t("plugins.saveFailed"), err)
+		if enabled && plugin.start != nil {
+			return errors.Join(saveErr, a.stopNativePlugin(plugin))
 		}
-		return fmt.Errorf("%s (%w)", a.t("plugins.saveFailed"), err)
+		return saveErr
 	}
 	if !enabled {
-		if plugin.stop != nil {
-			plugin.stop()
+		if err := a.stopNativePlugin(plugin); err != nil {
+			// A failed stop may leave a live service. Keep the switch available
+			// for retry and undo the disabled preference we just saved.
+			a.enabledPlugins, a.disabledPlugins = previousEnabled, previousDisabled
+			return errors.Join(err, a.maybeSaveLayoutPrefs())
 		}
 		if a.mode == viewPlugin && a.activePlugin == id {
 			a.mode, a.activePlugin = viewOverview, ""

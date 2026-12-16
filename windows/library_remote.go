@@ -10,7 +10,7 @@ import (
 	"windows/internal/remoteworkspace"
 )
 
-// Distributions can override this suggestion at build time. Saved relays take priority.
+// Pre-fill KinLink settings without connecting until the user opts in.
 var remoteRelayOrigin = "https://kinlink.eachroot.com"
 
 func (l *Library) openRemoteWorkspace(changed func()) bool {
@@ -18,7 +18,7 @@ func (l *Library) openRemoteWorkspace(changed func()) bool {
 	if err == nil {
 		name, _ := os.Hostname()
 		if name == "" {
-			name = "Kinpage · Windows"
+			name = "KinPage · Windows"
 		}
 		l.remoteWorkspace, err = remoteworkspace.OpenHost(root, name, func() (string, error) {
 			s, err := l.open()

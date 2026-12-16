@@ -49,7 +49,7 @@ func (h *Host) NewPairing() (Pairing, error) {
 	expires := time.Now().Add(pairingLifetime)
 	h.offer = pairingOffer{digest: keyID(code), expires: expires}
 	q := url.Values{"v": {"1"}, "relay": {h.config.Server}, "host": {keyID(relayKey(h.config.Token, h.config.Server))}, "code": {code}}
-	return Pairing{Link: "kinpage://pair?" + q.Encode(), ExpiresAt: expires}, nil
+	return Pairing{Link: "kinlink://pair?" + q.Encode(), ExpiresAt: expires}, nil
 }
 
 func deviceID(origin, credential string) string { return keyID(origin + "\x00" + credential) }

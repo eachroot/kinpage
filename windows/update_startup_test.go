@@ -8,7 +8,7 @@ import (
 
 func TestPendingUpgradeBlocksApplicationBeforeLibraryOpen(t *testing.T) {
 	root := t.TempDir()
-	exe := filepath.Join(root, "Kinpage.exe")
+	exe := filepath.Join(root, "KinPage.exe")
 	if e := checkUpdateReady(exe); e != nil {
 		t.Fatal(e)
 	}

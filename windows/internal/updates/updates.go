@@ -24,7 +24,7 @@ import (
 	releaseversion "windows/internal/version"
 )
 
-const AppID = "dev.puremixlab.kinpage"
+const AppID = "org.eachroot.kinpage"
 const MaxInstallerSize int64 = 512 << 20
 const maxEnvelope = 64 << 10
 

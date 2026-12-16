@@ -1,8 +1,10 @@
 # 手机协同发布
 
+**KinLink（邻通）** 连接 KinPage Mobile（邻页移动端）和 KinPage 桌面端。使用中继配对时，[KinLink 设备中继](https://github.com/eachroot/kinlink) 负责在设备间转发请求和回执。桌面端的功能入口叫「手机远程」。
+
 在 Windows 邻页的「设置 → 更多设置 → 插件」启用「手机远程」，点该插件的设置按钮，连接中继并生成配对二维码。在手机版打开「设置 → 桌面连接 → 配对桌面」，扫码并授权这台手机。也可以粘贴桌面上复制的配对链接。配对后可在手机上查看各桌面在线状态并切换，桌面可单独撤销某一台手机的权限。
 
-已有中继配置会自动迁移为启用状态。停用插件会断开中继并让当前配对码失效。中继地址和已经授权的手机会保留，重新启用后可用原配对连接。已经受理的任务继续由桌面处理，连接恢复后可按原任务 ID 查询。
+KinLink 默认关闭，填写中继地址不会自动启用插件。停用插件会断开中继并让当前配对码失效。中继地址和已经授权的手机会保留，重新启用后可用原配对连接。已经受理的任务继续由桌面处理，连接恢复后可按原任务 ID 查询。
 
 从 Windows 的编辑器、快速发布或「发布站点」发起的任务，与手机发起的任务使用桌面资料库中的同一队列。点击工具栏的「发布任务」查看来源、阶段、任务 ID 和发布结果。退出并重新打开邻页后，队列继续处理未完成的任务。手机在任务页恢复连接后继续查进度。
 
@@ -10,15 +12,21 @@
 
 ## 运行中继
 
-官方中继为 `https://kinlink.eachroot.com`，使用 `/remote/v1` 接口。如使用已停用的官方中继，请先核对待交稿件和已受理的任务，再在桌面选择 `https://kinlink.eachroot.com`，用手机扫描新二维码重新配对。自建中继地址由使用者选择。独立项目 [KinLink](https://github.com/eachroot/kinlink) 提供中继源码、Docker Compose 和 Nginx 站点配置。重启中继后，桌面会重新连接，手机可继续按原任务 ID 查询。
+**KinLink 官方中继**　新配对默认使用 `https://kinlink.eachroot.com` 和 `wss://kinlink.eachroot.com/remote/v1/connect`。[KinLink 官网](https://kinlink.eachroot.org/zh/) 提供[配对指南](https://kinlink.eachroot.org/zh/#guide)和交稿步骤。如使用已停用的官方中继，请先核对待交稿件和已受理的任务，再在桌面选择 `https://kinlink.eachroot.com`，用手机扫描新二维码重新配对。自建中继地址由使用者选择。
 
-使用自托管中继时，在桌面设置中填写自己的 HTTPS 地址。发布方可在构建桌面程序时通过 Go 链接参数 `-X=main.remoteRelayOrigin=https://kinlink.eachroot.com` 预置统一地址。这样的桌面版本中，用户在设置里启用连接后即可扫码。Windows 主动建立 WSS 连接，家庭路由器无需开放入站端口。手机从扫码得到同一个 HTTPS 地址，发布后的公开文章由站点的托管服务提供。
+更换中继前先核对待交稿件和已受理的任务。桌面使用[中继源地址计算连接身份](../internal/remoteworkspace/host.go)，并[按中继地址验证设备授权](../internal/remoteworkspace/devices.go)。切换后要从桌面重新生成配对码，手机扫码连接。自建中继无需跟随官方换域。
+
+手机和桌面使用 `/remote/v1` 接口。[KinLink 设备中继](https://github.com/eachroot/kinlink) 提供中继源码、Docker Compose 和 Nginx 站点配置。配对二维码包含 `kinlink://pair` 链接。手机提交任务时用 `X-KinLink-Desktop-Id` 指明桌面，中继和桌面按同一协议转发和核验。
+
+迁移期间，先升级中继和手机端，再用新版桌面生成配对码。新版 Android 扫码或粘贴时仍接受旧的 `kinpage://pair`，系统深链只注册新方案。一次任务请求同时携带相同值的 `X-KinLink-Desktop-Id` 和 `X-Kinpage-Desktop-Id`。转发时保留这两个字段，避免重复添加。新中继与桌面拒绝冲突值或重复字段。
+
+使用自托管中继时，在桌面设置中填写自己的 HTTPS 地址，再点击「连接中继」。发布方可在构建桌面程序时通过 Go 链接参数 `-X=main.remoteRelayOrigin=https://relay.example.org` 更改预填地址。Windows 主动建立 WSS 连接，家庭路由器无需开放入站端口。手机从扫码得到同一个 HTTPS 地址，发布后的公开文章由站点的托管服务提供。
 
 配对码在桌面生成，五分钟内使用一次。手机在收到回执前保留为这次配对生成的凭据，因此回执丢失后可以安全重试。桌面保存在本机验证设备用的摘要，并使用 Windows DPAPI 保护桌面连接中继的安装密钥。中继终止 TLS 并转发数据，运营者及 HTTPS 入口必须可信。中继不保存授权、文章或任务。手机使用 `POST /remote/v1/desktops/{hostId}/pair` 配对，后续访问 `/remote/v1/desktops/{hostId}/mobile/` 下面的工作区与发布任务。桌面离线时中继返回 `503`。
 
 ## 手动连接
 
-已有直连 HTTPS 的安装仍可在手机选择「手动连接」。在 Windows 的插件设置中启用「本地 API」，再打开该插件设置启用 Basic 认证。默认监听 `127.0.0.1:8086`。可信 HTTPS 入口转发 `/v0/mobile/*`，保留 `Authorization`、`X-Kinpage-Desktop-Id` 与 `Idempotency-Key` 请求头。
+已有直连 HTTPS 的安装仍可在手机选择「手动连接」。在 Windows 的插件设置中启用「本地 API」，再打开该插件设置启用 Basic 认证。默认监听 `127.0.0.1:8086`。可信 HTTPS 入口转发 `/v0/mobile/*`，保留 `Authorization`、`X-KinLink-Desktop-Id` 与 `Idempotency-Key` 请求头。
 
 本地 API 和手机远程分别启停。停用本地 API 会关闭本地监听，端口和认证保留。通过中继配对的手机仍可连接，已进入共享发布队列的任务继续运行。
 
@@ -35,13 +43,35 @@
 
 ## 联调
 
-联调使用带配对和共享任务功能的 TypeScript 移动客户端检出目录。中继用例还需要从独立中继仓库构建的 Windows 可执行文件。在中继工程中运行 `go build -o kin-remote.exe ./cmd/kin-remote`，然后从 Windows 工程的 `windows/` 目录运行下面的命令。
+在 Windows 上使用本地编译的 KinLink 中继和桌面服务即可验证设备协同。测试在回环地址启动临时中继，用模拟手机请求验证协议，数据写入临时资料库。假设两个仓库位于同一父目录，进入 KinPage 的 `windows/` 目录后执行以下命令。
 
 ```powershell
-$env:KINPAGE_MOBILE_CLIENT_DIR = 'D:\src\kinpage-mobile-typescript'
-go test . -run '^TestMobileClientSharedPublishIntegration$' -count=1 -v
-$env:KINPAGE_RELAY_BINARY = 'D:\src\kinlink\kin-remote.exe'
-go test ./internal/remoteworkspace -run '^TestPairedMobileClientRecoversSharedPublication$' -count=1 -v
+$relay = Join-Path $env:TEMP ("kinlink-" + [guid]::NewGuid() + ".exe")
+$relayDir = if (Test-Path ..\..\kinlink\go.mod) { "..\..\kinlink" } else { "..\..\kin-remote" }
+go -C $relayDir build -o $relay ./cmd/kin-remote
+if ($LASTEXITCODE) { throw '中继编译失败' }
+$previous = $env:KINPAGE_RELAY_BINARY
+try {
+    $env:KINPAGE_RELAY_BINARY = $relay
+    go test ./internal/remoteworkspace -run '^TestPairedMobileClientRecoversSharedPublication$' -count=1 -v
+    if ($LASTEXITCODE) { throw 'KinLink 联调失败' }
+} finally {
+    $env:KINPAGE_RELAY_BINARY = $previous
+    Remove-Item -LiteralPath $relay
+}
 ```
 
-联调用移动客户端的 HTTP 和 SQLite 代码，经测试 HTTPS 连接访问 Windows 工作区。中继用例在配对和发布成功持久化后各丢一次回执。重开两端资料库后，手机用原操作键恢复原任务，桌面仍只有一篇文章和一条任务。该用例还从桌面排入一条独立任务，从手机查询两条记录，再撤销手机权限。发布执行使用测试结果。匹配 KinPin 快照、拒绝较早快照和重启恢复核验由 Windows 发布队列测试覆盖。
+联调覆盖配对、目标桌面校验、回执丢失后的重试、桌面离线和重启、带图交稿、任务查询和撤销授权。重复交稿应只产生一篇文章和一条任务。发布完成状态由测试模拟。Android 应用的扫码与本地数据处理需在移动端另行验证。
+
+在已完成 Android 依赖缓存的机器上，还可以用真实 Kotlin 客户端直连临时 HTTPS 服务。此测试覆盖回执丢失、桌面重启、幂等重试和两种来源的任务列表，使用独立的测试证书和临时资料库。它不启动手机界面，也不对外发布。
+
+```powershell
+$previous = $env:KINPAGE_MOBILE_CLIENT_DIR
+try {
+    $env:KINPAGE_MOBILE_CLIENT_DIR = (Resolve-Path ..\..\kinpage-mobile).Path
+    go test -count=1 -timeout 5m -run '^TestMobileClientSharedPublishIntegration$' -v .
+    if ($LASTEXITCODE) { throw 'Android 客户端联调失败' }
+} finally {
+    $env:KINPAGE_MOBILE_CLIENT_DIR = $previous
+}
+```

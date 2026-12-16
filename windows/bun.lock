@@ -4,11 +4,9 @@
   "workspaces": {
     "": {
       "name": "windows",
-      "dependencies": {
-        "playwright-core": "1.66.0",
-      },
       "devDependencies": {
         "mygo-cli": "0.11.1",
+        "playwright-core": "1.66.0",
       },
     },
   },

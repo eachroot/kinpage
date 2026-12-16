@@ -1,4 +1,4 @@
-// Package templatecatalog lists the template identities understood by Kinpage.
+// Package templatecatalog lists the template identities understood by KinPage.
 package templatecatalog
 
 import "slices"
@@ -31,12 +31,12 @@ var kinpage = []Builtin{
 
 func Builtins() []Builtin { return slices.Concat(upstream, kinpage) }
 
-func Kinpage() []Builtin { return slices.Clone(kinpage) }
+func KinPage() []Builtin { return slices.Clone(kinpage) }
 
-func IsKinpage(name string) bool {
+func IsKinPage(name string) bool {
 	return slices.ContainsFunc(kinpage, func(item Builtin) bool { return item.Name == name })
 }
 
 func SupportsName(name string) bool {
-	return IsKinpage(name) || slices.ContainsFunc(upstream, func(item Builtin) bool { return item.Name == name })
+	return IsKinPage(name) || slices.ContainsFunc(upstream, func(item Builtin) bool { return item.Name == name })
 }

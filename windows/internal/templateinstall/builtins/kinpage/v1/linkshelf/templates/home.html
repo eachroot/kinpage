@@ -4,7 +4,7 @@
     <div class="bookmark-main">
       <h2>
         {% if article.externalLink %}
-        <a href="{{ article.externalLink|escape }}">{{ article.title|default:article.linkHost|default:"External link"|escape }} <span aria-hidden="true">↗</span></a>
+        <a href="{{ article.externalLink|escape }}">{{ article.title|default:article.linkHost|default:"External link"|escape }}</a>
         {% else %}
         <a href=".{{ article.link|escape }}">{{ article.title|default:"Untitled post"|escape }}</a>
         {% endif %}

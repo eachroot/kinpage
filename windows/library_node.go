@@ -302,11 +302,11 @@ func (l *Library) scheduleProvide(cids ...string) {
 	}()
 }
 
-// scheduleKinpinConnect dials the Kinpin swarm peer asynchronously without
+// scheduleKinPinConnect dials the KinPin swarm peer asynchronously without
 // blocking publish or holding publicMu, deduplicating concurrent dials to the
 // same multiaddr.
-func (l *Library) scheduleKinpinConnect(node *ipfs.Client, server, peerID string) {
-	address, ok := services.KinpinSwarmAddress(server, peerID)
+func (l *Library) scheduleKinPinConnect(node *ipfs.Client, server, peerID string) {
+	address, ok := services.KinPinSwarmAddress(server, peerID)
 	if !ok {
 		return
 	}
@@ -344,7 +344,7 @@ func (l *Library) scheduleKinpinConnect(node *ipfs.Client, server, peerID string
 			l.provideWorkers.Done()
 		}()
 		if err := connect(ctx, address); err != nil && ctx.Err() == nil {
-			log.Printf("connect Kinpin swarm: %v", err)
+			log.Printf("connect KinPin swarm: %v", err)
 		}
 	}()
 }

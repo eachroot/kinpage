@@ -408,8 +408,8 @@ func (a *App) InitialLoad(ctx context.Context, dispatch func(func())) func() {
 // Close stops any active native background playback and releases embedded WebViews.
 func (a *App) Close() {
 	for _, plugin := range a.plugins {
-		if plugin.stop != nil {
-			plugin.stop()
+		if err := a.stopNativePlugin(plugin); err != nil {
+			a.setError(err.Error())
 		}
 	}
 	_ = a.maybeSaveLayoutPrefs()

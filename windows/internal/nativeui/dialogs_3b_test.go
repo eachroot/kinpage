@@ -163,7 +163,7 @@ func (b *integrationServiceTestBackend) ConfigurePinnable(siteID, _ string) erro
 	return b.recordSave(siteID, "pinnable")
 }
 
-func (b *integrationServiceTestBackend) ConfigureKinpin(siteID, _, _, _, _ string) error {
+func (b *integrationServiceTestBackend) ConfigureKinPin(siteID, _, _, _, _ string) error {
 	return b.recordSave(siteID, "kinpin")
 }
 
@@ -177,7 +177,7 @@ func TestNativeUIIntegrationServiceSheetsSaveAndReportErrors(t *testing.T) {
 	}{
 		{"plausible", "int.srv.savePlausible", "int.srv.savedPlausible", func(s *integrationsModalState) *bool { return &s.plausibleModalOpen }},
 		{"filebase", "int.srv.saveFilebase", "int.srv.savedFilebase", func(s *integrationsModalState) *bool { return &s.filebaseModalOpen }},
-		{"kinpin", "int.srv.saveKinpin", "int.srv.savedKinpin", func(s *integrationsModalState) *bool { return &s.kinpinModalOpen }},
+		{"kinpin", "int.srv.saveKinPin", "int.srv.savedKinPin", func(s *integrationsModalState) *bool { return &s.kinpinModalOpen }},
 		{"pinnable", "int.srv.savePinnable", "int.srv.savedPinnable", func(s *integrationsModalState) *bool { return &s.pinnableModalOpen }},
 	}
 	for _, tc := range cases {
@@ -215,26 +215,26 @@ func TestNativeUIIntegrationServiceSheetsSaveAndReportErrors(t *testing.T) {
 
 type kinpinTestBackend struct {
 	*fakeBackend
-	cfg         services.KinpinConfigInfo
-	status      services.KinpinSite
+	cfg         services.KinPinConfigInfo
+	status      services.KinPinSite
 	syncCalls   int
 	statusCalls int
 	testCalls   int
 	disabled    bool
 }
 
-func (b *kinpinTestBackend) KinpinConfig(_ string) (services.KinpinConfigInfo, error) {
+func (b *kinpinTestBackend) KinPinConfig(_ string) (services.KinPinConfigInfo, error) {
 	return b.cfg, nil
 }
 
-func (b *kinpinTestBackend) TestKinpinConnection(_, _, _ string) error {
+func (b *kinpinTestBackend) TestKinPinConnection(_, _, _ string) error {
 	b.testCalls++
 	return nil
 }
 
-func (b *kinpinTestBackend) RequestKinpinSync(_ string) (services.KinpinSite, error) {
+func (b *kinpinTestBackend) RequestKinPinSync(_ string) (services.KinPinSite, error) {
 	b.syncCalls++
-	return services.KinpinSite{
+	return services.KinPinSite{
 		Slug:   "puremix",
 		Source: "puremix.eth",
 		Status: "syncing",
@@ -242,49 +242,49 @@ func (b *kinpinTestBackend) RequestKinpinSync(_ string) (services.KinpinSite, er
 	}, nil
 }
 
-func (b *kinpinTestBackend) KinpinStatus(_ string) (services.KinpinSite, error) {
+func (b *kinpinTestBackend) KinPinStatus(_ string) (services.KinPinSite, error) {
 	b.statusCalls++
 	return b.status, nil
 }
 
-func (b *kinpinTestBackend) DisableKinpin(_ string) error {
+func (b *kinpinTestBackend) DisableKinPin(_ string) error {
 	b.disabled = true
-	b.cfg = services.KinpinConfigInfo{}
+	b.cfg = services.KinPinConfigInfo{}
 	return nil
 }
 
-func TestNativeUIKinpinCardAndConfigSheet(t *testing.T) {
+func TestNativeUIKinPinCardAndConfigSheet(t *testing.T) {
 	const cid = "QmRzyJsLxEaNfnQxH1iSFmE67L4JjW3HnABTeJ8KYC4WPE"
 	backend := &kinpinTestBackend{
 		fakeBackend: &fakeBackend{
 			sites: []store.Site{{
 				ID:               "s1",
-				Name:             "Kinpin 站",
+				Name:             "KinPin 站",
 				Slug:             "puremix",
 				LastPublishedCID: cid,
 				Created:          time.Now(),
 			}},
 		},
-		cfg: services.KinpinConfigInfo{
+		cfg: services.KinPinConfigInfo{
 			Configured: true,
 			Server:     "http://localhost:8790",
 			Slug:       "puremix",
 			Source:     "puremix.eth",
 			LastURL:    "http://puremix.localhost:8790/",
 		},
-		status: services.KinpinSite{
+		status: services.KinPinSite{
 			Slug:   "puremix",
 			Source: "puremix.eth",
 			Status: "ready",
 			URL:    "http://puremix.localhost:8790/",
-			Current: &services.KinpinSnapshot{
+			Current: &services.KinPinSnapshot{
 				ID:         "b5bf05abb5238140",
 				CID:        cid,
 				Path:       "/ipfs/" + cid,
 				VerifiedAt: "2026-12-02T02:00:01Z",
 				URL:        "http://puremix--b5bf05abb5238140.localhost:8790/",
 			},
-			Snapshots: []services.KinpinSnapshot{{
+			Snapshots: []services.KinPinSnapshot{{
 				ID:         "b5bf05abb5238140",
 				CID:        cid,
 				Path:       "/ipfs/" + cid,
@@ -301,38 +301,38 @@ func TestNativeUIKinpinCardAndConfigSheet(t *testing.T) {
 	tt := ui.NewTester(app.View, 1280, 900)
 	tt.Frame()
 	if !app.integrations.kinpinConfigured || app.integrations.kinpinSlug != "puremix" {
-		t.Fatalf("expected saved Kinpin config to load, got %+v", app.integrations)
+		t.Fatalf("expected saved KinPin config to load, got %+v", app.integrations)
 	}
 
-	// Trigger sync and refresh status from the Kinpin card.
-	if err := tt.Click(app.t("int.srv.reqKinpinSync")); err != nil {
+	// Trigger sync and refresh status from the KinPin card.
+	if err := tt.Click(app.t("int.srv.reqKinPinSync")); err != nil {
 		t.Fatalf("click kinpin sync: %v", err)
 	}
 	if backend.syncCalls != 1 || app.integrations.kinpinStatus == nil || app.integrations.kinpinStatus.Status != "syncing" {
 		t.Fatalf("expected sync call to update status, calls=%d status=%+v", backend.syncCalls, app.integrations.kinpinStatus)
 	}
 	tt.Frame()
-	if err := tt.Click(app.t("int.srv.refreshKinpin")); err != nil {
+	if err := tt.Click(app.t("int.srv.refreshKinPin")); err != nil {
 		t.Fatalf("click kinpin refresh: %v", err)
 	}
 	if backend.statusCalls != 1 || app.integrations.kinpinStatus == nil || app.integrations.kinpinStatus.Status != "ready" {
 		t.Fatalf("expected status refresh, calls=%d status=%+v", backend.statusCalls, app.integrations.kinpinStatus)
 	}
 
-	// Open Kinpin config sheet, test connection, then disable.
+	// Open KinPin config sheet, test connection, then disable.
 	app.integrations.kinpinModalOpen = true
 	tt.Frame()
-	if err := tt.Click(app.t("int.srv.testKinpin")); err != nil {
+	if err := tt.Click(app.t("int.srv.testKinPin")); err != nil {
 		t.Fatalf("click test kinpin: %v", err)
 	}
-	if backend.testCalls != 1 || app.integrations.kinpinTestMsg != app.t("int.srv.testKinpinOk") {
+	if backend.testCalls != 1 || app.integrations.kinpinTestMsg != app.t("int.srv.testKinPinOk") {
 		t.Fatalf("expected test connection success, calls=%d msg=%q err=%q", backend.testCalls, app.integrations.kinpinTestMsg, app.integrations.kinpinTestErr)
 	}
 	tt.Frame()
-	if err := tt.Click(app.t("int.srv.disableKinpin")); err != nil {
+	if err := tt.Click(app.t("int.srv.disableKinPin")); err != nil {
 		t.Fatalf("click disable kinpin: %v", err)
 	}
 	if !backend.disabled || app.integrations.kinpinConfigured || app.integrations.kinpinModalOpen {
-		t.Fatalf("expected Kinpin disabled and modal closed")
+		t.Fatalf("expected KinPin disabled and modal closed")
 	}
 }

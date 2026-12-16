@@ -48,7 +48,7 @@ func main() {
 		showStartupError(err)
 		log.Fatal(err)
 	}
-	mygo.App.SetName("Kinpage")
+	mygo.App.SetName("KinPage")
 	if mygo.IsDev() {
 		path, err := mygo.App.Path(mygo.PathUserData)
 		if err != nil {
@@ -101,7 +101,7 @@ func main() {
 		}
 	}()
 	mygo.App.WhenReady(func() {
-		applog.Global.Append(applog.CategoryKinpage, fmt.Sprintf("邻页已启动（%s）", appVersion))
+		applog.Global.Append(applog.CategoryKinPage, fmt.Sprintf("邻页已启动（%s）", appVersion))
 		nativeApp := nativeui.NewDeferred(library)
 		library.publicGateway = nativeApp.PublicGateway
 		if executable, err := os.Executable(); err == nil && defaultUserDataDir != "" {
@@ -132,7 +132,7 @@ func main() {
 			}
 		})
 		opts := mygo.WindowOptions{
-			Title: "邻页 · Kinpage", Width: 1280, Height: 820, MinWidth: 860, MinHeight: 600,
+			Title: "邻页 · KinPage", Width: 1280, Height: 820, MinWidth: 860, MinHeight: 600,
 			BackgroundColor: "#f7f7f5", StateKey: "main",
 			TitleBarStyle:  mygo.TitleBarHidden,
 			TitleBarHeight: 44,
@@ -314,7 +314,7 @@ func main() {
 		if createdTray, err := mygo.NewTray(mygo.TrayOptions{
 			ID:      "kinpage-tray",
 			Icon:    appIconPNG,
-			ToolTip: "邻页 · Kinpage",
+			ToolTip: "邻页 · KinPage",
 			Menu:    buildTrayMenu(nativeApp.Locale()),
 		}); err == nil {
 			tray = createdTray
@@ -365,7 +365,7 @@ func trayMenuStrings(loc nativeui.Locale) (showLabel, quitLabel string) {
 	case nativeui.LocaleZhTW:
 		return "顯示鄰頁", "結束鄰頁"
 	default:
-		return "Show Kinpage", "Quit Kinpage"
+		return "Show KinPage", "Quit KinPage"
 	}
 }
 
@@ -376,7 +376,7 @@ func trayQuitConfirmStrings(loc nativeui.Locale) (title, msg, detail, cancelBtn,
 	case nativeui.LocaleZhTW:
 		return "結束鄰頁", "確定要結束鄰頁？", "目前有發布任務。重新開啟鄰頁後，未完成的任務會繼續處理。", "取消", "結束"
 	default:
-		return "Quit Kinpage", "Quit Kinpage?", "Unfinished publish tasks will resume when Kinpage reopens.", "Cancel", "Quit"
+		return "Quit KinPage", "Quit KinPage?", "Unfinished publish tasks will resume when KinPage reopens.", "Cancel", "Quit"
 	}
 }
 

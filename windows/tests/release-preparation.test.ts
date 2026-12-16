@@ -39,7 +39,7 @@ $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $BundleDir $name
 $signature = if ($env:PLANET_RELEASE_FIXTURE -in @('unsigned', 'unsigned-license')) { 'NotSigned' } else { 'Valid' }
 $reviews = if ($env:PLANET_RELEASE_FIXTURE -in @('license', 'unsigned-license')) { 1 } else { 0 }
 if ($env:PLANET_RELEASE_FIXTURE -eq 'hash') { $hash = '0' * 64 }
-$signatures = @(@{file='Kinpage.exe';status=$signature},@{file=$name;status=$signature})
+$signatures = @(@{file='KinPage.exe';status=$signature},@{file=$name;status=$signature})
 switch ($env:PLANET_RELEASE_FIXTURE) {
   'app-unsigned' { $signatures[0].status = 'NotSigned' }
   'installer-unsigned' { $signatures[1].status = 'NotSigned' }

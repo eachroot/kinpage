@@ -80,12 +80,12 @@ func isolatedKeys(t *testing.T) {
 	t.Helper()
 	b := make([]byte, 12)
 	rand.Read(b)
-	base := `Software\Kinpage\UpgradeTests-` + hex.EncodeToString(b)
+	base := `Software\KinPage\UpgradeTests-` + hex.EncodeToString(b)
 	oldState, oldUninstall, oldUpdate, oldVersion := stateKey, uninstallKey, updateKey, releaseVersion
 	stateKey, uninstallKey, updateKey = base+`\State`, base+`\Uninstall`, base+`\Transaction`
 	releaseVersion = "0.3.0"
 	t.Cleanup(func() {
-		for _, key := range []string{stateKey, uninstallKey, updateKey} {
+		for _, key := range []string{stateKey, uninstallKey, previousUninstallKey(), updateKey} {
 			registry.DeleteKey(registry.CURRENT_USER, key)
 		}
 		registry.DeleteKey(registry.CURRENT_USER, base)
@@ -93,18 +93,26 @@ func isolatedKeys(t *testing.T) {
 	})
 }
 func registeredFixture(t *testing.T) (string, string, map[string]string) {
+	return registeredLayout(t, false)
+}
+
+func registeredLayout(t *testing.T, previous bool) (string, string, map[string]string) {
 	t.Helper()
 	isolatedKeys(t)
 	root, source := t.TempDir(), t.TempDir()
 	old, files := map[string]string{}, map[string]string{}
-	for _, name := range []string{"Kinpage.exe", "ipfs.exe", "icon.png", "kubo-LICENSE.txt", "kubo-LICENSE-MIT.txt", "kubo-LICENSE-APACHE.txt", "LICENSE-PLANET.txt", "THIRD-PARTY-NOTICES.txt", "KUBO-BUILDINFO.txt", "KUBO-DEPENDENCY-LICENSES.txt"} {
-		if e := os.WriteFile(filepath.Join(root, name), []byte("old:"+name), 0600); e != nil {
+	for _, name := range []string{"KinPage.exe", "ipfs.exe", "icon.png", "kubo-LICENSE.txt", "kubo-LICENSE-MIT.txt", "kubo-LICENSE-APACHE.txt", "LICENSE-PLANET.txt", "THIRD-PARTY-NOTICES.txt", "KUBO-BUILDINFO.txt", "KUBO-DEPENDENCY-LICENSES.txt"} {
+		oldName := name
+		if previous && name == "KinPage.exe" {
+			oldName = "Kinpage.exe"
+		}
+		if e := os.WriteFile(filepath.Join(root, oldName), []byte("old:"+name), 0600); e != nil {
 			t.Fatal(e)
 		}
 		if e := os.WriteFile(filepath.Join(source, name), []byte("new:"+name), 0600); e != nil {
 			t.Fatal(e)
 		}
-		old[name] = digest("old:" + name)
+		old[oldName] = digest("old:" + name)
 		files[name] = digest("new:" + name)
 	}
 	os.WriteFile(filepath.Join(root, "Uninstall.exe"), []byte("old uninstaller"), 0600)
@@ -112,10 +120,139 @@ func registeredFixture(t *testing.T) (string, string, map[string]string) {
 	if e := record(root, old); e != nil {
 		t.Fatal(e)
 	}
-	if e := setRegistryStrings(uninstallKey, map[string]string{"InstallLocation": root, "DisplayVersion": "0.2.0"}); e != nil {
+	key := uninstallKey
+	entry := map[string]string{"InstallLocation": root, "DisplayVersion": "0.2.0"}
+	if previous {
+		key = previousUninstallKey()
+		entry["DisplayName"] = "Kinpage"
+		entry["UninstallString"] = `"` + filepath.Join(root, "Uninstall.exe") + `"`
+		entry["QuietUninstallString"] = entry["UninstallString"] + " /S"
+	}
+	if e := setRegistryStrings(key, entry); e != nil {
 		t.Fatal(e)
 	}
 	return root, source, files
+}
+
+func TestEachRootUpgradeFromReleasedLayout(t *testing.T) {
+	root, source, files := registeredLayout(t, true)
+	userFile := filepath.Join(root, "untouched.txt")
+	if err := os.WriteFile(userFile, []byte("untouched"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := checkUpgrade(root); err != nil {
+		t.Fatal(err)
+	}
+	if exists, err := existsKey(uninstallKey); err != nil || exists {
+		t.Fatal("preflight changed registration", err)
+	}
+	if err := applyUpgrade(root, source, files); err != nil {
+		t.Fatal(err)
+	}
+	if exists, err := existsKey(previousUninstallKey()); err != nil || exists {
+		t.Fatal("previous uninstall entry survived", err)
+	}
+	entry, err := readRegistryStrings(uninstallKey)
+	if err != nil || entry["DisplayName"] != "KinPage" || entry["DisplayVersion"] != releaseVersion {
+		t.Fatalf("new identity not registered: %v, %v", entry, err)
+	}
+	if err := checkIdenticalInstall(root, files); err != nil {
+		t.Fatal(err)
+	}
+	if err := checkUninstall(root, files); err != nil {
+		t.Fatal(err)
+	}
+	releaseVersion = "0.3.1"
+	if err := applyUpgrade(root, source, files); err != nil {
+		t.Fatal("subsequent update failed", err)
+	}
+	if b, err := os.ReadFile(userFile); err != nil || string(b) != "untouched" {
+		t.Fatal("unowned content changed")
+	}
+}
+
+func TestEachRootRecoveryEitherSideOfRegistryRename(t *testing.T) {
+	for _, renamed := range []bool{false, true} {
+		t.Run(map[bool]string{false: "before", true: "after"}[renamed], func(t *testing.T) {
+			root, source, files := registeredLayout(t, true)
+			state, err := readRegistryStrings(stateKey)
+			if err != nil {
+				t.Fatal(err)
+			}
+			entry, err := readRegistryStrings(previousUninstallKey())
+			if err != nil {
+				t.Fatal(err)
+			}
+			j := upgradeJournal{Format: 1, Version: releaseVersion, State: state, Uninstall: entry, MigrateIdentity: true,
+				Old: map[string]string{}, New: map[string]string{}}
+			for name, sum := range files {
+				j.Old[name], j.New[name] = state[name], sum
+			}
+			j.Old["Uninstall.exe"], j.New["Uninstall.exe"] = state["Uninstall.exe"], digest("new uninstaller")
+			data, err := json.Marshal(j)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := setRegistryStrings(updateKey, map[string]string{"Journal": string(data)}); err != nil {
+				t.Fatal(err)
+			}
+			stop := errors.New("interrupted")
+			err = applyPayload(root, source, j, func() error {
+				if err := setRegistryStrings(stateKey, j.New); err != nil {
+					return err
+				}
+				if renamed {
+					if err := migrateRegistration(entry); err != nil {
+						return err
+					}
+					if err := setRegistryStrings(uninstallKey, map[string]string{"DisplayName": "KinPage"}); err != nil {
+						return err
+					}
+				}
+				return stop
+			}, nil)
+			if !errors.Is(err, stop) {
+				t.Fatal(err)
+			}
+			if err := applyUpgrade(root, source, files); err != nil {
+				t.Fatal(err)
+			}
+			if err := checkIdenticalInstall(root, files); err != nil {
+				t.Fatal(err)
+			}
+		})
+	}
+}
+
+func TestPreviousIdentityRefusesConflictsAndTampering(t *testing.T) {
+	for _, kind := range []string{"both", "wrong-uninstaller", "same-version", "tampered"} {
+		t.Run(kind, func(t *testing.T) {
+			root, source, files := registeredLayout(t, true)
+			var err error
+			switch kind {
+			case "both":
+				err = setRegistryStrings(uninstallKey, map[string]string{"InstallLocation": root})
+			case "wrong-uninstaller":
+				err = setRegistryStrings(previousUninstallKey(), map[string]string{"UninstallString": "other"})
+			case "same-version":
+				releaseVersion = "0.2.0"
+			case "tampered":
+				err = os.WriteFile(filepath.Join(root, "ipfs.exe"), []byte("changed"), 0600)
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := applyUpgrade(root, source, files); err == nil {
+				t.Fatal("unsafe upgrade accepted")
+			}
+			if exists, err := existsKey(updateKey); err != nil || exists {
+				t.Fatal("failed validation created a journal", err)
+			}
+			if b, err := os.ReadFile(filepath.Join(root, "Kinpage.exe")); err != nil || string(b) != "old:KinPage.exe" {
+				t.Fatal("rejected update changed the executable")
+			}
+		})
+	}
 }
 func TestRegisteredCrossVersionUpgradeAndRepeat(t *testing.T) {
 	root, source, files := registeredFixture(t)
@@ -218,8 +355,8 @@ func TestLegacyOrExpandedPayloadRefusedBeforeCreatingTransaction(t *testing.T) {
 			if exists, e := existsKey(updateKey); e != nil || exists {
 				t.Fatal("failed validation left transaction", e)
 			}
-			b, _ := os.ReadFile(filepath.Join(root, "Kinpage.exe"))
-			if string(b) != "old:Kinpage.exe" {
+			b, _ := os.ReadFile(filepath.Join(root, "KinPage.exe"))
+			if string(b) != "old:KinPage.exe" {
 				t.Fatal("old executable changed")
 			}
 		})
@@ -229,17 +366,17 @@ func TestUnregisteredForgedJournalCannotAuthorizeUpdate(t *testing.T) {
 	isolatedKeys(t)
 	root, source := t.TempDir(), t.TempDir()
 	os.Mkdir(filepath.Join(root, ".planet-update"), 0700)
-	files := map[string]string{"Kinpage.exe": digest("new")}
-	os.WriteFile(filepath.Join(root, "Kinpage.exe"), []byte("user file"), 0600)
-	os.WriteFile(filepath.Join(source, "Kinpage.exe"), []byte("new"), 0600)
+	files := map[string]string{"KinPage.exe": digest("new")}
+	os.WriteFile(filepath.Join(root, "KinPage.exe"), []byte("user file"), 0600)
+	os.WriteFile(filepath.Join(source, "KinPage.exe"), []byte("new"), 0600)
 	os.WriteFile(filepath.Join(source, "Uninstall.exe"), []byte("new uninstaller"), 0600)
-	j := upgradeJournal{Format: 1, Version: releaseVersion, Old: map[string]string{"Kinpage.exe": digest("user file")}, New: files, State: map[string]string{"InstallLocation": root}, Uninstall: map[string]string{"InstallLocation": root}}
+	j := upgradeJournal{Format: 1, Version: releaseVersion, Old: map[string]string{"KinPage.exe": digest("user file")}, New: files, State: map[string]string{"InstallLocation": root}, Uninstall: map[string]string{"InstallLocation": root}}
 	b, _ := json.Marshal(j)
 	os.WriteFile(filepath.Join(root, ".planet-update", "journal.json"), b, 0600)
 	if e := applyUpgrade(root, source, files); e == nil {
 		t.Fatal("forged journal authorized update")
 	}
-	b, _ = os.ReadFile(filepath.Join(root, "Kinpage.exe"))
+	b, _ = os.ReadFile(filepath.Join(root, "KinPage.exe"))
 	if string(b) != "user file" {
 		t.Fatal("unregistered content changed")
 	}

@@ -74,14 +74,16 @@ EachRoot（森邻，繁体写作「森鄰」）是一个围绕个人数字空间
 | KinPin 官网 | `kinpin.eachroot.org` | 独立产品介绍，登录和管理使用 `kinpin.eachroot.com` |
 | KinTalk 官网 | `kintalk.eachroot.org` | [评论接入指南](https://kintalk.eachroot.org/zh/#guide)和[在线体验](https://kintalk.eachroot.org/zh/#demo)，网页组件 KinTalk-kit 共用入口 |
 | KinLink 官网 | `kinlink.eachroot.org` | [设备配对指南](https://kinlink.eachroot.org/zh/#guide)、[交稿与发布](https://kinlink.eachroot.org/zh/#how) |
-| 文档与社区 | `docs.eachroot.org`、`community.eachroot.org` | 使用指南、开发文档、协议说明与开源协作 |
+| 文档中心 | [docs.eachroot.org](https://docs.eachroot.org/zh/) | 中英文使用指南、自建服务、开发文档与故障排查 |
+| 服务状态 | [status.eachroot.org](https://status.eachroot.org/zh/) | 公开检查、按 UTC 汇总的历史记录和故障恢复情况。监测不涉及账号登录、实际配对和发文 |
+| 社区 | `community.eachroot.org` | 预留，供开源协作使用 |
 | 扩展目录 | `plugins.eachroot.org`、`themes.eachroot.org` | 浏览插件和主题 |
 | KinPage 服务 | `kinpage.eachroot.com` | 预留。桌面端和移动端共用 KinPage 产品名 |
 | KinPin 工作台 | `kinpin.eachroot.com` | 开通、登录、站点管理、API 和 IPFS 直连 |
 | KinTalk 评论中继 | `kintalk.eachroot.com` | 浏览器用 WSS 收发公开评论和回复，客户端可用 HTTPS 读取 NIP-11 信息 |
 | KinLink 设备中继 | `kinlink.eachroot.com` | 手机通过 HTTPS 配对和交稿，桌面通过 WSS 保持连接，沿用 `/remote/v1/` 协议 |
 | 资源分发 | `cdn.eachroot.com` | 版本化的公共脚本及静态文件，提供 `/kintalk/v1/comments.js` |
-| 预留服务 | `api.eachroot.com`、`auth.eachroot.com`、`status.eachroot.com` | 分别用于跨产品业务 API、统一认证与服务状态，按需建设 |
+| 预留服务 | `api.eachroot.com`、`auth.eachroot.com` | 分别用于跨产品业务 API、统一认证，按需建设 |
 
 每个产品可以直接提供自己的 API。KinPin 的同步接口由 `kinpin.eachroot.com` 提供，无需再经过 `api.eachroot.com`。阅读站点、运行本地客户端、连接自建节点和使用 Nostr 身份留言都无需 EachRoot 统一账号。
 

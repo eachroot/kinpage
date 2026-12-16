@@ -18,7 +18,7 @@ try {
         $goRoot = & go env GOROOT
         if ($LASTEXITCODE -ne 0 -or -not $goRoot) { throw 'go env GOROOT failed.' }
         $mygoVersion = & go list -m -f '{{.Version}}' github.com/egoist/mygo
-        if ($LASTEXITCODE -ne 0 -or $mygoVersion -ne 'v0.10.0') { throw 'The MyGo version changed; re-audit the installer hook before building.' }
+        if ($LASTEXITCODE -ne 0 -or $mygoVersion -ne 'v0.11.1') { throw 'The MyGo version changed; re-audit the installer hook before building.' }
     } finally { Pop-Location }
 } finally {
     foreach ($name in $previous.Keys) { [Environment]::SetEnvironmentVariable($name, $previous[$name], 'Process') }

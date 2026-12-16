@@ -27,3 +27,16 @@ test("native installer harness refuses local and insufficient CI markers before 
     expect(result.stderr.toString()).toContain("Refusing normal host execution");
   }
 });
+
+test("release notice checks match both audited MyGo versions", async () => {
+  const source = (name: string) => Bun.file(resolve(import.meta.dir, "..", name)).text();
+  const [mod, pkg, notices] = await Promise.all([
+    source("go.mod"), source("package.json"), source("scripts/prepare-notices.ps1"),
+  ]);
+  const goPin = mod.match(/^\s*github\.com\/egoist\/mygo (v\d+\.\d+\.\d+)\s*$/m)?.[1];
+  const cliPin = JSON.parse(pkg).devDependencies["mygo-cli"];
+  expect(goPin).toBeDefined();
+  expect(cliPin).toMatch(/^\d+\.\d+\.\d+$/);
+  expect(notices).toContain("$mygoVersion -ne '" + goPin + "'");
+  expect(notices).toContain("$cliPackage.version -ne '" + cliPin + "'");
+});

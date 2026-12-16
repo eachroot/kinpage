@@ -1,6 +1,6 @@
 # EachRoot（森邻）生态说明
 
-> **各自扎根，彼此为邻。**
+> **各有天地，自在相邻。**
 >
 > *Rooted in you. Connected by choice.*
 

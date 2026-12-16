@@ -4,6 +4,10 @@ User-facing changes are recorded here. Release entries use `MAJOR.MINOR.PATCH` w
 
 ## [Unreleased]
 
+### Documentation
+
+- Link each language of the KinPage website to the matching guide for publishing a first post.
+
 ### Fixed
 
 - Reuse the published KinTalk comment panel and its archived thread instead of inserting a second form on the same article.

@@ -9,7 +9,16 @@
   <h1>Write your site. Follow the open web.</h1>
   <p>Write in Markdown on Windows, publish a personal site to IPFS or your own server, and read feeds offline.</p>
   <p>
-    <strong><a href="https://apps.microsoft.com/detail/9NJ4SKP15ZSD">Microsoft Store</a></strong> ·
+    <a href="https://apps.microsoft.com/detail/9NJ4SKP15ZSD?mode=direct">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="https://get.microsoft.com/images/en-us%20light.svg">
+        <img src="https://get.microsoft.com/images/en-us%20dark.svg" alt="Get KinPage from Microsoft" height="40">
+      </picture>
+    </a>
+    &nbsp;
+    <a href="https://awesomemygo.dev/apps/planet-windows"><img src="https://awesomemygo.dev/badge.svg" alt="Listed on Awesome MyGo" width="286" height="40"></a>
+  </p>
+  <p>
     <strong><a href="https://github.com/eachroot/kinpage/releases/latest">Standalone installer</a></strong> ·
     <strong><a href="https://docs.eachroot.org/start/first-site.html">Publish your first post →</a></strong>
   </p>

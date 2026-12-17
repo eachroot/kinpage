@@ -9,7 +9,16 @@
   <h1>写下你的站点，也订阅开放网络。</h1>
   <p>在 Windows 上用 Markdown 写作，把个人网站发布到 IPFS 或自己的服务器，也可以离线阅读订阅的文章。</p>
   <p>
-    <strong><a href="https://apps.microsoft.com/detail/9NJ4SKP15ZSD">Microsoft Store</a></strong> ·
+    <a href="https://apps.microsoft.com/detail/9NJ4SKP15ZSD?hl=zh-cn&amp;gl=CN&amp;mode=direct">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="https://get.microsoft.com/images/zh-cn%20light.svg">
+        <img src="https://get.microsoft.com/images/zh-cn%20dark.svg" alt="从 Microsoft 获取邻页" height="40">
+      </picture>
+    </a>
+    &nbsp;
+    <a href="https://awesomemygo.dev/apps/planet-windows"><img src="https://awesomemygo.dev/badge.svg" alt="已收录于 Awesome MyGo" width="286" height="40"></a>
+  </p>
+  <p>
     <strong><a href="https://github.com/eachroot/kinpage/releases/latest">独立安装包</a></strong> ·
     <strong><a href="https://docs.eachroot.org/zh/start/first-site.html">发布第一篇文章 →</a></strong>
   </p>

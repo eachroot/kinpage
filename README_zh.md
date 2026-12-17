@@ -1,208 +1,210 @@
 <div align="center">
-
-<a href="docs/branding/README.md">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/branding/kinpage-horizontal-reversed.svg">
-    <img src="docs/branding/kinpage-horizontal-color.svg" alt="邻页 · KinPage" width="320">
-  </picture>
-</a>
-
-<h3>面向 Windows 的去中心化博客写作、IPFS 发布与订阅阅读桌面应用。</h3>
-
-<p>
-  <a href="https://github.com/eachroot/kinpage/releases"><img src="https://img.shields.io/github/v/release/eachroot/kinpage?include_prereleases&label=release&color=007aff" alt="最新版本"></a>
-  <a href="https://github.com/eachroot/kinpage/actions/workflows/windows-ci.yml"><img src="https://github.com/eachroot/kinpage/actions/workflows/windows-ci.yml/badge.svg" alt="Windows Checks"></a>
-  <img src="https://img.shields.io/badge/platform-Windows%20x64-0078d4" alt="平台：Windows x64">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-2ea043" alt="MIT 许可证"></a>
-</p>
-
-<p>
-  <a href="https://awesomemygo.dev/apps/planet-windows"><img src="https://awesomemygo.dev/badge.svg" alt="Listed on Awesome MyGo" height="40"></a>
-</p>
-
-<p>
-  <a href="README.md">English</a> ·
-  <strong>简体中文</strong> ·
-  <a href="#核心特性">核心特性</a> ·
-  <a href="#发布与在线访问生态">发布与在线访问生态</a> ·
-  <a href="#界面预览">界面预览</a> ·
-  <a href="#从源码运行">从源码运行</a> ·
-  <a href="windows/README.md">完整使用指南</a>
-</p>
-
-<br />
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/workspace-dashboard-dark.png">
-  <img src="docs/screenshots/workspace-dashboard.png" alt="邻页（KinPage）原生写作台，展示最左图标菜单栏、冷灰递进侧边栏、日期刊头、可拖拽 3D 写作徽章、日/周/月写作热力条、草稿大纸面与 3:2 活版印纸文章卡片" width="900">
-</picture>
-
-<p><sub><strong>邻页 · KinPage</strong> — 基于 macOS 原版 <a href="https://github.com/Planetable/Planet">Planetable/Planet</a> 独立开发的 Windows 原生桌面应用，采用 MyGo 原生界面构建。</sub></p>
-
+  <a href="https://kinpage.eachroot.org/zh/">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="docs/branding/kinpage-horizontal-reversed.svg">
+      <img src="docs/branding/kinpage-horizontal-color.svg" alt="KinPage · Windows 版邻页" width="310">
+    </picture>
+  </a>
+  <p><a href="README.md">English</a> · <strong>简体中文</strong> · <a href="https://kinpage.eachroot.org/zh/">官网</a> · <a href="https://docs.eachroot.org/zh/">文档</a> · <a href="#从源码运行">从源码运行</a></p>
+  <h1>写下你的站点，也订阅开放网络。</h1>
+  <p>在 Windows 上用 Markdown 写作，把个人网站发布到 IPFS 或自己的服务器，也可以离线阅读订阅的文章。</p>
+  <p>
+    <strong><a href="https://apps.microsoft.com/detail/9NJ4SKP15ZSD">Microsoft Store</a></strong> ·
+    <strong><a href="https://github.com/eachroot/kinpage/releases/latest">独立安装包</a></strong> ·
+    <strong><a href="https://docs.eachroot.org/zh/start/first-site.html">发布第一篇文章 →</a></strong>
+  </p>
 </div>
 
----
+**Windows x64。** Microsoft Store 提供签名更新。当前 GitHub 独立安装包和 MSIX 均未签名，请先[校验下载文件](#安装与更新)。
 
-## 核心特性
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/workspace-dashboard-dark.png">
+    <img src="docs/screenshots/workspace-dashboard.png" alt="邻页写作台，左侧是站点列表，右侧显示最近的草稿和文章" width="900">
+  </picture>
+</p>
 
-### 原生 macOS 风格写作台与内容管理
-- **Sequoia 活版印纸写作台**：侧栏置顶展示带轻微视差的日期刊头、日/周/月 14 周写作热力条、可拖拽 3D 写作徽章、写作荣誉墙、本地年度写作回顾，以及悬停暗房显影的 3:2 文章卡片。
-- **Markdown 与媒体创作**：分栏 Markdown 编辑、原生 `flowchart` / `mermaid` 流程图渲染（静态导出内联 SVG）、草稿自定义 URL slug、批量及拖拽附件上传、编辑器苹果树写作灵感。
-- **发布与内容组织**：文章按时间倒序排列并支持发布草稿后自动后台发布站点、阅读器与静态文章页浮动目录大纲面板（标题树、滚动高亮、点击跳转、阅读进度与预计阅读时间）、快捷发文、跨站点移动文章、`.article.zip` 单篇导入导出与 `podcast.xml` 播客生成。
-- **个性化体验**：支持可选 Amo 桌面小宠与 4 款应用图标切换。
+## 快速上手
 
-### 内置 IPFS / IPNS、ENS 与本地 API
-- **内置 Kubo 节点**：支持自动发布、后台 IPNS 续期、快速/完整重建，以及实时流量与 `/p2p-circuit` 中继诊断。
-- **去中心化寻址**：`Ctrl+O` 打开 IPFS 资源（CID / IPNS / `.eth` / `.sol` / `.bit` / `.fc`），支持站点级 ENS（`.eth`）绑定与一键复制 `ipns://` Content Hash。
-- **公共网关与预览**：可切换公共 IPFS 网关（`ethna.me`、`eth.limo`、`eth.sucks`、`Aleph Cloud`），支持一键复制已发布地址与文章本地/公网浏览器预览。
-- **本地 API**：对齐原版 Local API（`/v0/id`、`/public/*` 静态预览与内置 `/app/` Web 客户端）。
+邻页是 [EachRoot（森邻）](https://github.com/eachroot) 的 Windows 应用。安装后，电脑联网就能发布第一篇文章。手机、域名和托管服务都可以以后再加。
 
-### 订阅、ENS 与离线阅读
-- **多协议订阅**：支持 RSS、Atom、JSON Feed、网站首页自动发现、IPNS 与 ENSIP-15 `.eth` 站点。
-- **智能整理**：提供「今天 / 未读 / 收藏」智能视图与 6 类多类型星标。
-- **沉浸阅读体验**：支持可交互待办清单、原生流程图渲染、隐私增强 YouTube 嵌入、沙箱原网页切换、BM25 + 语义混合检索、语音朗读及离线固定阅读。
+1. **创建站点。** 在侧栏「我的站点」旁点 **+**，填入希望读者看到的站点名称，选一套内置模板。
+2. **保存草稿。** 选中站点，按 `Ctrl+N`，输入标题和一段正文。点「保存草稿」，再从写作台打开。草稿保存在这台电脑上。
+3. **发布站点。** 先核对站点、正文和附件。点「发布」会更新整个站点。公开到 IPFS 的副本在修改或删除文章后仍可能存在。保持邻页运行，在「发布任务」里等 IPFS 发布和 IPNS 更新都完成。
+4. **检查读者能否访问。** 复制发布后的 HTTPS 网址，让手机用移动网络打开文章。含 `localhost` 或 `127.0.0.1` 的预览地址只能在本机使用。希望关机后仍能访问，请先[保留另一份在线副本](https://docs.eachroot.org/zh/start/offline.html)。
 
-### 站点模板、备份、Web3 与外部集成
-- **13 套内置模板**：涵盖 Planet 原版及邻页原创版式，支持沙箱内嵌预览与静态 HTML 导出。
-- **数据可迁移**：支持 `.planet` 备份导入导出与数据仓库迁移。
-- **托管与部署**：集成 **KinPin**（`kinpin.eachroot.com`）核验托管固定服务、Cloudflare Pages、SSH/rsync、Pinnable 与 Filebase。
-- **Web3 与社交同步**：支持 Farcaster `.well-known/farcaster.json`、EIP-681 ETH 打赏、Plausible 统计、Telegram 与 X 同步。
+**只想读文章？** 在侧栏「关注」旁点 **+**，粘贴网站首页、订阅源链接、IPNS 名称或 `.eth` 地址，点「关注」，到「未读」里打开一篇文章。无需建站就可以[保存订阅以便离线阅读](https://docs.eachroot.org/zh/kinpage/read.html)。
 
-## 发布与在线访问生态
+## 安装与更新
 
-KinPage（邻页）属于 [EachRoot（森邻）](https://github.com/eachroot) 开源生态。用 [KinPage Mobile（邻页移动端）](https://github.com/eachroot/kinpage-mobile) 离线写稿，通过 [KinLink](https://kinlink.eachroot.org/zh/#guide) 交给桌面发布，按需用 KinPin（邻存）保留在线副本。已有静态网站也可以[用一行脚本接入 KinTalk（邻语）](https://kintalk.eachroot.org/zh/#guide)，让读者在文章页留言和回复。
+已安装的用户请沿用原来的更新渠道。升级独立版前，先备份资料库并退出邻页。
 
-[EachRoot 生态说明](docs/kinpage-ecosystem.md) 介绍七个仓库的分工和[品牌规范](docs/kinpage-ecosystem.md#品牌名称怎么写)。按[域名规划](docs/kinpage-ecosystem.md#域名分配)，`eachroot.org` 提供项目资料，`eachroot.com` 承载官方服务，`ethna.me` 提供公开内容和协议访问。配置客户端请使用[现有服务地址](docs/kinpage-ecosystem.md#现有服务地址)。
+| 渠道 | 如何安装 |
+| --- | --- |
+| [Microsoft Store](https://apps.microsoft.com/detail/9NJ4SKP15ZSD) | 在商店中安装或更新。商店版与 GitHub 独立版分别发布，版本号可能不同。 |
+| [GitHub Releases](https://github.com/eachroot/kinpage/releases/latest) | 在同一发行页下载 `kinpage-safe-setup-…-amd64.exe` 和 `SHA256SUMS.txt`。校验后再运行安装器。升级时保留原安装目录。 |
 
-使用 IPFS 发布时，以下服务分别负责浏览器访问、域名解析和在线托管。
+<details>
+<summary>用 PowerShell 校验独立安装包</summary>
 
-1. **Ethna Gateway 公共网关 — [`ethna.me`](https://ethna.me/)**
-   访客无需安装任何插件，用普通浏览器即可直接浏览 ENS 或 IPNS 站点。首页支持中英文切换与地址直达，并以 Puremix 为示例直观展示 `puremix.eth` 的访问方式，同时完善了品牌图标、分享卡片、搜索元数据与地区访问提示。站点提供两种入口形态：
-   - **子域名入口**（适合日常传播与分享）：例如 [`puremix.ethna.me`](https://puremix.ethna.me/)
-   - **`/ipns/` 路径入口**（地址栏保留原路径，也兼容原生 IPNS 名称）：例如 [`ethna.me/ipns/puremix.eth/`](https://ethna.me/ipns/puremix.eth/)
+在下载目录打开 PowerShell，把 `VERSION` 替换为下载文件名中的实际版本号。
 
-   网关运行在 Cloudflare Workers 上，构建配置见[部署说明](https://github.com/eachroot/ethna-gateway#部署)。
+```powershell
+Get-FileHash -Algorithm SHA256 -LiteralPath .\kinpage-safe-setup-VERSION-amd64.exe
+```
 
-2. **Ethna DNS 解析服务 — [`dns.ethna.me`](https://dns.ethna.me/dns-query?name=_dnslink.puremix.eth&type=TXT)**
-   当网关需要解析 `puremix.eth` 等 ENS 域名时，独立部署的解析器会直接从以太坊读取该域名的 ENS Content Hash，并将其转译为 Kubo 可识别的 DNSLink `TXT` 记录，从而顺着 IPNS 名称或内容地址定位到最新站点版本。解析服务部署在自有服务器上，并通过 Redis 缓存加速重复查询。
+与 `SHA256SUMS.txt` 里同名文件的校验值逐位比对。不一致就停止安装。校验值相符只能说明文件与发布清单一致，无法验证发布者签名。请保持 Windows 安全防护开启。
 
-3. **KinPin 核验固定与托管服务 — [`kinpin.eachroot.com`](https://kinpin.eachroot.com/activate)**
-   站主在[开通页](https://kinpin.eachroot.com/activate)登录并登记 ENS 或 IPNS 名称，从[工作台](https://kinpin.eachroot.com/console)领取站点令牌。KinPin 跟踪站点更新，将文章、图片与样式表等全站资源一并固定到在线服务器。新版本完整下载并通过核验后才会切换托管网址指向的版本。同步期间读者仍可浏览上一版，也可通过快照链接访问历史版本。邻页发布后可自动触发同步并查看核验状态。
+[备份站点](https://docs.eachroot.org/zh/kinpage/backup.html) · [升级与恢复](windows/docs/safe-upgrade.md)
 
-**关机前**，在发布任务中确认 KinPin 核验的根 CID 与本次发布一致。读者可通过 KinPin 的托管网址访问该版本。若已开启「通过公共网关提供已核验版本」，且 `puremix.eth` 仍指向同一发布源，读者也可继续使用 `puremix.ethna.me`。
+</details>
+
+## 从写稿到读者访问
+
+| 想做什么 | 从哪里开始 |
+| --- | --- |
+| 在 Android 上写稿 | 用[邻页移动端](https://github.com/eachroot/kinpage-mobile/blob/main/README.zh-CN.md)离线写稿。[通过 KinLink（邻通）配对](https://docs.eachroot.org/zh/kinlink/pair.html)后，手机确认交稿，电脑负责发布，两端都能查看同一条任务。 |
+| 让网站持续在线 | [KinPin（邻存）](https://kinpin.eachroot.org/zh/) 跟踪 ENS 或 IPNS 名称并核验每个版本。关机前先[核对站点根 CID](https://docs.eachroot.org/zh/kinpin/verify.html)。 |
+| 分享方便记忆的网址 | [Ethna Gateway](https://ethna.me/) 让读者用 HTTPS 访问 ENS 和 IPNS 网站。例如，`puremix.eth` 对应 [puremix.ethna.me](https://puremix.ethna.me/)。 |
+| 邀请读者留言 | [启用 KinTalk（邻语）](https://docs.eachroot.org/zh/kintalk/kinpage.html)后重新发布，邻页会随站点发布评论组件。已有独立静态网站可[直接嵌入 KinTalk-kit](https://docs.eachroot.org/zh/kintalk/embed.html)。 |
+
+<details>
+<summary>域名解析、托管核验与旧版兼容</summary>
+
+- 在 KinPin [登记站点](https://kinpin.eachroot.com/activate)，再到[工作台](https://kinpin.eachroot.com/console)领取站点令牌。新副本完整下载并通过核验后，托管网址才切换到新版本。同步期间读者仍可打开上一版。每份快照都有独立网址。启用「通过公共网关提供已核验版本」时，域名需要继续指向同一来源。
+- Ethna 也支持[路径形式的网址](https://ethna.me/ipns/puremix.eth/)和 `/ipns/` 下的原始 IPNS 名称。[Ethna DNS](https://github.com/eachroot/ethna-gateway) 将 ENS 网站记录转换为 DNSLink 记录。
+- 使用独立版 v0.2.0 时，手动填写托管地址 `https://kinpin.eachroot.com` 和设备中继地址 `https://kinlink.eachroot.com`。切换中继前先核对待交稿件和任务回执，再用电脑生成的新码重新配对。详见[现有服务地址与域名规划](docs/kinpage-ecosystem.md#现有服务地址)。
+
+</details>
 
 ## 界面预览
 
 <table>
   <tr>
-    <td width="50%" align="center" valign="top">
-      <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/subscription-reader-dark.png">
-        <img src="docs/screenshots/subscription-reader.png" alt="邻页（KinPage）订阅阅读界面，展示左侧图标菜单栏、侧栏导航、带计数胶囊的文章列表与图文正文" width="100%">
-      </picture>
-      <br />
-      <sub><strong>订阅阅读视图</strong> — 左侧图标菜单栏、侧栏导航、紧凑计数胶囊顶栏与原生图文阅读视图。</sub>
-    </td>
-    <td width="50%" align="center" valign="top">
+    <td width="50%" align="center">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/writing-editor-dark.png">
-        <img src="docs/screenshots/writing-editor.png" alt="Markdown 编辑器，展示清晰的保存草稿、发布与站点工具栏操作" width="100%">
+        <img src="docs/screenshots/writing-editor.png" alt="编写和预览 Markdown" width="100%">
       </picture>
-      <br />
-      <sub><strong>Markdown 编辑器</strong> — 专注写作，清晰区分「保存草稿」「发布」与站点顶栏操作。</sub>
+      <br>
+      <sub>编写和预览 Markdown</sub>
     </td>
-  </tr>
-  <tr>
-    <td width="50%" align="center" valign="top">
+    <td width="50%" align="center">
       <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/writing-metadata-dark.png">
-        <img src="docs/screenshots/writing-metadata.png" alt="Markdown 分栏实时预览与标签附件管理" width="100%">
+        <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/subscription-reader-dark.png">
+        <img src="docs/screenshots/subscription-reader.png" alt="阅读订阅文章" width="100%">
       </picture>
-      <br />
-      <sub><strong>标签、附件与分栏预览</strong> — 在编辑区原地管理文章元数据并实时分栏预览。</sub>
-    </td>
-    <td width="50%" align="center" valign="top">
-      <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/settings-dark.png">
-        <img src="docs/screenshots/settings.png" alt="邻页（KinPage）分层全局设置窗口，展示多语言与公共 IPFS 网关切换" width="100%">
-      </picture>
-      <br />
-      <sub><strong>分层设置与多语言</strong> — 即时切换简体中文、繁體中文、English、公共 IPFS 网关、应用图标与桌面小宠。</sub>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" align="center" valign="top">
-      <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/writing-achievements-dark.png">
-        <img src="docs/screenshots/writing-achievements.png" alt="邻页（KinPage）写作荣誉墙，展示无框 3D 写作徽章、奖杯等级、累计进度与成就编号" width="100%">
-      </picture>
-      <br />
-      <sub><strong>写作荣誉墙</strong> — 本地统计生成的无框 3D 写作徽章展示，附奖杯等级、里程碑进度与成就编号。</sub>
-    </td>
-    <td width="50%" align="center" valign="top">
-      <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/year-review-dark.png">
-        <img src="docs/screenshots/year-review.png" alt="邻页（KinPage）本地四章节年度写作回顾" width="100%">
-      </picture>
-      <br />
-      <sub><strong>年度写作回顾</strong> — 纯本地生成的四章节写作节律叙事回顾，不上传任何数据。</sub>
+      <br>
+      <sub>阅读订阅文章</sub>
     </td>
   </tr>
 </table>
 
-## 快速上手
+<details>
+<summary>查看附件、设置、写作徽章和年度回顾</summary>
 
-- **订阅站点**：点击侧栏「关注」分组右侧的 **+**，输入网站首页（例如 `https://olivida.eth.limo`）、RSS / Atom / JSON Feed 地址、IPNS 地址或 `.eth` 域名，点击 **关注** 即可开始阅读。
-- **创建并发布站点**：点击侧栏「我的站点」右侧的 **+**（或左侧图标菜单栏 / 写作台右上角的 **写文章**）新建站点并撰写 Markdown 草稿。草稿默认仅保存在本机，点击工具栏 **发布** 会将整个站点及已保存附件公开发布到 IPFS / IPNS。
-- **常用设置与 IPFS 状态**：点击最左图标菜单栏底部的 **IPFS** 或 **设置** 图标，可就地展开吸附左栏的气泡卡片，快速查看节点状态、打开 IPFS 资源、切换语言或进入 **更多设置…**。
-- **常用快捷键**：`Ctrl+N` 新建文章、`Ctrl+D` 快捷发文、`Ctrl+E` 编辑当前文章、`Ctrl+F` 切换列表搜索、`Ctrl+O` 打开 IPFS / IPNS / ENS 资源、`Ctrl+,` 打开设置。
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/writing-metadata-dark.png">
+        <img src="docs/screenshots/writing-metadata.png" alt="管理标签与附件" width="100%">
+      </picture>
+      <br>
+      <sub>管理标签与附件</sub>
+    </td>
+    <td width="50%" align="center">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/settings-dark.png">
+        <img src="docs/screenshots/settings.png" alt="切换界面语言和网关" width="100%">
+      </picture>
+      <br>
+      <sub>切换界面语言和网关</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/writing-achievements-dark.png">
+        <img src="docs/screenshots/writing-achievements.png" alt="查看写作徽章" width="100%">
+      </picture>
+      <br>
+      <sub>查看写作徽章</sub>
+    </td>
+    <td width="50%" align="center">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/year-review-dark.png">
+        <img src="docs/screenshots/year-review.png" alt="回顾这一年的写作记录" width="100%">
+      </picture>
+      <br>
+      <sub>回顾这一年的写作记录</sub>
+    </td>
+  </tr>
+</table>
 
-详细功能说明、离线固定与各项第三方服务配置请参阅[完整使用指南](windows/README.md)。
+</details>
+
+## 核心特性
+
+- **写作。** 把灵感收集箱里的素材变成草稿，预览 Markdown，添加配图和附件，用标签整理文章，也可以自定义文章网址。[写作指南](https://docs.eachroot.org/zh/kinpage/write.html)
+- **阅读。** 关注 RSS、Atom、JSON Feed 和 IPFS 站点。搜索已保存的文章，听语音朗读，或在出发前把媒体保存到本机。[阅读指南](https://docs.eachroot.org/zh/kinpage/read.html)
+- **保留自己的副本。** 选择站点模板，导出静态 HTML，迁移整个资料库，或将单个站点备份为 `.planet` 文件。[备份指南](https://docs.eachroot.org/zh/kinpage/backup.html)
+
+<details>
+<summary>快捷键、发布方式与扩展功能</summary>
+
+| 快捷键 | 操作 |
+| --- | --- |
+| `Ctrl+N` · `Ctrl+D` · `Ctrl+E` | 新建文章 · 快捷发文 · 编辑选中的文章 |
+| `Ctrl+F` · `Ctrl+O` · `Ctrl+,` | 切换列表搜索 · 打开 IPFS 资源 · 打开设置 |
+
+在左侧工具栏底部的「设置」中切换简体中文、繁体中文和英文。「IPFS」面板可以查看节点状态与流量。
+
+- **写作台。** 用 14 周热力图、写作徽章和本地年度回顾查看写作记录。支持 `flowchart` 和 `mermaid` 流程图、拖放附件和浮动目录。文章可跨站点移动、以 `.article.zip` 格式单篇导入导出，也能生成 `podcast.xml`。
+- **阅读器。** 用「今天」「未读」「收藏」和六种星标整理文章。支持关键词与语义混合检索、交互式清单、语音朗读，也能在沙箱里查看原始网页。
+- **发布。** 内置 [Kubo](https://github.com/ipfs/kubo) 节点将站点发布到 IPFS，并在邻页运行期间续期 IPNS 记录。可以绑定 ENS 名称、切换网关，也能通过 Cloudflare Pages 或 SSH/rsync 部署。另支持 Pinnable 和 Filebase。
+- **工具与插件。** 可用本地 API（`/v0/id`）、静态预览（`/public/*`）和本地网页客户端（`/app/`），也支持[应用插件](https://docs.eachroot.org/zh/kinpage/plugins.html)、Farcaster、创作者打赏、Plausible 统计、Telegram 与 X 同步。
+
+</details>
 
 ## 从源码运行
 
-**环境准备**：Windows x64、Git、[Go 1.27.4](https://go.dev/dl/)（或兼容工具链）、[Bun](https://bun.sh/)、WebView2 Runtime；如需打包安装程序还需安装 [7-Zip](https://www.7-zip.org/)。
+准备 Windows x64、Git、与 [windows/go.mod](windows/go.mod) 匹配的 [Go](https://go.dev/dl/)、[Bun](https://bun.sh/) 和 WebView2 Runtime。制作独立安装包时还需要 [7-Zip](https://www.7-zip.org/)。
 
 ```powershell
 git clone https://github.com/eachroot/kinpage.git
-cd kinpage/windows
+Set-Location kinpage/windows
 bun install --frozen-lockfile
 powershell -NoProfile -File scripts/prepare-kubo.ps1
 bun run dev
 ```
 
-### 常用开发命令
+<details>
+<summary>开发检查与打包命令</summary>
 
-以下命令均在 `windows/` 目录执行：
+以下命令都在 `windows/` 目录执行。
 
-| 命令 | 说明 |
+| 命令 | 用途 |
 | --- | --- |
-| `bun run dev` | 启动 Native UI 桌面应用开发环境 |
-| `bun run check` | 运行完整质量检查：文档、Go 格式、`go vet`、工具与发布脚本测试、Go 测试 |
-| `bun run check:docs` | 仅修改[文档白名单](docs/git-workflow.md#纯文档检查)时的轻量检查（仅需 Git 和 Bun） |
-| `bun run security:check` | 运行依赖漏洞安全扫描（需联网） |
-| `bun run build:exe` | 快速仅打包 `KinPage.exe` 及运行资源到 `windows/build/exe/windows-amd64/`（跳过安装包制作） |
-| `bun run build` | 构建程序与独立安装包，输出到 `windows/build/windows-amd64/`（构建前先关闭 KinPage/Kubo） |
+| `bun run dev` | 启动桌面应用开发环境。 |
+| `bun run check:docs` | 仅修改[文档白名单内的文件](docs/git-workflow.md#纯文档检查)时执行，只需 Git 和 Bun。 |
+| `bun run check` | 运行代码变更的完整检查，包括文档、格式、静态分析、测试和前端构建。 |
+| `bun run security:check` | 联网检查依赖漏洞。 |
+| `bun run build:exe` | 构建 `KinPage.exe` 和运行资源，输出到 `windows/build/exe/windows-amd64/`。 |
+| `bun run build` | 先关闭邻页和 Kubo，再构建应用与安装包，输出到 `windows/build/windows-amd64/`。 |
 
-## 技术栈
+Windows 应用使用 Go、[MyGo](https://github.com/egoist/mygo)、[lobe-mygo](https://github.com/lobehub/lobe-mygo) 和 WebView2。[贡献指南](CONTRIBUTING.md) · [Git 协作](docs/git-workflow.md) · [发布流程](docs/releasing.md)
 
-- **桌面界面与壳层**：[MyGo](https://github.com/egoist/mygo)（`v0.10.0`）+ [lobe-mygo](https://github.com/lobehub/lobe-mygo) Native UI，配合沙箱 Windows WebView2（仅用于模板预览与订阅原文网页）
-- **后端与 IPFS**：Go + 内置 [Kubo](https://github.com/ipfs/kubo)
-- **工具链与发布脚本**：Bun + PowerShell
+</details>
 
 ## 文档与支持
 
-- [English README](README.md) · [完整使用指南](windows/README.md) — 日常操作、站点设置、服务集成与兼容性说明。
-- [升级与恢复指南](windows/docs/safe-upgrade.md) — 安装、升级与异常恢复流程。
-- [更新日志](CHANGELOG.md) — 各版本变更与未发布改动记录。
-- [Logo 与品牌规范](docs/branding/README.md) — 品牌视觉说明与矢量素材。
-- [贡献指南](CONTRIBUTING.md) · [Git 协作指南](docs/git-workflow.md) · [发布流程](docs/releasing.md) — 开发协作与发版规范。
-- [安全政策](SECURITY.md) · [隐私政策](PRIVACY.md) · [GitHub Issues](https://github.com/eachroot/kinpage/issues) — 漏洞反馈、隐私说明、缺陷提交与功能建议。
+[使用文档](https://docs.eachroot.org/zh/) · [Windows 完整指南](windows/README.md) · [故障排查](https://docs.eachroot.org/zh/help/troubleshooting.html) · [更新日志](CHANGELOG.md) · [反馈问题](https://github.com/eachroot/kinpage/issues) · [安全政策](SECURITY.md) · [隐私政策](PRIVACY.md)
 
-## 致谢
+邻页是基于 macOS 上的 [Planetable/Planet](https://github.com/Planetable/Planet) 独立开发的 Windows 应用，采用 [MIT 许可证](LICENSE)，保留原版 Planet 版权声明。另见[第三方组件声明](NOTICE.md)、[品牌素材](docs/branding/README.md)和 [Awesome MyGo 收录页](https://awesomemygo.dev/apps/planet-windows)。
 
-邻页（KinPage）是基于 [Planetable/Planet](https://github.com/Planetable/Planet) 独立开发的 Windows 移植版本，感谢上游项目以及 [MyGo](https://github.com/egoist/mygo) 和 [IPFS Kubo](https://github.com/ipfs/kubo) 社区。
-
-## 许可证
-
-采用 [MIT 许可证](LICENSE)。保留原版 Planet 版权声明；第三方依赖与随包组件许可证见 [NOTICE.md](NOTICE.md)。
+<p align="center">
+  <a href="https://github.com/eachroot/kinpage/releases/latest"><img src="https://img.shields.io/github/v/release/eachroot/kinpage?label=release&amp;color=4f6b5b" alt="最新正式版"></a>
+  <a href="https://github.com/eachroot/kinpage/actions/workflows/windows-ci.yml"><img src="https://github.com/eachroot/kinpage/actions/workflows/windows-ci.yml/badge.svg" alt="Windows Checks"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-4f6b5b" alt="MIT"></a>
+</p>

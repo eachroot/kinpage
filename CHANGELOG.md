@@ -4,6 +4,8 @@ User-facing changes are recorded here. Release entries use `MAJOR.MINOR.PATCH` w
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-17
+
 ### Documentation
 
 - Link each language of the KinPage website to the matching guide for publishing a first post.

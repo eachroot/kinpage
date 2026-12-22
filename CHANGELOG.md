@@ -13,6 +13,7 @@ User-facing changes are recorded here. Release entries use `MAJOR.MINOR.PATCH` w
 
 ### Fixed
 
+- 修复使用自定义网址打开文章时缺少 KinTalk 评论区和评论归档的问题。自定义网址与文章编号网址共享同一条讨论。
 - KinPin 接口停用时，发布任务立即提示更新服务地址，保留 IPNS 发布回执，省去三分钟的无效等待。
 - 修复鼠标停留在工具栏按钮上时重复显示提示的问题。
 - 修复升级后使用旧版内置模板的站点无法发布、重建或导出的问题。保留原有版式和模板文件。

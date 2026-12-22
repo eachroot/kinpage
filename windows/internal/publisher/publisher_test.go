@@ -56,11 +56,11 @@ func TestCachedPublicationMatchesFreshBuildAfterEditAndRemoval(t *testing.T) {
 		t.Fatal(err)
 	}
 	before, after := t.TempDir(), t.TempDir()
-	if err := StagePublicSiteCached(before, site, []store.Article{keep, change, remove}, "", root, cache); err != nil {
+	if err := StagePublicSiteCached(before, site, []store.Article{keep, change, remove}, "", root, cache, nil); err != nil {
 		t.Fatal(err)
 	}
 	change.Title, change.Content = "Changed", "New body"
-	if err := StagePublicSiteCached(after, site, []store.Article{keep, change}, "", root, cache); err != nil {
+	if err := StagePublicSiteCached(after, site, []store.Article{keep, change}, "", root, cache, nil); err != nil {
 		t.Fatal(err)
 	}
 	fresh := t.TempDir()

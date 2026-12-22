@@ -134,6 +134,7 @@ func TestNostrWidgetReplacesOnlyRetiredKinPinScript(t *testing.T) {
 
 func TestNostrCommentsStagedAndRemovedWithoutMutatingCache(t *testing.T) {
 	lib, root, site, article := nostrTrialSite(t, "https://journal.example", "wss://relay.example/comments")
+	article.Slug = "field-note"
 	var staged string
 	stage := func(site store.Site) []byte {
 		t.Helper()
@@ -143,7 +144,7 @@ func TestNostrCommentsStagedAndRemovedWithoutMutatingCache(t *testing.T) {
 		}
 		staged = dir
 		if !lib.nostrCommentsOn.Load() || !site.NostrComments.Enabled {
-			for _, path := range []string{nostrcomments.AssetsPath, filepath.Join(article.ID, "comments.json")} {
+			for _, path := range []string{nostrcomments.AssetsPath, filepath.Join(article.ID, "comments.json"), filepath.Join(article.Slug, "comments.json")} {
 				if _, err := os.Stat(filepath.Join(dir, path)); !os.IsNotExist(err) {
 					t.Fatalf("disabled comments contributed %s: %v", path, err)
 				}
@@ -152,6 +153,10 @@ func TestNostrCommentsStagedAndRemovedWithoutMutatingCache(t *testing.T) {
 		page, err := os.ReadFile(filepath.Join(dir, article.ID, "index.html"))
 		if err != nil {
 			t.Fatal(err)
+		}
+		alias, err := os.ReadFile(filepath.Join(dir, article.Slug, "index.html"))
+		if err != nil || !bytes.Equal(page, alias) {
+			t.Fatalf("custom URL and ID must serve the same article and comment panel: %v", err)
 		}
 		return page
 	}
@@ -201,6 +206,10 @@ func TestNostrCommentsStagedAndRemovedWithoutMutatingCache(t *testing.T) {
 	if err != nil || json.Unmarshal(archive, &approved) != nil || len(approved) != 1 || approved[0].ID != signed.ID {
 		t.Fatalf("expected only the approved comment in the archive: %v", err)
 	}
+	aliasArchive, err := os.ReadFile(filepath.Join(staged, article.Slug, "comments.json"))
+	if err != nil || !bytes.Equal(archive, aliasArchive) {
+		t.Fatalf("custom URL must serve the same moderated archive: %v", err)
+	}
 	if strings.Contains(rendered, hidden.Content) || strings.Contains(rendered, "<script>alert(1)</script>") {
 		t.Fatal("a hidden comment or executable comment text leaked into the site")
 	}
@@ -215,6 +224,30 @@ func TestNostrCommentsStagedAndRemovedWithoutMutatingCache(t *testing.T) {
 	}
 	if string(stage(disabled)) != string(before) || disabled.NostrComments.Root != site.NostrComments.Root {
 		t.Fatal("disabling the site changed the base renderer output or reset the thread root")
+	}
+}
+
+func TestNostrCommentsOnImportedArticleSlug(t *testing.T) {
+	lib, root, site, article := nostrTrialSite(t, "https://journal.example", "")
+	site.Imported = true
+	if err := os.MkdirAll(filepath.Join(root, "imports", site.ID, article.ID), 0700); err != nil {
+		t.Fatal(err)
+	}
+	// Imported URLs can exist only in the original metadata.
+	raw := json.RawMessage(`{"id":"` + site.ID + `","templateName":"Plain","articles":[{"id":"` + article.ID + `","slug":"field-note","link":"/field-note/"}]}`)
+	dir, err := lib.stageSiteSnapshot(root, site, []store.Article{article}, raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, path := range []string{article.ID, "field-note"} {
+		page, err := os.ReadFile(filepath.Join(dir, path, "index.html"))
+		if err != nil || bytes.Count(page, []byte("data-kintalk-comments")) != 1 || !bytes.Contains(page, []byte(site.NostrComments.Topic(article.ID))) {
+			t.Errorf("missing shared comment thread at %s: %v", path, err)
+		}
+		archive, err := os.ReadFile(filepath.Join(dir, path, "comments.json"))
+		if err != nil || string(archive) != "[]" {
+			t.Errorf("missing empty archive at %s: %v", path, err)
+		}
 	}
 }
 

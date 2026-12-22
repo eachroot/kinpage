@@ -22,14 +22,14 @@ import (
 // StageImportedPublic rebuilds a supported Plain site from its saved data.
 // Original HTML and private backup metadata are never copied into the public tree.
 func StageImportedPublic(archive, destination string, raw json.RawMessage, site store.Site, articles []store.Article, templateDir string) error {
-	return StageImportedPublicCached(archive, destination, raw, site, articles, templateDir, nil)
+	return StageImportedPublicCached(archive, destination, raw, site, articles, templateDir, nil, nil)
 }
 
-func StageImportedPublicCached(archive, destination string, raw json.RawMessage, site store.Site, articles []store.Article, templateDir string, cache *buildcache.Cache) error {
-	return stageImportedPublic(archive, destination, raw, site, articles, templateDir, "", cache)
+func StageImportedPublicCached(archive, destination string, raw json.RawMessage, site store.Site, articles []store.Article, templateDir string, cache *buildcache.Cache, beforeAliases func() error) error {
+	return stageImportedPublic(archive, destination, raw, site, articles, templateDir, "", cache, beforeAliases)
 }
 
-func stageImportedPublic(archive, destination string, raw json.RawMessage, site store.Site, articles []store.Article, templateDir, marker string, cache *buildcache.Cache) error {
+func stageImportedPublic(archive, destination string, raw json.RawMessage, site store.Site, articles []store.Article, templateDir, marker string, cache *buildcache.Cache, beforeAliases func() error) error {
 	var err error
 	if err := backup.CheckSimplePlain(raw, site, articles); err != nil {
 		return err
@@ -265,6 +265,13 @@ func stageImportedPublic(archive, destination string, raw json.RawMessage, site 
 		if err := attachments.GeneratePublicationThumbnails(root, site, article, destination, false, cache); err != nil {
 			return err
 		}
+	}
+	if beforeAliases != nil {
+		if err := beforeAliases(); err != nil {
+			return err
+		}
+	}
+	for _, article := range generated {
 		if article.Slug != "" {
 			alias := filepath.Join(destination, article.Slug)
 			if err := os.Mkdir(alias, 0700); err != nil {

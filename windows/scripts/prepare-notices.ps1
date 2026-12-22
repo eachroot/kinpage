@@ -81,6 +81,8 @@ function Add-License([string]$Title, [string]$Path) {
     [void]$notice.AppendLine([System.IO.File]::ReadAllText($Path))
 }
 Add-License 'Go standard library: LICENSE' $goLicense
+Add-License 'Lucide icons 1.70.0 including Feather derivatives (ISC and MIT)' (Join-Path $projectRoot 'docs/licenses/lucide-1.70.0-LICENSE.txt')
+Add-License 'Native UI styling and interactions adapted from LobeHub (d88b4ad7f238, MIT)' (Join-Path $projectRoot 'docs/licenses/lobehub-LICENSE.txt')
 Add-License 'Built-in Planet templates: pinned sources and license status' (Join-Path $projectRoot 'internal/templateinstall/builtins/TEMPLATE-NOTICES.txt')
 Add-License '8-bit template: upstream icon attribution' (Join-Path $projectRoot 'internal/templateinstall/builtins/gamedb/ATTRIBUTION.md')
 Add-License 'Sepia template: LICENSE' (Join-Path $projectRoot 'internal/templateinstall/builtins/sepia/LICENSE')

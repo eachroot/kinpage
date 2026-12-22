@@ -6,9 +6,8 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
-	"github.com/lobehub/lobe-mygo/pkg/display"
-	"github.com/lobehub/lobe-mygo/pkg/lucide"
 	"windows/internal/feeds"
+	"windows/internal/lucide"
 	"windows/internal/store"
 )
 
@@ -183,7 +182,7 @@ func (a *App) viewDashboard(c *ui.Context) {
 						Background(pal.prefsCard).Border(0.5, pal.prefsCardBorder).
 						Shadow(0, 4, 14, 0, pal.prefsCardShadow).
 						Transition(onboardingIntroTransition).Children(func() {
-						display.Empty(c, display.EmptyProps{
+						emptyState(c, emptyStateProps{
 							Icon:        lucide.Globe(),
 							Title:       a.t("dashboard.emptyTitle"),
 							Description: a.t("dashboard.emptyDesc"),

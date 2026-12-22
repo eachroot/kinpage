@@ -4,10 +4,7 @@ import (
 	"strings"
 
 	"github.com/egoist/mygo/ui"
-	"github.com/lobehub/lobe-mygo/pkg/display"
-	"github.com/lobehub/lobe-mygo/pkg/field"
-	"github.com/lobehub/lobe-mygo/pkg/lucide"
-	"github.com/lobehub/lobe-mygo/pkg/theme"
+	"windows/internal/lucide"
 	"windows/internal/store"
 )
 
@@ -140,11 +137,7 @@ func (a *App) viewPostsPanel(c *ui.Context) {
 		if a.listSearchOpen {
 			ui.Row(c).Padding(8, 10, 4, 10).Gap(4).AlignItems(ui.Center).Shrink(0).AlignSelf(ui.Stretch).Children(func() {
 				ui.Box(c).Grow(1).MinWidth(0).Children(func() {
-					field.SearchBar(c.Key("posts-filter"), &a.postSearchQuery, field.SearchBarProps{
-						Placeholder: a.t("list.searchSitePlaceholder"),
-						Variant:     field.InputFilled,
-						Size:        theme.Small,
-					})
+					searchBar(c.Key("posts-filter"), &a.postSearchQuery, a.t("list.searchSitePlaceholder"))
 				})
 				if toolbarIconBtn(c, "posts-filter-close", lucide.X(), a.t("list.closeFilter")).Clicked() {
 					a.listSearchOpen = false
@@ -201,7 +194,7 @@ func (a *App) viewPostsPanel(c *ui.Context) {
 
 				if totalVisible == 0 {
 					ui.Box(c).PaddingY(32).AlignSelf(ui.Stretch).Children(func() {
-						display.Empty(c, display.EmptyProps{
+						emptyState(c, emptyStateProps{
 							Icon:        lucide.FileText(),
 							Title:       a.t("list.emptyPostsTitle"),
 							Description: a.t("list.emptyPostsDesc"),

@@ -363,7 +363,7 @@ func promoteMarkdownImages(md string) string {
 		promoted := promoteLineMarkdownImages(line)
 		// If the line is a standalone image adjacent to non-blank lines (single
 		// newline without a blank line), CommonMark still merges it into the
-		// surrounding text paragraph, which causes lobe-mygo to fall back to
+		// surrounding text paragraph, which causes the renderer to fall back to
 		// "[alt]". Ensure blank lines around standalone image lines too.
 		if promoted == line && isStandaloneImageLine(trimmed) {
 			prevNonBlank := idx > 0 && strings.TrimSpace(lines[idx-1]) != ""

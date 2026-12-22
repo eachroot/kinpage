@@ -6,7 +6,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
-	"github.com/lobehub/lobe-mygo/pkg/lucide"
+	"windows/internal/lucide"
 )
 
 type inspirationPhase uint8

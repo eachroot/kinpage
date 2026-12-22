@@ -5,9 +5,7 @@ import (
 	"strings"
 
 	"github.com/egoist/mygo/ui"
-	"github.com/lobehub/lobe-mygo/pkg/display"
-	"github.com/lobehub/lobe-mygo/pkg/lucide"
-	lobemd "github.com/lobehub/lobe-mygo/pkg/markdown"
+	"windows/internal/lucide"
 	"windows/internal/store"
 )
 
@@ -78,7 +76,7 @@ func (a *App) viewArticleReader(c *ui.Context) {
 	art := a.currentArticle()
 	if art == nil {
 		ui.Column(c).Fill().Background(pal.canvas).Center().Children(func() {
-			display.Empty(c, display.EmptyProps{
+			emptyState(c, emptyStateProps{
 				Icon:        lucide.BookOpen(),
 				Title:       a.t("reader.emptyTitle"),
 				Description: a.t("reader.emptyDesc"),
@@ -176,16 +174,9 @@ func (a *App) viewArticleReader(c *ui.Context) {
 						})
 					}
 					key := fmt.Sprintf("article-markdown-%s-%s-%d", art.SiteID, art.ID, art.Modified.UnixNano())
-					mdProps := lobemd.MarkdownProps{
-						FontSize:              15,
-						LineHeight:            1.8,
-						HeaderMultiple:        0.65,
-						MarginMultiple:        1.2,
-						FullFeaturedCodeBlock: true,
-						LoadImage:             a.markdownAttachmentLoader(art.SiteID, art.ID, ""),
-					}
+					loadImage := a.markdownAttachmentLoader(art.SiteID, art.ID, "")
 					if len(headings) == 0 {
-						a.viewMarkdownWithFlowcharts(c, key, art.Content, mdProps, pal)
+						a.viewMarkdownWithFlowcharts(c, key, art.Content, loadImage, pal)
 					} else {
 						ui.Column(c).AlignSelf(ui.Stretch).Gap(0).Children(func() {
 							for i, sec := range sections {
@@ -197,7 +188,7 @@ func (a *App) viewArticleReader(c *ui.Context) {
 										}
 									})
 								}
-								a.viewMarkdownWithFlowcharts(c, fmt.Sprintf("%s-sec-%d", key, i), sec.Content, mdProps, pal)
+								a.viewMarkdownWithFlowcharts(c, fmt.Sprintf("%s-sec-%d", key, i), sec.Content, loadImage, pal)
 							}
 						})
 					}

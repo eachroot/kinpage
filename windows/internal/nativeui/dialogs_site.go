@@ -7,9 +7,7 @@ import (
 	"strings"
 
 	"github.com/egoist/mygo/ui"
-	"github.com/lobehub/lobe-mygo/pkg/field"
-	"github.com/lobehub/lobe-mygo/pkg/lucide"
-	"github.com/lobehub/lobe-mygo/pkg/theme"
+	"windows/internal/lucide"
 	"windows/internal/publicgateway"
 	"windows/internal/publisher"
 	"windows/internal/store"
@@ -142,11 +140,7 @@ func (a *App) viewSiteSettingsModal(c *ui.Context) {
 				})
 
 				prevSearch := st.search
-				field.SearchBar(c.Key("site-settings-nav-search"), &st.search, field.SearchBarProps{
-					Placeholder: a.t("settings.searchPlaceholder"),
-					Variant:     field.InputFilled,
-					Size:        theme.Small,
-				})
+				searchBar(c.Key("site-settings-nav-search"), &st.search, a.t("settings.searchPlaceholder"))
 				if st.search != prevSearch && strings.TrimSpace(st.search) != "" {
 					st.returnSearch = ""
 					st.highlightID = ""

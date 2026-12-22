@@ -4,8 +4,8 @@ import (
 	"errors"
 
 	"github.com/egoist/mygo/ui"
-	"github.com/lobehub/lobe-mygo/pkg/lucide"
 	"windows/internal/desktopshortcut"
+	"windows/internal/lucide"
 	"windows/resources"
 )
 

@@ -7,12 +7,8 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
-	"github.com/lobehub/lobe-mygo/pkg/display"
-	"github.com/lobehub/lobe-mygo/pkg/field"
-	"github.com/lobehub/lobe-mygo/pkg/lucide"
-	lobemd "github.com/lobehub/lobe-mygo/pkg/markdown"
-	"github.com/lobehub/lobe-mygo/pkg/theme"
 	"windows/internal/feeds"
+	"windows/internal/lucide"
 	"windows/internal/store"
 )
 
@@ -258,11 +254,7 @@ func (a *App) viewSubscriptionItemsList(c *ui.Context) {
 		if a.listSearchOpen {
 			ui.Row(c).Padding(8, 10, 4, 10).Gap(4).AlignItems(ui.Center).Shrink(0).AlignSelf(ui.Stretch).Children(func() {
 				ui.Box(c).Grow(1).MinWidth(0).Children(func() {
-					field.SearchBar(c.Key("sub-filter"), &a.subSearchQuery, field.SearchBarProps{
-						Placeholder: a.t("list.searchSubPlaceholder"),
-						Variant:     field.InputFilled,
-						Size:        theme.Small,
-					})
+					searchBar(c.Key("sub-filter"), &a.subSearchQuery, a.t("list.searchSubPlaceholder"))
 				})
 				if toolbarIconBtn(c, "sub-filter-close", lucide.X(), a.t("list.closeFilter")).Clicked() {
 					a.listSearchOpen = false
@@ -273,7 +265,7 @@ func (a *App) viewSubscriptionItemsList(c *ui.Context) {
 
 		if len(items) == 0 {
 			ui.Box(c).PaddingY(38).PaddingX(8).AlignSelf(ui.Stretch).Children(func() {
-				display.Empty(c, display.EmptyProps{
+				emptyState(c, emptyStateProps{
 					Icon:        lucide.Inbox(),
 					Title:       a.t("list.emptySubTitle"),
 					Description: a.t("list.emptySubDesc"),
@@ -330,7 +322,7 @@ func (a *App) viewSubscriptionReader(c *ui.Context) {
 		cur, ok := a.currentSubItem()
 		if !ok {
 			ui.Column(c).Grow(1).MinHeight(0).AlignSelf(ui.Stretch).Background(pal.canvas).Center().Children(func() {
-				display.Empty(c, display.EmptyProps{
+				emptyState(c, emptyStateProps{
 					Icon:        lucide.BookOpen(),
 					Title:       a.t("reader.subEmptyTitle"),
 					Description: a.t("reader.subEmptyDesc"),
@@ -386,19 +378,12 @@ func (a *App) viewSubscriptionReader(c *ui.Context) {
 					}
 					hairlineH(c, pal)
 					if strings.TrimSpace(mdBody) == "" {
-						display.Empty(c, display.EmptyProps{
+						emptyState(c, emptyStateProps{
 							Icon:  lucide.FileText(),
 							Title: a.t("reader.subNoContent"),
 						})
 					} else {
-						a.viewMarkdownWithFlowcharts(c, "sub-md-"+cur.effective, mdBody, lobemd.MarkdownProps{
-							FontSize:              15,
-							LineHeight:            1.8,
-							HeaderMultiple:        0.65,
-							MarginMultiple:        1.2,
-							FullFeaturedCodeBlock: true,
-							LoadImage:             a.markdownImageLoader(baseURL, nil),
-						}, pal)
+						a.viewMarkdownWithFlowcharts(c, "sub-md-"+cur.effective, mdBody, a.markdownImageLoader(baseURL, nil), pal)
 					}
 				})
 			})

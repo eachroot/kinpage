@@ -7,8 +7,6 @@ import (
 
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
-	"github.com/lobehub/lobe-mygo/pkg/action"
-	"github.com/lobehub/lobe-mygo/pkg/theme"
 	"windows/internal/store"
 )
 
@@ -163,65 +161,17 @@ func paletteFor(dark bool) macPalette {
 	}
 }
 
-func buildLobeTokens(pal macPalette) theme.Tokens {
-	var tk theme.Tokens
-	if pal.dark {
-		tk = *theme.Dark()
-	} else {
-		tk = *theme.Light()
-	}
-	// Map Planet Windows Mac-Planet WebView palette directly onto lobe-mygo tokens.
-	tk.BgBase = pal.canvas
-	tk.BgLayout = pal.subtle
-	tk.BgContainer = pal.canvas
-	tk.BgContainerSecondary = pal.subtle
-	tk.BgElevated = pal.canvas
-	tk.Border = pal.controlLine
-	tk.BorderSecondary = pal.line
-	tk.Fill = pal.active
-	tk.FillSecondary = pal.hover
-	tk.FillTertiary = pal.subtle
-	tk.FillQuaternary = pal.line
-	tk.Text = pal.ink
-	tk.TextSecondary = pal.secondary
-	tk.TextTertiary = pal.muted
-	tk.TextQuaternary = pal.muted
-	tk.TextPlaceholder = pal.muted
-	tk.Icon = pal.secondary
-	tk.IconHover = pal.ink
-	tk.Primary = pal.accent
-	tk.PrimaryHover = pal.accentHover
-	tk.PrimaryActive = pal.accentActive
-	tk.PrimaryForeground = ui.Hex("#ffffff")
-	tk.PrimaryBg = pal.selection
-	tk.PrimaryBorder = pal.accent
-	tk.Info = pal.accent
-	tk.Success = pal.green
-	tk.Warning = pal.amber
-	tk.Error = pal.danger
-	tk.BorderRadius = 6
-	tk.BorderRadiusSM = 6
-	tk.BorderRadiusLG = 8
-	tk.FontSize = 13
-	return tk
-}
-
-var planetLobeTheme = theme.NewConfig(buildLobeTokens(paletteFor(false)), buildLobeTokens(paletteFor(true)))
-
 func applyMacPlanetTheme(c *ui.Context) macPalette {
-	planetLobeTheme.Apply(c)
 	pal := paletteFor(c.Theme().Dark)
-	// Keep ui.Theme's background/surface pure canvas so scroll areas and inputs stay crisp.
-	t := *c.Theme()
-	t.Background = pal.canvas
-	t.Surface = pal.canvas
-	t.SurfaceHover = pal.subtle
-	t.SurfacePressed = pal.sidebarSelected
-	t.Border = pal.line
-	t.Selection = pal.selection
-	t.Focus = pal.accent
-	t.Radius = 6
-	c.SetTheme(&t)
+	c.SetTheme(&ui.Theme{
+		Dark: pal.dark, Background: pal.canvas, Surface: pal.canvas,
+		SurfaceHover: pal.subtle, SurfacePressed: pal.sidebarSelected, Border: pal.line,
+		Text: pal.ink, TextMuted: pal.secondary, FontSize: 13,
+		Accent: pal.accent, AccentHover: pal.accentHover, AccentPressed: pal.accentActive,
+		AccentText: ui.RGB(255, 255, 255), Danger: pal.danger, Warning: pal.amber, Success: pal.green,
+		Selection: pal.selection, Focus: pal.accent, FocusRingWidth: 2, FocusRingOffset: 2,
+		Scrollbar: pal.muted, ScrollbarWidth: 6, Radius: 6, Spacing: 4,
+	})
 	return pal
 }
 
@@ -370,21 +320,22 @@ func sidebarNavRow(c *ui.Context, key, label string, selected bool, badge int, l
 	return sidebarNavRowElem(c, key, label, selected, badge, leading, pal).Clicked()
 }
 
-// macIconButton wraps lobe-mygo's action.ActionIcon for crisp hover/press transitions.
 func macIconButton(c *ui.Context, key string, icon *ui.SVG, boxSize, iconSize float32, _ ui.Color, ariaLabel string) bool {
-	return action.ActionIcon(c.Key(key), icon, action.ActionIconProps{
-		Variant:   action.ActionIconBorderless,
-		BlockSize: boxSize,
-		GlyphSize: iconSize,
-		Title:     ariaLabel,
-	}).Clicked()
+	b := ui.ButtonBase(c.Key(key)).Label(ariaLabel)
+	iconTooltip(c, b, ariaLabel)
+	return styleIconButton(c, b, icon, boxSize, iconSize, false).Clicked()
 }
 
 func ghostIconButton(c *ui.Context, key, text, ariaLabel string, _ macPalette) bool {
-	return action.Button(c.Key(key), text, action.ButtonProps{
-		Variant: action.Text,
-		Size:    theme.Small,
-	}).Label(ariaLabel).Clicked()
+	colors := controlColors(c)
+	b := ui.ButtonBase(c.Key(key)).Label(ariaLabel).Height(24).PaddingX(8).Gap(6).Radius(6).
+		FontSize(12).FontWeight(500).Cursor(ui.CursorPointer).Transition(controlTransition).
+		Border(1, ui.Transparent).TextColor(colors.text)
+	if b.Pressed() || b.Hovered() {
+		b.Background(colors.hover)
+	}
+	b.Children(func() { ui.Text(c, text).SingleLine() })
+	return b.Clicked()
 }
 
 func macPrimaryButton(c *ui.Context, key, label string, pal macPalette) bool {

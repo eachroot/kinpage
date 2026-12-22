@@ -202,7 +202,7 @@ bun run dev
 | `bun run build:exe` | 构建 `KinPage.exe` 和运行资源，输出到 `windows/build/exe/windows-amd64/`。 |
 | `bun run build` | 先关闭邻页和 Kubo，再构建应用与安装包，输出到 `windows/build/windows-amd64/`。 |
 
-Windows 应用使用 Go、[MyGo](https://github.com/egoist/mygo)、[lobe-mygo](https://github.com/lobehub/lobe-mygo) 和 WebView2。[贡献指南](CONTRIBUTING.md) · [Git 协作](docs/git-workflow.md) · [发布流程](docs/releasing.md)
+Windows 应用使用 Go、[MyGo](https://github.com/egoist/mygo) 和 WebView2。[贡献指南](CONTRIBUTING.md) · [Git 协作](docs/git-workflow.md) · [发布流程](docs/releasing.md)
 
 </details>
 

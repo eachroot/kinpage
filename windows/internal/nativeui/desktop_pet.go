@@ -5,8 +5,8 @@ import (
 	"image"
 
 	"github.com/egoist/mygo"
-	"github.com/lobehub/lobe-mygo/pkg/lucide"
 	"windows/internal/desktoppet"
+	"windows/internal/lucide"
 )
 
 const desktopPetPluginID = "kinpage.desktop-pet"

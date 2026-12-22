@@ -11,7 +11,6 @@ require (
 	github.com/flosch/pongo2/v6 v6.1.0
 	github.com/gorilla/websocket v1.5.4-0.20240701034025-d67f41855da4
 	github.com/ipfs/go-cid v0.6.2
-	github.com/lobehub/lobe-mygo v0.0.0-20261116124832-d88b4ad7f238
 	github.com/mmcdole/gofeed v1.7.0
 	github.com/yuin/goldmark v1.8.7
 	golang.org/x/image v0.49.0

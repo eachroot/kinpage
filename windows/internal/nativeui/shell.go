@@ -2,10 +2,8 @@ package nativeui
 
 import (
 	"strings"
-	"time"
 
 	"github.com/egoist/mygo/ui"
-	"github.com/lobehub/lobe-mygo/pkg/feedback"
 )
 
 // View renders the entire native Planet window.
@@ -147,26 +145,7 @@ func (a *App) View(c *ui.Context) {
 		a.destroySubWebView()
 	}
 
-	// macOS-style non-blocking floating toast notifications at bottom-right
-	// (never pushes article/dashboard content down).
-	if a.statusSeq != a.shownStatusSeq && a.statusText != "" {
-		a.shownStatusSeq = a.statusSeq
-		typ := feedback.ToastSuccess
-		timeout := 3 * time.Second
-		if a.statusIsErr {
-			typ = feedback.ToastError
-			timeout = 6 * time.Second
-		} else if a.statusIsInfo {
-			typ = feedback.ToastInfo
-			timeout = 3 * time.Second
-		}
-		feedback.ShowToast(c, feedback.ToastProps{
-			Title:   a.statusText,
-			Type:    typ,
-			Timeout: timeout,
-		})
-	}
-	feedback.ToastHost(c, feedback.ToastHostProps{Placement: feedback.ToastBottomRight})
+	a.viewStatusToasts(c)
 
 	a.scheduleLayoutPrefsSave()
 	for key, doc := range a.markdownDocuments {

@@ -4,7 +4,7 @@ import (
 	"context"
 	"strings"
 
-	"github.com/lobehub/lobe-mygo/pkg/lucide"
+	"windows/internal/lucide"
 	"windows/internal/store"
 )
 

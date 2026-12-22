@@ -7,9 +7,9 @@ import (
 	"strings"
 
 	"github.com/egoist/mygo/ui"
-	"github.com/lobehub/lobe-mygo/pkg/lucide"
 	"windows/internal/appplugin"
 	"windows/internal/ideainbox"
+	"windows/internal/lucide"
 )
 
 type ideaInboxClient interface {

@@ -5,10 +5,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/egoist/mygo/ui"
-	"github.com/lobehub/lobe-mygo/pkg/display"
-	"github.com/lobehub/lobe-mygo/pkg/lucide"
-	lobemd "github.com/lobehub/lobe-mygo/pkg/markdown"
-	"github.com/lobehub/lobe-mygo/pkg/overlay"
+	"windows/internal/lucide"
 )
 
 func (a *App) viewEditor(c *ui.Context) {
@@ -54,7 +51,7 @@ func (a *App) viewEditor(c *ui.Context) {
 							ui.Icon(c, iconChevronDown).Size(12, 12).TextColor(pal.muted).Shrink(0)
 						})
 					})
-					overlay.Popover(c, metaAnchor, &a.editorMetaOpen, overlay.PopoverProps{Placement: overlay.Bottom}, func() {
+					metadataPopover(c, metaAnchor, &a.editorMetaOpen, func() {
 						ui.Column(c).Width(360).Children(func() {
 							a.viewEditorMetadata(c)
 						})
@@ -128,21 +125,14 @@ func (a *App) viewMarkdownPreview(c *ui.Context, title, content string, scroll *
 				ui.Text(c, title).Font(macPlanetFont).FontSize(28).FontWeight(600).LetterSpacing(-0.015).TextColor(pal.ink)
 			}
 			if strings.TrimSpace(content) == "" {
-				display.Empty(c, display.EmptyProps{
+				emptyState(c, emptyStateProps{
 					Icon:        lucide.Eye(),
 					Title:       a.t("editor.previewEmptyTitle"),
 					Description: a.t("editor.previewEmptyDesc"),
 				})
 			} else {
 				key := "editor-markdown-" + a.selectedSiteID + "/" + a.activeArticleID + "/" + a.activeDraftID + "/" + strings.Join(a.editorAttachments, "/")
-				a.viewMarkdownWithFlowcharts(c, key, content, lobemd.MarkdownProps{
-					FontSize:              15,
-					LineHeight:            1.8,
-					HeaderMultiple:        0.65,
-					MarginMultiple:        1.2,
-					FullFeaturedCodeBlock: true,
-					LoadImage:             a.markdownAttachmentLoader(a.selectedSiteID, a.activeArticleID, a.activeDraftID),
-				}, pal)
+				a.viewMarkdownWithFlowcharts(c, key, content, a.markdownAttachmentLoader(a.selectedSiteID, a.activeArticleID, a.activeDraftID), pal)
 			}
 		})
 	})

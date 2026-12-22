@@ -6,8 +6,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
-	"github.com/lobehub/lobe-mygo/pkg/action"
-	"github.com/lobehub/lobe-mygo/pkg/lucide"
+	"windows/internal/lucide"
 	"windows/internal/store"
 )
 
@@ -20,12 +19,8 @@ func smartFeedIcon(c *ui.Context, icon *ui.SVG, color ui.Color) {
 
 // toolbarIconBtn renders a 28px borderless icon button with a native tooltip.
 func toolbarIconBtn(c *ui.Context, key string, icon *ui.SVG, tooltip string) ui.Element {
-	return action.ActionIcon(c.Key(key), icon, action.ActionIconProps{
-		Variant:   action.ActionIconBorderless,
-		BlockSize: 28,
-		GlyphSize: 15,
-		Title:     tooltip,
-	}).Tooltip(tooltip)
+	b := ui.ButtonBase(c.Key(key)).Label(tooltip).Tooltip(tooltip)
+	return styleIconButton(c, b, icon, 28, 15, false)
 }
 
 // toolbarIconBtnColored renders a 28px borderless icon button with an explicit icon tint.

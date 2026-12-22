@@ -5,7 +5,6 @@ import (
 	"math"
 
 	"github.com/egoist/mygo/ui"
-	lobemd "github.com/lobehub/lobe-mygo/pkg/markdown"
 	"windows/internal/preview"
 )
 
@@ -56,10 +55,10 @@ func (a *App) parsedViewMarkdown(key, text string) viewMarkdownDocument {
 }
 
 // viewMarkdownWithFlowcharts renders Markdown with native flowcharts and videos.
-func (a *App) viewMarkdownWithFlowcharts(c *ui.Context, keyPrefix, md string, props lobemd.MarkdownProps, pal macPalette) {
+func (a *App) viewMarkdownWithFlowcharts(c *ui.Context, keyPrefix, md string, loadImage func(string) (ui.ImageSource, error), pal macPalette) {
 	doc := a.parsedViewMarkdown(keyPrefix, md)
 	if doc.segments == nil {
-		lobemd.Markdown(c.Key(keyPrefix), doc.plain, props)
+		renderMarkdown(c.Key(keyPrefix), doc.plain, loadImage)
 		return
 	}
 
@@ -71,7 +70,7 @@ func (a *App) viewMarkdownWithFlowcharts(c *ui.Context, keyPrefix, md string, pr
 				continue
 			}
 			if seg.fallback != "" {
-				lobemd.Markdown(c.Key(segKey), seg.fallback, props)
+				renderMarkdown(c.Key(segKey), seg.fallback, loadImage)
 				continue
 			}
 			for j, yt := range seg.video {
@@ -79,7 +78,7 @@ func (a *App) viewMarkdownWithFlowcharts(c *ui.Context, keyPrefix, md string, pr
 				if yt.IsYouTube {
 					a.viewYouTubeCard(c, subKey, yt, pal)
 				} else {
-					lobemd.Markdown(c.Key(subKey), yt.Content, props)
+					renderMarkdown(c.Key(subKey), yt.Content, loadImage)
 				}
 			}
 		}

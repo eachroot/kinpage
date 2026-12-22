@@ -202,7 +202,7 @@ Run these commands from `windows/`.
 | `bun run build:exe` | Build `KinPage.exe` and resources in `windows/build/exe/windows-amd64/`. |
 | `bun run build` | Close KinPage and Kubo first. Package the app and installer in `windows/build/windows-amd64/`. |
 
-The Windows app uses Go, [MyGo](https://github.com/egoist/mygo), [lobe-mygo](https://github.com/lobehub/lobe-mygo) and WebView2. [Contribute](CONTRIBUTING.md) · [Git workflow](docs/git-workflow.md) · [Release process](docs/releasing.md)
+The Windows app uses Go, [MyGo](https://github.com/egoist/mygo) and WebView2. [Contribute](CONTRIBUTING.md) · [Git workflow](docs/git-workflow.md) · [Release process](docs/releasing.md)
 
 </details>
 

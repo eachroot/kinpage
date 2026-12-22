@@ -6,11 +6,9 @@ import (
 	"strings"
 
 	"github.com/egoist/mygo/ui"
-	"github.com/lobehub/lobe-mygo/pkg/field"
-	"github.com/lobehub/lobe-mygo/pkg/lucide"
-	"github.com/lobehub/lobe-mygo/pkg/theme"
 	"windows/internal/applog"
 	"windows/internal/ipfs"
+	"windows/internal/lucide"
 	"windows/internal/services"
 )
 
@@ -149,11 +147,7 @@ func (a *App) viewToolsModal(c *ui.Context) {
 			ui.Column(c).Width(232).Shrink(0).AlignSelf(ui.Stretch).Background(pal.prefsSidebar).Padding(16, 10, 14, 10).Gap(10).Children(func() {
 				ui.Text(c, a.t("settings.globalTitle")).Font(macPlanetFont).FontSize(15).FontWeight(600).TextColor(pal.prefsInk).Padding(0, 8, 2, 8)
 				prevSearch := m.search
-				field.SearchBar(c.Key("settings-nav-search"), &m.search, field.SearchBarProps{
-					Placeholder: a.t("settings.searchPlaceholder"),
-					Variant:     field.InputFilled,
-					Size:        theme.Small,
-				})
+				searchBar(c.Key("settings-nav-search"), &m.search, a.t("settings.searchPlaceholder"))
 				if m.search != prevSearch && strings.TrimSpace(m.search) != "" {
 					m.returnSearch = ""
 					m.highlightID = ""
@@ -780,11 +774,7 @@ func (a *App) viewToolsLogs(c *ui.Context) {
 				a.refreshToolsTab(toolsTabLogs)
 			}
 			ui.Box(c).Width(180).Children(func() {
-				field.SearchBar(c.Key("log-filter-search"), &m.logSearch, field.SearchBarProps{
-					Placeholder: a.t("tools.logs.searchPlaceholder"),
-					Variant:     field.InputFilled,
-					Size:        theme.Small,
-				})
+				searchBar(c.Key("log-filter-search"), &m.logSearch, a.t("tools.logs.searchPlaceholder"))
 			})
 		})
 		ui.Row(c).Gap(6).Children(func() {

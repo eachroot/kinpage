@@ -117,7 +117,7 @@ func CheckSimplePlain(original json.RawMessage, site store.Site, articles []stor
 		return err
 	}
 	if !templatecatalog.SupportsName(p.TemplateName) {
-		return errors.New("当前只能重建使用已支持模板且站点设置兼容的备份")
+		return errors.New("目前只有在邻页支持该模板、且站点设置兼容时，才能重新生成备份。")
 	}
 	if site.PlausibleOverride == nil {
 		if _, _, _, err := PlausiblePublicSettings(original); err != nil {

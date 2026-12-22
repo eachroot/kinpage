@@ -223,7 +223,7 @@ func (c *Client) get(ctx context.Context, endpoint string) (*http.Response, erro
 	}
 	if resp.StatusCode != http.StatusOK || (resp.Header.Get("Content-Encoding") != "" && resp.Header.Get("Content-Encoding") != "identity") {
 		resp.Body.Close()
-		return nil, errors.New("更新服务器返回错误、重定向或不支持的压缩")
+		return nil, errors.New("更新服务器返回了错误或重定向响应，或者使用了邻页不支持的压缩格式。")
 	}
 	return resp, nil
 }

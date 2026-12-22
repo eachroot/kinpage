@@ -6,7 +6,7 @@
     </picture>
   </a>
   <p><a href="README.md">English</a> · <strong>简体中文</strong> · <a href="https://kinpage.eachroot.org/zh/">官网</a> · <a href="https://docs.eachroot.org/zh/">文档</a> · <a href="#从源码运行">从源码运行</a></p>
-  <h1>写下你的站点，也订阅开放网络。</h1>
+  <h1>独立写作，自由订阅。</h1>
   <p>在 Windows 上用 Markdown 写作，把个人网站发布到 IPFS 或自己的服务器，也可以离线阅读订阅的文章。</p>
   <p>
     <a href="https://apps.microsoft.com/detail/9NJ4SKP15ZSD?hl=zh-cn&amp;gl=CN&amp;mode=direct">
@@ -24,7 +24,7 @@
   </p>
 </div>
 
-**Windows x64。** Microsoft Store 提供签名更新。当前 GitHub 独立安装包和 MSIX 均未签名，请先[校验下载文件](#安装与更新)。
+**Windows x64。** Microsoft Store 提供经过签名的更新包。当前 GitHub 独立安装包和 MSIX 均未签名，请先[校验下载文件](#安装与更新)。
 
 <p align="center">
   <picture>
@@ -40,7 +40,7 @@
 1. **创建站点。** 在侧栏「我的站点」旁点 **+**，填入希望读者看到的站点名称，选一套内置模板。
 2. **保存草稿。** 选中站点，按 `Ctrl+N`，输入标题和一段正文。点「保存草稿」，再从写作台打开。草稿保存在这台电脑上。
 3. **发布站点。** 先核对站点、正文和附件。点「发布」会更新整个站点。公开到 IPFS 的副本在修改或删除文章后仍可能存在。保持邻页运行，在「发布任务」里等 IPFS 发布和 IPNS 更新都完成。
-4. **检查读者能否访问。** 复制发布后的 HTTPS 网址，让手机用移动网络打开文章。含 `localhost` 或 `127.0.0.1` 的预览地址只能在本机使用。希望关机后仍能访问，请先[保留另一份在线副本](https://docs.eachroot.org/zh/start/offline.html)。
+4. **检查读者能否访问。** 复制发布后的 HTTPS 网址，在手机上切换到移动网络，再打开文章。含 `localhost` 或 `127.0.0.1` 的预览地址只能在本机使用。希望关机后仍能访问，请先[保留另一份在线副本](https://docs.eachroot.org/zh/start/offline.html)。
 
 **只想读文章？** 在侧栏「关注」旁点 **+**，粘贴网站首页、订阅源链接、IPNS 名称或 `.eth` 地址，点「关注」，到「未读」里打开一篇文章。无需建站就可以[保存订阅以便离线阅读](https://docs.eachroot.org/zh/kinpage/read.html)。
 
@@ -81,7 +81,7 @@ Get-FileHash -Algorithm SHA256 -LiteralPath .\kinpage-safe-setup-VERSION-amd64.e
 <summary>域名解析、托管核验与旧版兼容</summary>
 
 - 在 KinPin [登记站点](https://kinpin.eachroot.com/activate)，再到[工作台](https://kinpin.eachroot.com/console)领取站点令牌。新副本完整下载并通过核验后，托管网址才切换到新版本。同步期间读者仍可打开上一版。每份快照都有独立网址。启用「通过公共网关提供已核验版本」时，域名需要继续指向同一来源。
-- Ethna 也支持[路径形式的网址](https://ethna.me/ipns/puremix.eth/)和 `/ipns/` 下的原始 IPNS 名称。[Ethna DNS](https://github.com/eachroot/ethna-gateway) 将 ENS 网站记录转换为 DNSLink 记录。
+- Ethna 也支持[路径形式的网址](https://ethna.me/ipns/puremix.eth/)和 `/ipns/` 下的原生 IPNS 名称。[Ethna DNS](https://github.com/eachroot/ethna-gateway) 将 ENS 网站记录转换为 DNSLink 记录。
 - 使用独立版 v0.2.0 时，手动填写托管地址 `https://kinpin.eachroot.com` 和设备中继地址 `https://kinlink.eachroot.com`。切换中继前先核对待交稿件和任务回执，再用电脑生成的新码重新配对。详见[现有服务地址与域名规划](docs/kinpage-ecosystem.md#现有服务地址)。
 
 </details>
@@ -169,7 +169,7 @@ Get-FileHash -Algorithm SHA256 -LiteralPath .\kinpage-safe-setup-VERSION-amd64.e
 
 在左侧工具栏底部的「设置」中切换简体中文、繁体中文和英文。「IPFS」面板可以查看节点状态与流量。
 
-- **写作台。** 用 14 周热力图、写作徽章和本地年度回顾查看写作记录。支持 `flowchart` 和 `mermaid` 流程图、拖放附件和浮动目录。文章可跨站点移动、以 `.article.zip` 格式单篇导入导出，也能生成 `podcast.xml`。
+- **写作台。** 用 14 周热力图、写作徽章和本地年度回顾查看写作记录。支持 `flowchart` 和 `mermaid` 流程图、拖放附件和浮动目录。你可以在站点之间移动文章，以 `.article.zip` 格式导入或导出单篇文章，也可以生成 `podcast.xml`。
 - **阅读器。** 用「今天」「未读」「收藏」和六种星标整理文章。支持关键词与语义混合检索、交互式清单、语音朗读，也能在沙箱里查看原始网页。
 - **发布。** 内置 [Kubo](https://github.com/ipfs/kubo) 节点将站点发布到 IPFS，并在邻页运行期间续期 IPNS 记录。可以绑定 ENS 名称、切换网关，也能通过 Cloudflare Pages 或 SSH/rsync 部署。另支持 Pinnable 和 Filebase。
 - **工具与插件。** 可用本地 API（`/v0/id`）、静态预览（`/public/*`）和本地网页客户端（`/app/`），也支持[应用插件](https://docs.eachroot.org/zh/kinpage/plugins.html)、Farcaster、创作者打赏、Plausible 统计、Telegram 与 X 同步。

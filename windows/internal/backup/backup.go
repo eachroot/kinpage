@@ -491,7 +491,7 @@ func CheckUnchanged(original json.RawMessage, site store.Site, articles []store.
 			return errors.New("备份元数据无效")
 		}
 		if key := fields["plausibleAPIKey"]; len(key) > 0 && string(key) != "null" && string(key) != `""` {
-			return errors.New("导出前需要安全保留原版统计密钥，请选择支持的模板重建备份")
+			return errors.New("导出时需要妥善保管原有的统计密钥。请选择邻页支持的模板，重新生成备份。")
 		}
 	}
 	var previous rawPlanet
@@ -499,7 +499,7 @@ func CheckUnchanged(original json.RawMessage, site store.Site, articles []store.
 		return err
 	}
 	if site.ContentRevision != 0 || previous.Name != site.Name || previous.About != site.About || (site.TemplateName != "" && previous.TemplateName != site.TemplateName) || len(previous.Articles) != len(articles) {
-		return errors.New("导入站点已修改，暂不能生成与网页内容一致的备份")
+		return errors.New("导入的站点已有改动，暂时无法生成与网页内容一致的备份。")
 	}
 	byID := map[string]rawArticle{}
 	for _, a := range previous.Articles {
@@ -513,7 +513,7 @@ func CheckUnchanged(original json.RawMessage, site store.Site, articles []store.
 			tagErr = json.Unmarshal(old.Tags, &oldTags)
 		}
 		if !ok || old.Title != article.Title || old.Content != article.Content || !sameAttachments(old.Attachments, article.Attachments) || (article.Tags != nil && (tagErr != nil || !sameTags(oldTags, article.Tags))) {
-			return errors.New("导入站点已修改，暂不能生成与网页内容一致的备份")
+			return errors.New("导入的站点已有改动，暂时无法生成与网页内容一致的备份。")
 		}
 	}
 	return nil

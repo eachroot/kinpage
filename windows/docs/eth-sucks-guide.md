@@ -29,7 +29,7 @@ Windows 版默认使用 `ethna.me`，也可选择 `eth.limo`、`eth.sucks` 或 A
 
 | 地址 | 用途 |
 | --- | --- |
-| `https://<IPNS>.eth.sucks/` | 分享会随站点发布更新的地址 |
+| `https://<IPNS>.eth.sucks/` | 分享固定网址，站点更新后仍可沿用这个网址 |
 | `https://yourname.eth.sucks/` | 使用已配置 ContentHash 的 ENS 名称作为访问入口 |
 
 固定 CID 的 `eth.sucks` 子域名尚未验证可用：2026-11-04 对一个临时测试 CID 的请求返回 HTTP 500。排查固定版本时，请使用已验证支持 IPFS 路径的网关，或独立 Kubo 节点；不要仅凭这个地址判断节点是否能提供内容。

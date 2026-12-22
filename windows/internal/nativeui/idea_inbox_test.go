@@ -119,7 +119,7 @@ func TestIdeaInboxNativeFlow(t *testing.T) {
 	if app.ideaInbox.draftSiteID != "s2" {
 		t.Fatal("destination site selector did not change the target")
 	}
-	click("保存到站点草稿")
+	click("保存为站点草稿")
 	wait()
 	if !app.editing || app.activeDraftID != "d2" || client.lastDraft.SiteID != "s2" ||
 		!strings.Contains(client.lastDraft.Markdown, source) || app.ideaInbox.draftOpen {

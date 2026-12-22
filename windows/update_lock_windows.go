@@ -23,7 +23,7 @@ func acquireUpdateLock() (func(), error) {
 		if h != 0 {
 			windows.CloseHandle(h)
 		}
-		return nil, fmt.Errorf("邻页（KinPage）安装、升级、卸载或另一实例正在运行，请关闭后重试")
+		return nil, fmt.Errorf("邻页（KinPage）正在安装、升级或卸载，也可能已有另一个邻页进程在运行。请等操作完成，或退出正在运行的邻页后再试。")
 	}
 	if err != nil {
 		return nil, err

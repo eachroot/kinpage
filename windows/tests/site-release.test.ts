@@ -29,10 +29,29 @@ for (const lang of ["", "zh"]) {
     const page = renderProductPage(src, release);
     expect(page).toContain(`href="https://docs.eachroot.org/${lang ? "zh/" : ""}start/first-site.html"`);
     expect(page).not.toContain(String.fromCodePoint(0x2197));
-    expect(page).toContain("Microsoft Store 0.3.0");
-    expect(page).toContain("https://github.com/eachroot/kinpage-mobile");
+    const actions: string[][] = [];
+    new HTMLRewriter()
+      .on(".hero-actions", { element() { actions.push([]); } })
+      .on(".hero-actions a:not([role])", {
+        element(el) { actions[actions.length - 1].push(el.getAttribute("href") ?? ""); },
+      })
+      .transform(page);
+    expect(actions).toHaveLength(2);
+    for (const group of actions) {
+      expect(group).toContain(url);
+      expect(group.some(href => href.startsWith("https://apps.microsoft.com/detail/9NJ4SKP15ZSD?"))).toBe(true);
+      expect(group).toContain("https://github.com/eachroot/kinpage-mobile");
+    }
+    expect(page).toContain(lang ? "邻页移动端 · Android 源码" : "KinPage Mobile · Android source");
+    expect(page).toContain(lang ? "邻页 · KinPage · EachRoot" : "KinPage · EachRoot");
+    expect(page).not.toMatch(/puremixlab|Microsoft Store \d|MSIX · \d/);
+    expect(page).toContain("Ethna Gateway");
+    expect(page).toContain("Ethna DNS");
+    expect(page).toContain(`https://kintalk.eachroot.org/${lang ? "zh/" : ""}#guide`);
+    expect(page).toContain(`https://kinlink.eachroot.org/${lang ? "zh/" : ""}#guide`);
     expect(page.split(url)).toHaveLength(3);
-    expect(page).toContain("v1.2.3");
+    expect(page).toContain("Windows x64" + (lang ? " 原生应用" : "") + " · v1.2.3");
+    expect(page).toContain((lang ? "点击截图可查看大图" : "Click screenshot to zoom") + " · v1.2.3");
     expect(page).toContain("SHA-256 " + asset.digest.slice(7));
     expect(page).toContain(release.html_url);
     expect(page).not.toMatch(/Kinpage|Kinpin|\{\{/);

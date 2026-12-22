@@ -17,6 +17,7 @@ func TestNativeUIPhase6TipCreatorSheet(t *testing.T) {
 
 	tt := ui.NewTester(app.View, 1280, 820)
 	app.openToolsModal(toolsTabPlugins)
+	app.Refresh()
 	tt.Frame()
 	for _, label := range []string{"启用打赏创作者", "打赏创作者", "打开打赏面板"} {
 		if err := tt.Click(label); err != nil {
@@ -24,6 +25,7 @@ func TestNativeUIPhase6TipCreatorSheet(t *testing.T) {
 		}
 	}
 	app.tipRecipient = "planetable.eth"
+	app.Refresh()
 	tt.Frame()
 	if err := tt.Click("0.01 ETH"); err != nil {
 		t.Fatalf("expected 0.01 ETH preset button: %v", err)

@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
+
 	"windows/internal/store"
 )
 
@@ -47,10 +48,12 @@ func TestNativeUIPhase1ArticleDateMoveArchiveAndStarFilter(t *testing.T) {
 		t.Fatalf("expected Archived Site to be visible after expanding: %v", err)
 	}
 	app.selectSite("site-1")
+	app.Refresh()
 	tt.Frame()
 
 	// 2. Article Settings updates custom Created date.
 	app.openArticleSettings(fb.articles[0])
+	app.Refresh()
 	tt.Frame()
 	app.articleSettingsDate = "2024-08-15 09:30"
 	if err := tt.Click("保存设置"); err != nil {
@@ -77,6 +80,7 @@ func TestNativeUIPhase1ArticleDateMoveArchiveAndStarFilter(t *testing.T) {
 
 	// 4. Move Article sheet moves article to Second Site.
 	app.openMoveArticleSheet(fb.articles[0])
+	app.Refresh()
 	tt.Frame()
 	if err := tt.Click("移动"); err != nil {
 		t.Fatalf("expected 移动 button in Move Article sheet: %v", err)

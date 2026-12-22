@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
+
 	"windows/internal/feeds"
 	"windows/internal/store"
 )
@@ -159,6 +160,7 @@ func TestNativeUIReadsAttachmentsForOwnArticleAndDraft(t *testing.T) {
 	tt := ui.NewTester(app.View, 1280, 800)
 	check := func(want markdownAttachmentRead) {
 		t.Helper()
+		app.Refresh()
 		tt.Frame()
 		select {
 		case got := <-backend.reads:
@@ -363,6 +365,7 @@ func TestInAppTemplatePreviewAndSubscriptionWebViewToggle(t *testing.T) {
 			app.templatePreview.open, created[0].destroyed)
 	}
 	app.siteSettings.open = false
+	app.Refresh()
 	tt.Frame()
 
 	// 2. Subscription Reader <-> Original WebView toggle.

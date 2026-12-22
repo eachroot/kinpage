@@ -5,7 +5,9 @@ import (
 	"strconv"
 	"strings"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+
 	"windows/internal/localapi"
 	"windows/internal/lucide"
 )
@@ -75,7 +77,7 @@ func (a *App) openAPIConfigSheet() {
 	api.configOpen = true
 }
 
-func (a *App) viewToolsLocalAPI(c *ui.Context) {
+func (a *App) viewToolsLocalAPI() {
 	pal := a.pal
 	m := &a.toolsModal
 	api := &m.api
@@ -83,36 +85,38 @@ func (a *App) viewToolsLocalAPI(c *ui.Context) {
 	if api.status.Running {
 		state, dot = a.tf("tools.api.stateRunning", api.status.Port), pal.green
 	}
-	macHighlightCard(c, pal, m.highlightID == "global-api-port", func() {
-		ui.Row(c).AlignItems(ui.Center).Justify(ui.SpaceBetween).Gap(12).AlignSelf(ui.Stretch).Children(func() {
-			ui.Row(c).AlignItems(ui.Center).Gap(8).Children(func() {
-				ui.Box(c).Size(8, 8).Radius(4).Background(dot)
-				ui.Text(c, a.tf("tools.api.statusPrefix", state)).Font(macPlanetFont).FontWeight(600).FontSize(13).TextColor(pal.prefsInk)
+	macHighlightCard(pal, m.highlightID == "global-api-port", func() {
+		ui.Row().Style(s.Align(s.Center), s.Justify(s.SpaceBetween), s.Gap(12), s.AlignSelf(s.Stretch)).Children(func() {
+			ui.Row().Style(s.Align(s.Center), s.Gap(8)).Children(func() {
+				ui.Box().Style(s.Width(8), s.Height(8), s.Radius(4), s.Background(dot))
+				ui.Text(a.tf("tools.api.statusPrefix", state)).Style(s.Font(macPlanetFont), s.FontWeight(600), s.FontSize(13), s.TextColor(pal.prefsInk))
 			})
-			ui.Row(c).Gap(6).Children(func() {
-				if macSecondaryButton(c, "api-edit-btn", a.t("common.configure"), pal) {
+			ui.Row().Style(s.Gap(6)).Children(func() {
+				macSecondaryButton("api-edit-btn", a.t("common.configure"), pal).OnClick(a.action(func() {
 					a.openAPIConfigSheet()
-				}
-				if len(api.status.Logs) > 0 && macSecondaryButton(c, "api-clear-logs", a.t("tools.api.clearLogs"), pal) {
-					a.backend.ClearLocalAPILogs()
-					a.refreshLocalAPISettings()
+				}))
+				if len(api.status.Logs) > 0 {
+					macSecondaryButton("api-clear-logs", a.t("tools.api.clearLogs"), pal).OnClick(a.action(func() {
+						a.backend.ClearLocalAPILogs()
+						a.refreshLocalAPISettings()
+					}))
 				}
 			})
 		})
 		if api.startError != "" {
-			ui.Text(c, api.startError).Font(macPlanetFont).FontSize(12).TextColor(pal.danger)
+			ui.Text(api.startError).Style(s.Font(macPlanetFont), s.FontSize(12), s.TextColor(pal.danger))
 		}
 	})
 	if len(api.status.Logs) > 0 {
-		macInsetCard(c, pal, func() {
+		macInsetCard(pal, func() {
 			for i, entry := range api.status.Logs {
-				ui.Text(c.Key(fmt.Sprintf("api-log-%d", i)), fmt.Sprintf("%s %s %s -> %d (%dms)", entry.Time, entry.Method, entry.Path, entry.Status, entry.DurationMs)).Font(macPlanetFont).FontSize(11).TextColor(pal.muted)
+				ui.Textf("%s %s %s -> %d (%dms)", entry.Time, entry.Method, entry.Path, entry.Status, entry.DurationMs).Key(fmt.Sprintf("api-log-%d", i)).Style(s.Font(macPlanetFont), s.FontSize(11), s.TextColor(pal.muted))
 			}
 		})
 	}
 }
 
-func (a *App) viewToolsAPIConfigSheet(c *ui.Context) {
+func (a *App) viewToolsAPIConfigSheet() {
 	pal := a.pal
 	m := &a.toolsModal
 	api := &m.api
@@ -120,51 +124,53 @@ func (a *App) viewToolsAPIConfigSheet(c *ui.Context) {
 		api.configOpen, api.passcode = false, ""
 		return
 	}
-	submitted := macSheet(c, &api.configOpen, macSheetProps{
+	a.macSheet(&api.configOpen, macSheetProps{
 		Title:        a.t("settings.api.modalTitle"),
 		Width:        480,
 		PrimaryText:  a.t("tools.api.saveAndStartBtn"),
 		CancelText:   a.t("common.cancel"),
 		CloseTooltip: a.t("common.close"),
 	}, pal, func() {
-		macInsetCard(c, pal, func() {
-			macField(c, a.t("tools.api.portPlaceholder"), "", pal, func() {
-				ui.TextInput(c.Key("api-port"), &api.port).AutoFocus().AlignSelf(ui.Stretch)
+		macInsetCard(pal, func() {
+			macField(a.t("tools.api.portPlaceholder"), "", pal, func() {
+				a.bindText(&api.port).input().Key("api-port").AutoFocus().Style(s.AlignSelf(s.Stretch))
 			})
-			ui.Checkbox(c.Key("api-auth"), &api.auth, a.t("tools.api.authCheck"))
-			ui.Row(c).Gap(12).AlignSelf(ui.Stretch).Children(func() {
-				ui.Box(c).Grow(1).MinWidth(0).Children(func() {
-					macField(c, a.t("tools.api.userField"), "", pal, func() { ui.TextInput(c.Key("api-user"), &api.username).AlignSelf(ui.Stretch) })
+			ui.Checkbox(bindValue(&api.auth, a.Refresh), a.t("tools.api.authCheck")).Key("api-auth")
+			ui.Row().Style(s.Gap(12), s.AlignSelf(s.Stretch)).Children(func() {
+				ui.Box().Style(s.Grow(1), s.MinWidth(0)).Children(func() {
+					macField(a.t("tools.api.userField"), "", pal, func() {
+						a.bindText(&api.username).input().Key("api-user").Style(s.AlignSelf(s.Stretch))
+					})
 				})
-				ui.Box(c).Grow(1).MinWidth(0).Children(func() {
-					macField(c, a.t("tools.api.passField"), "", pal, func() { ui.TextInput(c.Key("api-pass"), &api.passcode).Password().AlignSelf(ui.Stretch) })
+				ui.Box().Style(s.Grow(1), s.MinWidth(0)).Children(func() {
+					macField(a.t("tools.api.passField"), "", pal, func() {
+						a.bindText(&api.passcode).input().Password(true).Key("api-pass").Style(s.AlignSelf(s.Stretch))
+					})
 				})
 			})
 		})
 		if m.err != "" {
-			ui.Text(c, m.err).Font(macPlanetFont).FontSize(12).TextColor(pal.danger)
+			ui.Text(m.err).Style(s.Font(macPlanetFont), s.FontSize(12), s.TextColor(pal.danger))
 		}
+	}, func() {
+		port, err := strconv.Atoi(strings.TrimSpace(api.port))
+		if err != nil {
+			m.err = a.t("tools.api.portIntErr")
+			return
+		}
+		status, err := a.backend.ConfigureLocalAPI(port, api.auth, strings.TrimSpace(api.username), api.passcode)
+		if err != nil {
+			if status.Port > 0 {
+				api.status, api.startError = status, err.Error()
+				api.passcode = ""
+			}
+			m.err = err.Error()
+			return
+		}
+		api.status, api.startError, api.passcode, api.configOpen = status, "", "", false
+		m.err, m.msg = "", a.t("tools.api.savedMsg")
 	})
 	if !api.configOpen {
 		api.passcode = ""
 	}
-	if !submitted {
-		return
-	}
-	port, err := strconv.Atoi(strings.TrimSpace(api.port))
-	if err != nil {
-		m.err = a.t("tools.api.portIntErr")
-		return
-	}
-	status, err := a.backend.ConfigureLocalAPI(port, api.auth, strings.TrimSpace(api.username), api.passcode)
-	if err != nil {
-		if status.Port > 0 {
-			api.status, api.startError = status, err.Error()
-			api.passcode = ""
-		}
-		m.err = err.Error()
-		return
-	}
-	api.status, api.startError, api.passcode, api.configOpen = status, "", "", false
-	m.err, m.msg = "", a.t("tools.api.savedMsg")
 }

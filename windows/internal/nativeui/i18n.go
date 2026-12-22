@@ -98,6 +98,7 @@ func (a *App) SetLocale(l Locale) {
 	if a.onLocaleChange != nil {
 		a.onLocaleChange(a.locale)
 	}
+	a.Refresh()
 }
 
 func (a *App) syncEditorLocale() {

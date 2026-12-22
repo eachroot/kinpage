@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/egoist/mygo/ui"
+
 	"windows/internal/store"
 )
 
@@ -37,6 +38,7 @@ func TestNativeUIOpensMobilePublishTaskFromSharedHistory(t *testing.T) {
 		Hosted: &store.HostedPublication{CID: "test-cid", VerifiedAt: 1787630400000},
 	}
 	app.MarkPublicationJobsDirty()
+	app.Refresh()
 	tt.Frame()
 	if !tt.HasText(task.TaskID) || !tt.HasText("已完成") || !tt.HasText("已托管") {
 		t.Fatal("completion did not update the originally selected task")

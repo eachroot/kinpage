@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/egoist/mygo/ui"
+
 	"windows/internal/publicgateway"
 	"windows/internal/publisher"
 	"windows/internal/store"
@@ -128,6 +129,7 @@ func TestPublicGatewayPersistsAndRendersInSettingsAndPublishModal(t *testing.T) 
 
 	// 1. Verify Global Settings -> General displays the Public Gateway selector.
 	reloaded.openToolsModal(toolsTabGeneral)
+	reloaded.Refresh()
 	tt.Frame()
 	for _, label := range []string{"ethna.me", "eth.limo", "eth.sucks", "Aleph Cloud"} {
 		if _, ok := tt.Find(label); !ok {
@@ -144,6 +146,7 @@ func TestPublicGatewayPersistsAndRendersInSettingsAndPublishModal(t *testing.T) 
 	// 2. Verify Site Settings -> Publish Behavior displays the persisted site URLs.
 	reloaded.openSiteSettings(site)
 	reloaded.siteSettings.tab = siteSettingsTabPublish
+	reloaded.Refresh()
 	tt.Frame()
 	wantLimoURL := "https://planetable.eth.limo/"
 	if _, ok := tt.Find(wantLimoURL); !ok {
@@ -157,14 +160,17 @@ func TestPublicGatewayPersistsAndRendersInSettingsAndPublishModal(t *testing.T) 
 		siteName: site.Name,
 		result:   publisher.Result{CID: site.LastPublishedCID, IPNS: site.IPNS, Revision: 3},
 	}
+	reloaded.Refresh()
 	tt.Frame()
 	if _, ok := tt.Find(wantLimoURL); !ok {
 		t.Fatalf("expected publish modal to show public URL %q", wantLimoURL)
 	}
 
 	// Exercise copy & open helpers directly.
-	reloaded.copyToClipboard(nil, wantLimoURL, "copied")
-	reloaded.openSiteURL(nil, wantLimoURL)
+
+	reloaded.copyToClipboard(wantLimoURL, "copied")
+
+	reloaded.openSiteURL(wantLimoURL)
 	if copied != wantLimoURL || opened != wantLimoURL {
 		t.Fatalf("copy/open hooks mismatch: copied=%q opened=%q", copied, opened)
 	}

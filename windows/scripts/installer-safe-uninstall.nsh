@@ -1,4 +1,4 @@
-; The audited MyGo CLI 0.11.1 NSIS template follows customUnInstall with RMDir /r "$INSTDIR".
+; The reviewed MyGo NSIS templates follow customUnInstall with RMDir /r "$INSTDIR".
 ; Remove only known payload files, then point that recursive operation at a
 ; nonexistent child of NSIS's private plugin directory, never the install path.
 ; Unrecognized files and nonempty directories are intentionally preserved.

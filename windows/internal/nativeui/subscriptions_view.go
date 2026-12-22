@@ -6,7 +6,9 @@ import (
 	"strings"
 	"time"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+
 	"windows/internal/feeds"
 	"windows/internal/lucide"
 	"windows/internal/store"
@@ -84,7 +86,7 @@ func (a *App) openSubscriptionView(mode viewMode, subURL string) {
 	a.listSearchOpen = false
 	a.listFilter = listFilterAll
 	a.starTypeFilter = -1
-	a.subScroll = ui.ListState{}
+	a.subScroll = ui.NewScrollState()
 	a.clearStatus()
 	items := a.visibleSubscriptionItems()
 	if len(items) > 0 {
@@ -197,24 +199,25 @@ func (a *App) currentSubscription() *store.Subscription {
 func (a *App) selectSubItem(subURL, itemKey string) {
 	a.selectedSubItemSubURL = subURL
 	a.selectedSubItemKey = itemKey
-	a.subReaderScroll.Y = 0
+	a.subReaderScroll.ScrollTo(0, 0)
 	if cur, ok := a.currentSubItem(); ok && !cur.item.Read && a.backend != nil {
 		_ = a.setSubscriptionRead(subURL, itemKey, true)
 	}
 }
 
-func (a *App) viewSubscriptionWorkspace(c *ui.Context) {
+func (a *App) viewSubscriptionWorkspace() {
 	if a.postsCollapsed {
-		a.viewSubscriptionReader(c)
+		a.viewSubscriptionReader()
 		return
 	}
-	ui.Split(c.Key("sub-split"), &a.postsPanelWidth,
-		func() { a.viewSubscriptionItemsList(c) },
-		func() { a.viewSubscriptionReader(c) },
-	).SplitReset(276).Grow(1).MinHeight(0).AlignSelf(ui.Stretch)
+	a.postsSize = bindValue(&a.postsPanelWidth, a.scheduleLayoutPrefsSave)
+	ui.Split(a.postsSize,
+		func() { a.viewSubscriptionItemsList() },
+		func() { a.viewSubscriptionReader() },
+	).Reset(276).Key("sub-split").Style(style.Grow(1), style.MinHeight(0), style.AlignSelf(style.Stretch))
 }
 
-func (a *App) viewSubscriptionItemsList(c *ui.Context) {
+func (a *App) viewSubscriptionItemsList() {
 	pal := a.pal
 	heading := a.t("list.subDefaultHeading")
 	var refreshError string
@@ -231,98 +234,99 @@ func (a *App) viewSubscriptionItemsList(c *ui.Context) {
 			refreshError = sub.LastError
 		}
 	}
-
-	list := a.visibleSubscriptionList()
-	items, unreadCount := list.items, list.unread
-	subtitle := a.tf("list.articleCount", len(items))
-	if unreadCount > 0 {
-		subtitle = a.tf("list.unreadTotalCount", unreadCount, len(items))
-	}
-	if a.listFilter != listFilterAll {
-		subtitle += a.t("filter.suffix")
-	}
-
-	ui.Column(c).Fill().MinWidth(240).Background(pal.canvas).Children(func() {
+	query := a.bindText(&a.subSearchQuery)
+	results := ui.NewMemo(func() *subscriptionList { query.Get(); return a.visibleSubscriptionList() })
+	ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill), style.MinWidth(240), style.Background(pal.canvas)).Children(func() {
 		// Full-height Column 2 integrated 44px header (macOS navigationTitle + navigationSubtitle + filter menu).
-		a.viewListPaneHeader(c, heading, subtitle, true)
-
+		ui.DynamicOn(results.Get, func(list *subscriptionList) {
+			items, unreadCount := list.items, list.unread
+			subtitle := a.tf("list.articleCount", len(items))
+			if unreadCount > 0 {
+				subtitle = a.tf("list.unreadTotalCount", unreadCount, len(items))
+			}
+			if a.listFilter != listFilterAll {
+				subtitle += a.t("filter.suffix")
+			}
+			a.viewListPaneHeader(heading, subtitle, true)
+		})
 		if refreshError != "" {
-			ui.Text(c, a.tf("status.refreshSubErr", refreshError)).
-				Padding(6, 12, 6, 12).Font(macPlanetFont).FontSize(12).TextColor(pal.danger)
+			ui.Text(a.tf("status.refreshSubErr", refreshError)).
+				Style(style.Padding(6, 12, 6, 12), style.Font(macPlanetFont), style.FontSize(12), style.TextColor(pal.danger))
 		}
-
 		if a.listSearchOpen {
-			ui.Row(c).Padding(8, 10, 4, 10).Gap(4).AlignItems(ui.Center).Shrink(0).AlignSelf(ui.Stretch).Children(func() {
-				ui.Box(c).Grow(1).MinWidth(0).Children(func() {
-					searchBar(c.Key("sub-filter"), &a.subSearchQuery, a.t("list.searchSubPlaceholder"))
+			ui.Row().Style(style.Padding(8, 10, 4, 10), style.Gap(4), style.Align(style.Center), style.NoShrink(true), style.AlignSelf(style.Stretch)).Children(func() {
+				ui.Box().Style(style.Grow(1), style.MinWidth(0)).Children(func() {
+					searchBar(query, a.t("list.searchSubPlaceholder"))
 				})
-				if toolbarIconBtn(c, "sub-filter-close", lucide.X(), a.t("list.closeFilter")).Clicked() {
+				toolbarIconBtn("sub-filter-close", lucide.X(), a.t("list.closeFilter")).OnClick(a.action(func() {
 					a.listSearchOpen = false
 					a.subSearchQuery = ""
-				}
+				}))
 			})
 		}
-
-		if len(items) == 0 {
-			ui.Box(c).PaddingY(38).PaddingX(8).AlignSelf(ui.Stretch).Children(func() {
-				emptyState(c, emptyStateProps{
-					Icon:        lucide.Inbox(),
-					Title:       a.t("list.emptySubTitle"),
-					Description: a.t("list.emptySubDesc"),
+		ui.DynamicOn(results.Get, func(list *subscriptionList) {
+			items := list.items
+			if len(items) == 0 {
+				ui.Box().Style(style.Padding(38, 8, 38, 8), style.AlignSelf(style.Stretch)).Children(func() {
+					emptyState(emptyStateProps{
+						Icon:        lucide.Inbox(),
+						Title:       a.t("list.emptySubTitle"),
+						Description: a.t("list.emptySubDesc"),
+					})
 				})
-			})
-			return
-		}
-		a.subScroll.Key = func(i int) any { return list.rowKeys[i] }
-		ui.List(c, &a.subScroll, len(items), func(i int) {
-			entry := items[i]
-			var top, bottom float32
-			if i == 0 {
-				top = 6
+				return
 			}
-			if i == len(items)-1 {
-				bottom = 6
-			}
-			ui.Column(c).Padding(top, 8, bottom, 8).Gap(0).AlignSelf(ui.Stretch).Children(func() {
-				subURL, key := entry.subURL, entry.effective
-				title := a.fallbackTitle(entry.item.Title)
-				selected := a.selectedSubItemSubURL == subURL && a.selectedSubItemKey == key
-				sourceLabel := ""
-				if a.mode != viewSubscription {
-					sourceLabel = entry.subTitle
+			ui.List(list.rowKeys, func(k subscriptionRowKey) subscriptionRowKey { return k }, func(_ subscriptionRowKey, rowInfo ui.ListRow) {
+				i := rowInfo.Index()
+				entry := items[i]
+				var top, bottom float32
+				if i == 0 {
+					top = 6
 				}
-				row := articleRow(c, articleRowProps{
-					key:         "subitem-" + subURL + "-" + key,
-					ariaLabel:   title,
-					title:       title,
-					summary:     a.subscriptionExcerpt(entry.item),
-					dateText:    a.formatFeedDate(entry.item.Published),
-					sourceLabel: sourceLabel,
-					selected:    selected,
-					starred:     entry.item.Starred,
-					starType:    entry.item.StarType,
-					unread:      !entry.item.Read,
-					locale:      a.Locale(),
-				}, pal).ContextMenu(a.subItemContextMenu(entry))
-				if row.Clicked() {
-					a.selectSubItem(subURL, key)
+				if i == len(items)-1 {
+					bottom = 6
 				}
-				if !selected {
-					ui.Box(c).Padding(0, 12, 0, 24).AlignSelf(ui.Stretch).Children(func() { hairlineH(c, pal) })
-				}
-			})
-		}).Grow(1).MinHeight(0)
+				ui.Column().Style(style.Padding(top, 8, bottom, 8), style.Gap(0), style.AlignSelf(style.Stretch)).Children(func() {
+					subURL, key := entry.subURL, entry.effective
+					title := a.fallbackTitle(entry.item.Title)
+					selected := a.selectedSubItemSubURL == subURL && a.selectedSubItemKey == key
+					sourceLabel := ""
+					if a.mode != viewSubscription {
+						sourceLabel = entry.subTitle
+					}
+					row := articleRow(articleRowProps{
+						key:         "subitem-" + subURL + "-" + key,
+						ariaLabel:   title,
+						title:       title,
+						summary:     a.subscriptionExcerpt(entry.item),
+						dateText:    a.formatFeedDate(entry.item.Published),
+						sourceLabel: sourceLabel,
+						selected:    selected,
+						starred:     entry.item.Starred,
+						starType:    entry.item.StarType,
+						unread:      !entry.item.Read,
+						locale:      a.Locale(),
+					}, pal).ContextMenu(a.subItemContextMenu(entry))
+					row.OnClick(a.action(func() {
+						a.selectSubItem(subURL, key)
+					}))
+					if !selected {
+						ui.Box().Style(style.Padding(0, 12, 0, 24), style.AlignSelf(style.Stretch)).Children(func() { hairlineH(pal) })
+					}
+				})
+			}).TrackScroll(a.subScroll).Style(style.Grow(1), style.MinHeight(0))
+		})
 	})
 }
 
-func (a *App) viewSubscriptionReader(c *ui.Context) {
+func (a *App) viewSubscriptionReader() {
 	pal := a.pal
-	ui.Column(c).Fill().Background(pal.canvas).Children(func() {
-		a.viewDetailToolbar(c, true)
+	ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill), style.Background(pal.canvas)).Children(func() {
+		a.viewDetailToolbar(nil)
 		cur, ok := a.currentSubItem()
 		if !ok {
-			ui.Column(c).Grow(1).MinHeight(0).AlignSelf(ui.Stretch).Background(pal.canvas).Center().Children(func() {
-				emptyState(c, emptyStateProps{
+			ui.Column().Style(style.Grow(1), style.MinHeight(0), style.AlignSelf(style.Stretch), style.Background(pal.canvas), style.Align(style.Center), style.Justify(style.Center)).Children(func() {
+				emptyState(emptyStateProps{
 					Icon:        lucide.BookOpen(),
 					Title:       a.t("reader.subEmptyTitle"),
 					Description: a.t("reader.subEmptyDesc"),
@@ -330,9 +334,7 @@ func (a *App) viewSubscriptionReader(c *ui.Context) {
 			})
 			return
 		}
-
 		baseURL := a.subscriptionBaseURL(*cur)
-
 		// Optional embedded WebView original webpage mode (matching macOS Planet).
 		if a.subShowWebView && a.newWebView != nil && strings.TrimSpace(cur.item.Link) != "" {
 			if a.subWebView == nil {
@@ -348,42 +350,40 @@ func (a *App) viewSubscriptionReader(c *ui.Context) {
 					a.subWebViewURL = targetURL
 					_ = a.subWebView.LoadURL(targetURL)
 				}
-				ui.Box(c).Grow(1).MinHeight(0).AlignSelf(ui.Stretch).Background(pal.canvas).Children(func() {
+				ui.Box().Style(style.Grow(1), style.MinHeight(0), style.AlignSelf(style.Stretch), style.Background(pal.canvas)).Children(func() {
 					if a.subWebView.Native() != nil {
-						ui.WebView(c, a.subWebView.Native()).Fill()
+						ui.WebView(a.subWebView.Native()).Style(style.Width(style.Fill), style.Height(style.Fill))
 					} else {
-						ui.Column(c).Fill().Center().Children(func() {
-							ui.Text(c, a.tf("reader.webPreviewPrefix", targetURL)).Font(macPlanetFont).FontSize(13).TextColor(pal.muted)
+						ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill), style.Align(style.Center), style.Justify(style.Center)).Children(func() {
+							ui.Text(a.tf("reader.webPreviewPrefix", targetURL)).Style(style.Font(macPlanetFont), style.FontSize(13), style.TextColor(pal.muted))
 						})
 					}
 				})
 				return
 			}
 		}
-
 		mdBody := a.subscriptionReaderContent(*cur, baseURL)
-
-		colW := a.detailColumnWidth(c, 740)
-		ui.Scroll(c).TrackScroll(&a.subReaderScroll).Grow(1).MinHeight(0).AlignSelf(ui.Stretch).Background(pal.canvas).Children(func() {
-			ui.Column(c).AlignSelf(ui.Stretch).AlignItems(ui.Center).PaddingX(36).PaddingY(28).Children(func() {
-				ui.Column(c).Width(colW).Gap(12).Children(func() {
-					ui.Text(c, a.fallbackTitle(cur.item.Title)).Font(macPlanetFont).FontSize(28).FontWeight(600).LetterSpacing(-0.015).TextColor(pal.ink)
+		colW := a.detailColumnWidth(740)
+		ui.ScrollView().TrackScroll(a.subReaderScroll).Style(style.Grow(1), style.MinHeight(0), style.AlignSelf(style.Stretch), style.Background(pal.canvas)).Children(func() {
+			ui.Column().Style(style.AlignSelf(style.Stretch), style.Align(style.Center), style.Padding(28, 36, 28, 36)).Children(func() {
+				ui.Column().Style(style.Width(colW), style.Gap(12)).Children(func() {
+					ui.Text(a.fallbackTitle(cur.item.Title)).Style(style.Font(macPlanetFont), style.FontSize(28), style.FontWeight(600), style.LetterSpacing(-0.015), style.TextColor(pal.ink))
 					meta := cur.subTitle
 					if cur.item.Published != "" {
 						meta += "   ·   " + cur.item.Published
 					}
-					ui.Text(c, meta).Font(macPlanetFont).FontSize(12.5).TextColor(pal.muted)
+					ui.Text(meta).Style(style.Font(macPlanetFont), style.FontSize(12.5), style.TextColor(pal.muted))
 					if cur.item.Link != "" {
-						ui.Text(c, cur.item.Link).Font(macPlanetFont).FontSize(11).TextColor(pal.muted)
+						ui.Text(cur.item.Link).Style(style.Font(macPlanetFont), style.FontSize(11), style.TextColor(pal.muted))
 					}
-					hairlineH(c, pal)
+					hairlineH(pal)
 					if strings.TrimSpace(mdBody) == "" {
-						emptyState(c, emptyStateProps{
+						emptyState(emptyStateProps{
 							Icon:  lucide.FileText(),
 							Title: a.t("reader.subNoContent"),
 						})
 					} else {
-						a.viewMarkdownWithFlowcharts(c, "sub-md-"+cur.effective, mdBody, a.markdownImageLoader(baseURL, nil), pal)
+						a.viewMarkdownWithFlowcharts("sub-md-"+cur.effective, mdBody, a.markdownImageLoader(baseURL, nil), pal)
 					}
 				})
 			})
@@ -391,32 +391,32 @@ func (a *App) viewSubscriptionReader(c *ui.Context) {
 	})
 }
 
-func (a *App) viewFollowModal(c *ui.Context) {
+func (a *App) viewFollowModal() {
 	pal := a.pal
 	pending := a.subscriptionTaskIs(followTask)
 	primary := a.t("dialog.follow.primary")
 	if pending {
 		primary = ""
 	}
-	if macSheet(c, &a.followModalOpen, macSheetProps{
+	a.macSheet(&a.followModalOpen, macSheetProps{
 		Title:        a.t("dialog.follow.title"),
 		Width:        440,
 		PrimaryText:  primary,
 		CancelText:   a.t("common.cancel"),
 		CloseTooltip: a.t("common.close"),
 	}, pal, func() {
-		ui.Text(c, a.t("dialog.follow.hint")).Font(macPlanetFont).FontSize(12).TextColor(pal.muted)
-		if ui.TextInput(c.Key("follow-addr"), &a.followAddress).Placeholder(a.t("dialog.follow.placeholder")).Label(a.t("dialog.follow.label")).AutoFocus().AlignSelf(ui.Stretch).Disabled(pending).Submitted() {
+		ui.Text(a.t("dialog.follow.hint")).Style(style.Font(macPlanetFont), style.FontSize(12), style.TextColor(pal.muted))
+		a.bindText(&a.followAddress).input().Placeholder(a.t("dialog.follow.placeholder")).OnSubmit(a.action(func() {
 			a.submitFollow()
-		}
+		})).Key("follow-addr").Label(a.t("dialog.follow.label")).AutoFocus().Style(style.AlignSelf(style.Stretch)).Disabled(pending)
 		if pending {
-			ui.Text(c, a.t("dialog.subFetching")).Font(macPlanetFont).FontSize(12).TextColor(pal.muted)
+			ui.Text(a.t("dialog.subFetching")).Style(style.Font(macPlanetFont), style.FontSize(12), style.TextColor(pal.muted))
 		} else if a.followErr != "" {
-			ui.Text(c, a.followErr).Font(macPlanetFont).FontSize(12).TextColor(pal.danger)
+			ui.Text(a.followErr).Style(style.Font(macPlanetFont), style.FontSize(12), style.TextColor(pal.danger))
 		}
-	}) {
+	}, func() {
 		a.submitFollow()
-	}
+	})
 	if pending && !a.followModalOpen {
 		a.cancelSubscriptionTask()
 	}
@@ -453,36 +453,36 @@ func (a *App) submitFollow() {
 	}
 }
 
-func (a *App) viewEditSubscriptionModal(c *ui.Context) {
+func (a *App) viewEditSubscriptionModal() {
 	pal := a.pal
 	pending := a.subscriptionTaskIs(editSubscriptionTask)
 	primary := a.t("dialog.editSub.primary")
 	if pending {
 		primary = ""
 	}
-	if macSheet(c, &a.editSubOpen, macSheetProps{
+	a.macSheet(&a.editSubOpen, macSheetProps{
 		Title:        a.t("dialog.editSub.title"),
 		Width:        460,
 		PrimaryText:  primary,
 		CancelText:   a.t("common.cancel"),
 		CloseTooltip: a.t("common.close"),
 	}, pal, func() {
-		macInsetCard(c, pal, func() {
-			macField(c, a.t("dialog.editSub.addrField"), "", pal, func() {
-				ui.TextInput(c.Key("edit-sub-url"), &a.editSubNewURL).Label(a.t("dialog.editSub.addrField")).AlignSelf(ui.Stretch).Disabled(pending)
+		macInsetCard(pal, func() {
+			macField(a.t("dialog.editSub.addrField"), "", pal, func() {
+				a.bindText(&a.editSubNewURL).input().Key("edit-sub-url").Label(a.t("dialog.editSub.addrField")).Style(style.AlignSelf(style.Stretch)).Disabled(pending)
 			})
-			macField(c, a.t("dialog.editSub.customTitleField"), "", pal, func() {
-				ui.TextInput(c.Key("edit-sub-title"), &a.editSubTitle).Placeholder(a.t("dialog.editSub.customTitlePlaceholder")).Label(a.t("dialog.editSub.customTitleField")).AlignSelf(ui.Stretch).Disabled(pending)
+			macField(a.t("dialog.editSub.customTitleField"), "", pal, func() {
+				a.bindText(&a.editSubTitle).input().Placeholder(a.t("dialog.editSub.customTitlePlaceholder")).Key("edit-sub-title").Label(a.t("dialog.editSub.customTitleField")).Style(style.AlignSelf(style.Stretch)).Disabled(pending)
 			})
 		})
 		if pending {
-			ui.Text(c, a.t("dialog.subFetching")).Font(macPlanetFont).FontSize(12).TextColor(pal.muted)
+			ui.Text(a.t("dialog.subFetching")).Style(style.Font(macPlanetFont), style.FontSize(12), style.TextColor(pal.muted))
 		} else if a.editSubErr != "" {
-			ui.Text(c, a.editSubErr).Font(macPlanetFont).FontSize(12).TextColor(pal.danger)
+			ui.Text(a.editSubErr).Style(style.Font(macPlanetFont), style.FontSize(12), style.TextColor(pal.danger))
 		}
-	}) {
+	}, func() {
 		a.submitSubscriptionEdit()
-	}
+	})
 	if pending && !a.editSubOpen {
 		a.cancelSubscriptionTask()
 	}
@@ -517,17 +517,18 @@ func (a *App) submitSubscriptionEdit() {
 	}
 }
 
-func (a *App) viewUnfollowDialog(c *ui.Context) {
-	if macConfirmSheet(c, &a.unfollowOpen,
+func (a *App) viewUnfollowDialog() {
+	a.macConfirmSheet(&a.unfollowOpen,
 		a.t("dialog.unfollow.title"),
 		a.tf("dialog.unfollow.message", a.fallbackTitle(a.unfollowTitle)),
-		a.t("common.cancel"), a.t("dialog.unfollow.confirm"), true, a.pal) {
-		if a.backend != nil && a.unfollowURL != "" {
-			a.unfollowSubscription(a.unfollowURL)
-		}
-		a.unfollowURL = ""
-		a.unfollowTitle = ""
-	} else if !a.unfollowOpen {
+		a.t("common.cancel"), a.t("dialog.unfollow.confirm"), true, a.pal, func() {
+			if a.backend != nil && a.unfollowURL != "" {
+				a.unfollowSubscription(a.unfollowURL)
+			}
+			a.unfollowURL = ""
+			a.unfollowTitle = ""
+		})
+	if !a.unfollowOpen {
 		a.unfollowURL = ""
 		a.unfollowTitle = ""
 	}
@@ -555,46 +556,46 @@ func (a *App) runGlobalSearch() {
 	a.searchResults = res
 }
 
-func (a *App) viewGlobalSearchModal(c *ui.Context) {
+func (a *App) viewGlobalSearchModal() {
 	pal := a.pal
-	macSheet(c, &a.searchModalOpen, macSheetProps{
+	a.macSheet(&a.searchModalOpen, macSheetProps{
 		Title:        a.t("dialog.search.title"),
 		Width:        560,
 		CancelText:   a.t("common.close"),
 		CloseTooltip: a.t("common.close"),
 	}, pal, func() {
-		ui.Row(c).Gap(8).AlignItems(ui.Center).AlignSelf(ui.Stretch).Children(func() {
-			if ui.TextInput(c.Key("global-search-input"), &a.searchQuery).Placeholder(a.t("dialog.search.placeholder")).Label(a.t("dialog.search.label")).AutoFocus().Grow(1).Submitted() {
+		ui.Row().Style(style.Gap(8), style.Align(style.Center), style.AlignSelf(style.Stretch)).Children(func() {
+			a.bindText(&a.searchQuery).input().Placeholder(a.t("dialog.search.placeholder")).OnSubmit(a.action(func() {
 				a.runGlobalSearch()
-			}
-			if macPrimaryButtonSmall(c, "global-search-go", a.t("common.search"), pal) {
+			})).Key("global-search-input").Label(a.t("dialog.search.label")).AutoFocus().Style(style.Grow(1))
+			macPrimaryButtonSmall("global-search-go", a.t("common.search"), pal).OnClick(a.action(func() {
 				a.runGlobalSearch()
-			}
+			}))
 		})
 		if a.searchErr != "" {
-			ui.Text(c, a.searchErr).Font(macPlanetFont).FontSize(12).TextColor(pal.danger)
+			ui.Text(a.searchErr).Style(style.Font(macPlanetFont), style.FontSize(12), style.TextColor(pal.danger))
 		}
-		ui.Scroll(c).Height(300).AlignSelf(ui.Stretch).Children(func() {
-			ui.Column(c).Gap(4).Children(func() {
+		ui.ScrollView().Style(style.Height(300), style.AlignSelf(style.Stretch)).Children(func() {
+			ui.Column().Style(style.Gap(4)).Children(func() {
 				if len(a.searchResults) == 0 {
-					ui.Text(c, a.t("dialog.search.hint")).Font(macPlanetFont).FontSize(12).TextColor(pal.muted)
+					ui.Text(a.t("dialog.search.hint")).Style(style.Font(macPlanetFont), style.FontSize(12), style.TextColor(pal.muted))
 				}
 				for i, r := range a.searchResults {
 					res := r
 					label := fmt.Sprintf("%s  ·  %s", a.fallbackTitle(res.Title), a.fallbackTitle(res.SourceName))
-					if interactiveRow(c, fmt.Sprintf("search-res-%d", i), label, pal.subtle, pal.hover, pal.active).
-						Radius(6).Padding(8, 10, 8, 10).
+					interactiveRow(fmt.Sprintf("search-res-%d", i), label, pal.subtle, pal.hover, pal.active).
+						Style(style.Radius(6), style.Padding(8, 10, 8, 10)).
 						Children(func() {
-							ui.Column(c).Gap(2).Grow(1).MinWidth(0).Children(func() {
-								ui.Text(c, label).Font(macPlanetFont).FontSize(13).FontWeight(500).TextColor(pal.ink).MaxLines(1).Ellipsis("…")
+							ui.Column().Style(style.Gap(2), style.Grow(1), style.MinWidth(0)).Children(func() {
+								ui.Text(label).Style(style.Font(macPlanetFont), style.FontSize(13), style.FontWeight(500), style.TextColor(pal.ink), style.MaxLines(1), style.Ellipsis("…"))
 								if strings.TrimSpace(res.Snippet) != "" {
-									ui.Text(c, res.Snippet).Font(macPlanetFont).FontSize(11.5).TextColor(pal.muted).MaxLines(2).Ellipsis("…")
+									ui.Text(res.Snippet).Style(style.Font(macPlanetFont), style.FontSize(11.5), style.TextColor(pal.muted), style.MaxLines(2), style.Ellipsis("…"))
 								}
 							})
-						}).Clicked() {
+						}).OnClick(a.action(func() {
 						a.searchModalOpen = false
 						a.jumpToSearchResult(res)
-					}
+					}))
 				}
 			})
 		})
@@ -617,36 +618,36 @@ func (a *App) openRelatedArticles(siteID, articleID, subURL, itemKey, title stri
 	a.relatedResults = res
 }
 
-func (a *App) viewRelatedArticlesModal(c *ui.Context) {
+func (a *App) viewRelatedArticlesModal() {
 	pal := a.pal
-	macSheet(c, &a.relatedModalOpen, macSheetProps{
+	a.macSheet(&a.relatedModalOpen, macSheetProps{
 		Title:        a.t("dialog.related.title"),
 		Width:        500,
 		CancelText:   a.t("common.close"),
 		CloseTooltip: a.t("common.close"),
 	}, pal, func() {
 		if a.relatedTitle != "" {
-			ui.Text(c, a.tf("dialog.related.prompt", a.relatedTitle)).Font(macPlanetFont).FontSize(12).TextColor(pal.muted)
+			ui.Text(a.tf("dialog.related.prompt", a.relatedTitle)).Style(style.Font(macPlanetFont), style.FontSize(12), style.TextColor(pal.muted))
 		}
 		if a.relatedErr != "" {
-			ui.Text(c, a.relatedErr).Font(macPlanetFont).FontSize(12).TextColor(pal.danger)
+			ui.Text(a.relatedErr).Style(style.Font(macPlanetFont), style.FontSize(12), style.TextColor(pal.danger))
 		}
-		ui.Scroll(c).Height(260).AlignSelf(ui.Stretch).Children(func() {
-			ui.Column(c).Gap(4).Children(func() {
+		ui.ScrollView().Style(style.Height(260), style.AlignSelf(style.Stretch)).Children(func() {
+			ui.Column().Style(style.Gap(4)).Children(func() {
 				if len(a.relatedResults) == 0 && a.relatedErr == "" {
-					ui.Text(c, a.t("dialog.related.empty")).Font(macPlanetFont).FontSize(12).TextColor(pal.muted)
+					ui.Text(a.t("dialog.related.empty")).Style(style.Font(macPlanetFont), style.FontSize(12), style.TextColor(pal.muted))
 				}
 				for i, r := range a.relatedResults {
 					res := r
 					label := fmt.Sprintf("%s  ·  %s", a.fallbackTitle(res.Title), a.fallbackTitle(res.SourceName))
-					if interactiveRow(c, fmt.Sprintf("related-res-%d", i), label, pal.subtle, pal.hover, pal.active).
-						Radius(6).Padding(8, 10, 8, 10).
+					interactiveRow(fmt.Sprintf("related-res-%d", i), label, pal.subtle, pal.hover, pal.active).
+						Style(style.Radius(6), style.Padding(8, 10, 8, 10)).
 						Children(func() {
-							ui.Text(c, label).Font(macPlanetFont).FontSize(13).FontWeight(500).TextColor(pal.ink).MaxLines(1).Ellipsis("…")
-						}).Clicked() {
+							ui.Text(label).Style(style.Font(macPlanetFont), style.FontSize(13), style.FontWeight(500), style.TextColor(pal.ink), style.MaxLines(1), style.Ellipsis("…"))
+						}).OnClick(a.action(func() {
 						a.relatedModalOpen = false
 						a.jumpToSearchResult(res)
-					}
+					}))
 				}
 			})
 		})

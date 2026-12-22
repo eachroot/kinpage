@@ -7,7 +7,9 @@ import (
 	"strings"
 	"time"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+
 	"windows/internal/lucide"
 	"windows/internal/store"
 )
@@ -26,10 +28,10 @@ type badgeVisualSpec struct {
 	darkSVG     *ui.SVG
 	lockedLight *ui.SVG
 	lockedDark  *ui.SVG
-	lightInk    ui.Color
-	darkInk     ui.Color
-	lightAccent ui.Color
-	darkAccent  ui.Color
+	lightInk    s.Color
+	darkInk     s.Color
+	lightAccent s.Color
+	darkAccent  s.Color
 }
 
 var (
@@ -52,15 +54,12 @@ var (
 	// Shape-matched frosted silhouettes for locked badges in the Achievement Wall.
 	svgBadgeFlowerLockedLight = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="56" height="56" viewBox="0 0 56 56"><path d="M28 4.2C30.4 4.2 32.1 6.1 34.3 6.8C36.6 7.5 39.1 6.7 41 8.1C42.9 9.5 43.2 12.1 44.6 14C46 15.9 48.6 16.7 49.3 19C50 21.2 48.8 23.6 48.8 26C48.8 28.4 50 30.8 49.3 33C48.6 35.3 46 36.1 44.6 38C43.2 39.9 42.9 42.5 41 43.9C39.1 45.3 36.6 44.5 34.3 45.2C32.1 45.9 30.4 47.8 28 47.8C25.6 47.8 23.9 45.9 21.7 45.2C19.4 44.5 16.9 45.3 15 43.9C13.1 42.5 12.8 39.9 11.4 38C10 36.1 7.4 35.3 6.7 33C6 30.8 7.2 28.4 7.2 26C7.2 23.6 6 21.2 6.7 19C7.4 16.7 10 15.9 11.4 14C12.8 12.1 13.1 9.5 15 8.1C16.9 6.7 19.4 7.5 21.7 6.8C23.9 6.1 25.6 4.2 28 4.2Z" transform="translate(0 2)" fill="#f3f4f6" stroke="#d4d8e1" stroke-width="1.2" stroke-dasharray="3 2.5" stroke-linejoin="round"/></svg>`))
 	svgBadgeFlowerLockedDark  = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="56" height="56" viewBox="0 0 56 56"><path d="M28 4.2C30.4 4.2 32.1 6.1 34.3 6.8C36.6 7.5 39.1 6.7 41 8.1C42.9 9.5 43.2 12.1 44.6 14C46 15.9 48.6 16.7 49.3 19C50 21.2 48.8 23.6 48.8 26C48.8 28.4 50 30.8 49.3 33C48.6 35.3 46 36.1 44.6 38C43.2 39.9 42.9 42.5 41 43.9C39.1 45.3 36.6 44.5 34.3 45.2C32.1 45.9 30.4 47.8 28 47.8C25.6 47.8 23.9 45.9 21.7 45.2C19.4 44.5 16.9 45.3 15 43.9C13.1 42.5 12.8 39.9 11.4 38C10 36.1 7.4 35.3 6.7 33C6 30.8 7.2 28.4 7.2 26C7.2 23.6 6 21.2 6.7 19C7.4 16.7 10 15.9 11.4 14C12.8 12.1 13.1 9.5 15 8.1C16.9 6.7 19.4 7.5 21.7 6.8C23.9 6.1 25.6 4.2 28 4.2Z" transform="translate(0 2)" fill="#23252a" stroke="rgba(255,255,255,0.14)" stroke-width="1.2" stroke-dasharray="3 2.5" stroke-linejoin="round"/></svg>`))
-
 	svgBadgeStreakLockedLight = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="56" height="56" viewBox="0 0 56 56"><path d="M28 5.5L34.5 8.2L41.5 9.6L45.1 15.6L49.5 21.2L48.7 28L49.5 34.8L45.1 40.4L41.5 46.4L34.5 47.8L28 50.5L21.5 47.8L14.5 46.4L10.9 40.4L6.5 34.8L7.3 28L6.5 21.2L10.9 15.6L14.5 9.6L21.5 8.2Z" fill="#f3f4f6" stroke="#d4d8e1" stroke-width="1.2" stroke-dasharray="3 2.5" stroke-linejoin="round"/></svg>`))
 	svgBadgeStreakLockedDark  = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="56" height="56" viewBox="0 0 56 56"><path d="M28 5.5L34.5 8.2L41.5 9.6L45.1 15.6L49.5 21.2L48.7 28L49.5 34.8L45.1 40.4L41.5 46.4L34.5 47.8L28 50.5L21.5 47.8L14.5 46.4L10.9 40.4L6.5 34.8L7.3 28L6.5 21.2L10.9 15.6L14.5 9.6L21.5 8.2Z" fill="#23252a" stroke="rgba(255,255,255,0.14)" stroke-width="1.2" stroke-dasharray="3 2.5" stroke-linejoin="round"/></svg>`))
-
-	svgBadgeTriLockedLight = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="56" height="56" viewBox="0 0 56 56"><path d="M24.2 9.4C25.9 6.4 30.1 6.4 31.8 9.4L48.5 38.6C50.2 41.6 48.1 45.3 44.6 45.3H11.4C7.9 45.3 5.8 41.6 7.5 38.6Z" fill="#f3f4f6" stroke="#d4d8e1" stroke-width="1.2" stroke-dasharray="3 2.5" stroke-linejoin="round"/></svg>`))
-	svgBadgeTriLockedDark  = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="56" height="56" viewBox="0 0 56 56"><path d="M24.2 9.4C25.9 6.4 30.1 6.4 31.8 9.4L48.5 38.6C50.2 41.6 48.1 45.3 44.6 45.3H11.4C7.9 45.3 5.8 41.6 7.5 38.6Z" fill="#23252a" stroke="rgba(255,255,255,0.14)" stroke-width="1.2" stroke-dasharray="3 2.5" stroke-linejoin="round"/></svg>`))
-
-	svgBadgeCoinLockedLight = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="56" height="56" viewBox="0 0 56 56"><circle cx="28" cy="28" r="21" fill="#f3f4f6" stroke="#d4d8e1" stroke-width="1.2" stroke-dasharray="3 2.5"/><circle cx="28" cy="28" r="15.5" fill="none" stroke="#e2e5ec" stroke-width="0.8"/></svg>`))
-	svgBadgeCoinLockedDark  = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="56" height="56" viewBox="0 0 56 56"><circle cx="28" cy="28" r="21" fill="#23252a" stroke="rgba(255,255,255,0.14)" stroke-width="1.2" stroke-dasharray="3 2.5"/><circle cx="28" cy="28" r="15.5" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="0.8"/></svg>`))
+	svgBadgeTriLockedLight    = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="56" height="56" viewBox="0 0 56 56"><path d="M24.2 9.4C25.9 6.4 30.1 6.4 31.8 9.4L48.5 38.6C50.2 41.6 48.1 45.3 44.6 45.3H11.4C7.9 45.3 5.8 41.6 7.5 38.6Z" fill="#f3f4f6" stroke="#d4d8e1" stroke-width="1.2" stroke-dasharray="3 2.5" stroke-linejoin="round"/></svg>`))
+	svgBadgeTriLockedDark     = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="56" height="56" viewBox="0 0 56 56"><path d="M24.2 9.4C25.9 6.4 30.1 6.4 31.8 9.4L48.5 38.6C50.2 41.6 48.1 45.3 44.6 45.3H11.4C7.9 45.3 5.8 41.6 7.5 38.6Z" fill="#23252a" stroke="rgba(255,255,255,0.14)" stroke-width="1.2" stroke-dasharray="3 2.5" stroke-linejoin="round"/></svg>`))
+	svgBadgeCoinLockedLight   = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="56" height="56" viewBox="0 0 56 56"><circle cx="28" cy="28" r="21" fill="#f3f4f6" stroke="#d4d8e1" stroke-width="1.2" stroke-dasharray="3 2.5"/><circle cx="28" cy="28" r="15.5" fill="none" stroke="#e2e5ec" stroke-width="0.8"/></svg>`))
+	svgBadgeCoinLockedDark    = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="56" height="56" viewBox="0 0 56 56"><circle cx="28" cy="28" r="21" fill="#23252a" stroke="rgba(255,255,255,0.14)" stroke-width="1.2" stroke-dasharray="3 2.5"/><circle cx="28" cy="28" r="15.5" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="0.8"/></svg>`))
 )
 
 func badgeVisualFor(kind store.WritingBadgeKind) badgeVisualSpec {
@@ -74,10 +73,10 @@ func badgeVisualFor(kind store.WritingBadgeKind) badgeVisualSpec {
 			darkSVG:     svgBadgeFlowerDark,
 			lockedLight: svgBadgeFlowerLockedLight,
 			lockedDark:  svgBadgeFlowerLockedDark,
-			lightInk:    ui.Hex("#4c4375"),
-			darkInk:     ui.Hex("#cac4ed"),
-			lightAccent: ui.Hex("#6d62a8"),
-			darkAccent:  ui.Hex("#9c93d4"),
+			lightInk:    s.Hex("#4c4375"),
+			darkInk:     s.Hex("#cac4ed"),
+			lightAccent: s.Hex("#6d62a8"),
+			darkAccent:  s.Hex("#9c93d4"),
 		}
 	case store.BadgeKindStreak:
 		return badgeVisualSpec{
@@ -88,10 +87,10 @@ func badgeVisualFor(kind store.WritingBadgeKind) badgeVisualSpec {
 			darkSVG:     svgBadgeStreakDark,
 			lockedLight: svgBadgeStreakLockedLight,
 			lockedDark:  svgBadgeStreakLockedDark,
-			lightInk:    ui.Hex("#2d5e46"),
-			darkInk:     ui.Hex("#a6d6be"),
-			lightAccent: ui.Hex("#478567"),
-			darkAccent:  ui.Hex("#78b899"),
+			lightInk:    s.Hex("#2d5e46"),
+			darkInk:     s.Hex("#a6d6be"),
+			lightAccent: s.Hex("#478567"),
+			darkAccent:  s.Hex("#78b899"),
 		}
 	case store.BadgeKindPublished:
 		return badgeVisualSpec{
@@ -103,10 +102,10 @@ func badgeVisualFor(kind store.WritingBadgeKind) badgeVisualSpec {
 			darkSVG:     svgBadgeTriDark,
 			lockedLight: svgBadgeTriLockedLight,
 			lockedDark:  svgBadgeTriLockedDark,
-			lightInk:    ui.Hex("#7d4655"),
-			darkInk:     ui.Hex("#e3b6c3"),
-			lightAccent: ui.Hex("#a66375"),
-			darkAccent:  ui.Hex("#c98b9d"),
+			lightInk:    s.Hex("#7d4655"),
+			darkInk:     s.Hex("#e3b6c3"),
+			lightAccent: s.Hex("#a66375"),
+			darkAccent:  s.Hex("#c98b9d"),
 		}
 	default:
 		return badgeVisualSpec{
@@ -117,10 +116,10 @@ func badgeVisualFor(kind store.WritingBadgeKind) badgeVisualSpec {
 			darkSVG:     svgBadgeCoinDark,
 			lockedLight: svgBadgeCoinLockedLight,
 			lockedDark:  svgBadgeCoinLockedDark,
-			lightInk:    ui.Hex("#454e61"),
-			darkInk:     ui.Hex("#cfd6e3"),
-			lightAccent: ui.Hex("#68738a"),
-			darkAccent:  ui.Hex("#9aa4b8"),
+			lightInk:    s.Hex("#454e61"),
+			darkInk:     s.Hex("#cfd6e3"),
+			lightAccent: s.Hex("#68738a"),
+			darkAccent:  s.Hex("#9aa4b8"),
 		}
 	}
 }
@@ -268,7 +267,8 @@ func (a *App) resetBadgePositions() {
 // viewDashboardBadgeTray renders the restrained, freely draggable micro-badge
 // board to the right of the editorial date masthead, returning true when the
 // floating badge board is expanded.
-func (a *App) viewDashboardBadgeTray(c *ui.Context, availW float32) bool {
+func (a *App) viewDashboardBadgeTray(availW float32) bool {
+	c := ui.Current()
 	badges := a.writingBadges()
 	var unlocked []store.WritingBadge
 	for _, b := range badges {
@@ -280,136 +280,114 @@ func (a *App) viewDashboardBadgeTray(c *ui.Context, availW float32) bool {
 	// Narrow layout, hidden state, or zero unlocked badges: show a quiet compact trophy pill.
 	if a.badgesHidden || availW < 185 || len(unlocked) == 0 {
 		a.badgeDraggingID = ""
-		a.viewCompactBadgePill(c, len(unlocked), len(badges))
+		a.viewCompactBadgePill(len(unlocked), len(badges))
 		return false
 	}
-
 	boardW := availW
 	if boardW > 520 {
 		boardW = 520
 	}
 	maxX := boardW - badgeTileSize
 	maxY := badgeTrayHeight - badgeTileSize
-	reduceMotion := c.Preferences().ReduceMotion
-
-	ui.Box(c.Key("dash-badge-board")).Size(boardW, badgeTrayHeight).Children(func() {
+	reduceMotion := ui.Untrack(c.Preferences).ReduceMotion
+	ui.Box().Key("dash-badge-board").Style(s.Width(boardW), s.Height(badgeTrayHeight)).Children(func() {
 		for _, b := range unlocked {
 			badge := b
 			spec := badgeVisualFor(badge.Kind)
 			offset := a.ensureBadgeDragOffset(badge, maxX, maxY)
 			bounds := ui.Rect{X: 0, Y: 0, W: maxX, H: maxY}
-
-			btn := ui.ButtonBase(c.Key("dash-badge-"+badge.ID)).
+			position := bindValue(offset)
+			dragging := ui.NewSignal(false)
+			btn := ui.ButtonBase().Key("dash-badge-"+badge.ID).
 				Label(a.badgeTitle(badge.Kind)).
-				Size(badgeTileSize, badgeTileSize).
-				Absolute().Left(0).Top(0).
-				Cursor(ui.CursorGrab).
+				Style(s.Width(badgeTileSize), s.Height(badgeTileSize), s.Position(s.Absolute), s.Left(0), s.Top(0), s.Cursor(s.CursorGrab)).
 				Tooltip(a.badgeTooltip(badge)).
-				Draggable(offset, ui.DraggableOptions{
-					Bounds: &bounds,
-				})
-
-			dragging := btn.Dragging()
-			hovered := btn.Hovered()
-			tilt := spec.defaultTilt
-			scale := float32(1.0)
-			if dragging {
-				if a.badgeDraggingID != badge.ID {
+				Draggable(position, ui.DraggableOptions{Bounds: &bounds, Dragging: dragging,
+					OnDragEnd: func(ui.Point) {
+						a.badgeDraggingID = ""
+						a.commitBadgePosition(badge, position.Peek(), maxX, maxY)
+						a.scheduleLayoutPrefsSave()
+					}})
+			hover := highlighted(btn)
+			ui.Watch(dragging.Get, func(active, _ bool) {
+				if active {
 					a.badgeDraggingID = badge.ID
 					a.bringBadgeToFront(badge.ID)
 				}
-				btn.Cursor(ui.CursorGrabbing).ZIndex(a.badgeZIndex(badge.ID, true))
-				tilt = 0
-				if !reduceMotion {
-					scale = 1.10
-				}
-			} else {
-				if a.badgeDraggingID == badge.ID {
-					a.badgeDraggingID = ""
-				}
-				// Persist only settled positions so pointer moves do no disk I/O.
-				a.commitBadgePosition(badge, *offset, maxX, maxY)
-				if hovered && !reduceMotion {
-					scale = 1.07
-				}
-				btn.ZIndex(a.badgeZIndex(badge.ID, false))
-			}
-
+			})
+			btn.Style(s.Dynamic(func() s.Attr { return s.ZIndex(a.badgeZIndex(badge.ID, dragging.Get())) }), s.When(dragging, s.Cursor(s.CursorGrabbing)))
 			btn.Children(func() {
-				face := ui.Box(c).Size(badgeTileSize, badgeTileSize).Rotate(tilt).Scale(scale, scale).Transition(motionMicroTransition)
+				face := ui.Box().Style(s.Width(badgeTileSize), s.Height(badgeTileSize), motionMicroTransition, s.Dynamic(func() s.Attr {
+					tilt, scale := spec.defaultTilt, float32(1)
+					if dragging.Get() {
+						tilt = 0
+						if !reduceMotion {
+							scale = 1.10
+						}
+					} else if hover() && !reduceMotion {
+						scale = 1.07
+					}
+					return s.Of(s.Rotate(tilt), s.Scale(scale))
+				}))
 				face.Children(func() {
-					a.viewBadgeGraphic(c, badge, spec, badgeTileSize, false)
+					a.viewBadgeGraphic(badge, spec, badgeTileSize, false)
 				})
 			})
-
-			if btn.Clicked() {
+			btn.OnClick(a.action(func() {
 				a.openBadgeShowcaseByID(badge.ID)
-			}
+			}))
 		}
 	})
 	return true
 }
 
-func (a *App) viewCompactBadgePill(c *ui.Context, unlockedCount, totalCount int) {
+func (a *App) viewCompactBadgePill(unlockedCount, totalCount int) {
 	pal := a.pal
 	label := a.tf("dashboard.badge.compactLabel", unlockedCount, totalCount)
 	tooltip := a.t("dashboard.badge.wallTooltip")
 	if a.badgesHidden && unlockedCount > 0 {
 		tooltip = a.t("dashboard.badge.showTooltip")
 	}
-
-	pill := ui.ButtonBase(c.Key("dash-badges-compact")).
+	pill := ui.ButtonBase().Key("dash-badges-compact").
 		Label(label).
-		Height(28).Padding(0, 10, 0, 9).Radius(14).
-		Background(pal.prefsCard).Border(0.5, pal.prefsCardBorder).
-		Shadow(0, 1, 3, 0, pal.prefsCardShadow).
-		Center().Cursor(ui.CursorPointer).
-		Tooltip(tooltip).
-		Transition(rowHoverTransition)
-	if pill.Hovered() {
-		pill.Background(pal.hover)
-	}
+		Style(s.Height(28), s.Padding(0, 10, 0, 9), s.Radius(14), s.Background(pal.prefsCard), s.BorderWidth(0.5), s.BorderColor(pal.prefsCardBorder), s.Shadow(s.BoxShadow{X: 0, Y: 1, Blur: 3, Spread: 0, Color: pal.prefsCardShadow}), s.Align(s.Center), s.Justify(s.Center), s.Cursor(s.CursorPointer)).
+		Tooltip(tooltip).Style(rowHoverTransition)
+	pill.Style(s.Hover(s.Background(pal.hover)))
 	pill.Children(func() {
-		ui.Row(c).AlignItems(ui.Center).Gap(5).Children(func() {
+		ui.Row().Style(s.Align(s.Center), s.Gap(5)).Children(func() {
 			if a.badgesHidden && unlockedCount > 0 {
-				ui.Icon(c, lucide.Eye()).Size(12.5, 12.5).TextColor(pal.prefsSecondary)
-				ui.Text(c, a.t("dashboard.badge.expandAll")).
-					Font(macPlanetFont).FontSize(11.5).FontWeight(500).
-					TextColor(pal.prefsSecondary).NoWrap()
+				ui.Icon(lucide.Eye()).Style(s.Width(12.5), s.Height(12.5), s.TextColor(pal.prefsSecondary))
+				ui.Text(a.t("dashboard.badge.expandAll")).
+					Style(s.Font(macPlanetFont), s.FontSize(11.5), s.FontWeight(500), s.TextColor(pal.prefsSecondary), s.NoWrap(true))
 				return
 			}
 			tierKey, _, hasAny := writingTrophyRank(a.writingBadges())
 			if bmp := trophyBitmapFor(tierKey); bmp != nil {
-				img := ui.Image(c, bmp).Size(16, 16)
-				if !hasAny {
-					img.Grayscale().Opacity(0.55)
-				}
+				ui.Image(bmp).Grayscale(!hasAny).Style(s.Width(16), s.Height(16)).Style(s.When(!hasAny, s.Opacity(0.55)))
 			} else {
-				ui.Icon(c, lucide.Trophy()).Size(12.5, 12.5).TextColor(pal.prefsMuted)
+				ui.Icon(lucide.Trophy()).Style(s.Width(12.5), s.Height(12.5), s.TextColor(pal.prefsMuted))
 			}
-			ui.Text(c, fmt.Sprintf("%d/%d", unlockedCount, totalCount)).
-				Font(macPlanetFont).FontSize(11.5).FontWeight(500).
-				FontFeatures("tnum").TextColor(pal.prefsSecondary).NoWrap()
+			ui.Textf("%d/%d", unlockedCount, totalCount).
+				Style(s.Font(macPlanetFont), s.FontSize(11.5), s.FontWeight(500), s.FontFeatures("tnum"), s.TextColor(pal.prefsSecondary), s.NoWrap(true))
 		})
 	})
-	if pill.Clicked() {
+	pill.OnClick(a.action(func() {
 		if a.badgesHidden && unlockedCount > 0 {
 			a.badgesHidden = false
 		} else {
 			a.openBadgeShowcase(-1)
 		}
-	}
+	}))
 }
 
-func (a *App) viewBadgeGraphic(c *ui.Context, b store.WritingBadge, spec badgeVisualSpec, size float32, forceLockedStyle bool) {
+func (a *App) viewBadgeGraphic(b store.WritingBadge, spec badgeVisualSpec, size float32, forceLockedStyle bool) {
 	pal := a.pal
 	locked := !b.Unlocked || forceLockedStyle
-
 	if bmp := medalBitmapFor(b.Kind); bmp != nil {
-		ui.Box(c).Size(size, size).Children(func() {
-			img := ui.Image(c, bmp).Absolute().Fill()
+		ui.Box().Style(s.Width(size), s.Height(size)).Children(func() {
+			img := ui.Image(bmp).Grayscale(locked).Style(s.Position(s.Absolute), s.Width(s.Fill), s.Height(s.Fill))
 			if locked {
-				img.Grayscale().Opacity(0.30)
+				img.Style(ui.LiveOpacity(0.30))
 				return
 			}
 			valText := fmt.Sprintf("%d", b.Value)
@@ -424,20 +402,15 @@ func (a *App) viewBadgeGraphic(c *ui.Context, b store.WritingBadge, spec badgeVi
 				pillPadX = 7
 				fontSize = 11.5
 			}
-			ui.Box(c).Height(pillH).PaddingX(pillPadX).Radius(pillH/2).
-				Absolute().Right(0).Bottom(0).Center().
-				Background(pal.prefsCard).Border(0.5, pal.prefsCardBorder).
-				Shadow(0, 1, 3, 0, pal.prefsCardShadow).Children(func() {
-				ui.Text(c, valText).
-					Font(macPlanetFont).FontSize(fontSize).FontWeight(700).
-					FontFeatures("tnum").TextColor(pal.prefsInk).NoWrap()
+			ui.Box().Style(s.Height(pillH), s.Padding(0, pillPadX, 0, pillPadX), s.Radius(pillH/2), s.Position(s.Absolute), s.Right(0), s.Bottom(0), s.Align(s.Center), s.Justify(s.Center), s.Background(pal.prefsCard), s.BorderWidth(0.5), s.BorderColor(pal.prefsCardBorder), s.Shadow(s.BoxShadow{X: 0, Y: 1, Blur: 3, Spread: 0, Color: pal.prefsCardShadow})).Children(func() {
+				ui.Text(valText).
+					Style(s.Font(macPlanetFont), s.FontSize(fontSize), s.FontWeight(700), s.FontFeatures("tnum"), s.TextColor(pal.prefsInk), s.NoWrap(true))
 			})
 		})
 		return
 	}
-
 	var svg *ui.SVG
-	var ink ui.Color
+	var ink s.Color
 	if locked {
 		if pal.dark {
 			svg = spec.lockedDark
@@ -455,7 +428,6 @@ func (a *App) viewBadgeGraphic(c *ui.Context, b store.WritingBadge, spec badgeVi
 			ink = spec.lightInk
 		}
 	}
-
 	numSize := float32(13.5)
 	tagSize := float32(6.5)
 	topPad := spec.textTopPad
@@ -468,10 +440,9 @@ func (a *App) viewBadgeGraphic(c *ui.Context, b store.WritingBadge, spec badgeVi
 		tagSize = 7.5
 		topPad = spec.textTopPad * 1.2
 	}
-
-	ui.Box(c).Size(size, size).Children(func() {
-		ui.Image(c, svg).Absolute().Fill()
-		ui.Column(c).Absolute().Fill().Center().Padding(topPad, 0, 0, 0).Gap(0).Children(func() {
+	ui.Box().Style(s.Width(size), s.Height(size)).Children(func() {
+		ui.Image(svg).Style(s.Position(s.Absolute), s.Width(s.Fill), s.Height(s.Fill))
+		ui.Column().Style(s.Position(s.Absolute), s.Width(s.Fill), s.Height(s.Fill), s.Align(s.Center), s.Justify(s.Center), s.Padding(topPad, 0, 0, 0), s.Gap(0)).Children(func() {
 			valText := fmt.Sprintf("%d", b.Value)
 			if locked && b.Value == 0 {
 				valText = "—"
@@ -479,12 +450,10 @@ func (a *App) viewBadgeGraphic(c *ui.Context, b store.WritingBadge, spec badgeVi
 				valText = "999+"
 				numSize -= 2.5
 			}
-			ui.Text(c, valText).
-				Font(macPlanetFont).FontSize(numSize).FontWeight(700).LetterSpacing(-0.02).
-				FontFeatures("tnum").TextColor(ink).NoWrap()
-			ui.Text(c, spec.shortTag).
-				Font(macPlanetFont).FontSize(tagSize).FontWeight(600).LetterSpacing(0.04).
-				TextColor(ink.Alpha(0.72)).NoWrap()
+			ui.Text(valText).
+				Style(s.Font(macPlanetFont), s.FontSize(numSize), s.FontWeight(700), s.LetterSpacing(-0.02), s.FontFeatures("tnum"), s.TextColor(ink), s.NoWrap(true))
+			ui.Text(spec.shortTag).
+				Style(s.Font(macPlanetFont), s.FontSize(tagSize), s.FontWeight(600), s.LetterSpacing(0.04), s.TextColor(ink.Alpha(0.72)), s.NoWrap(true))
 		})
 	})
 }
@@ -540,7 +509,7 @@ func (a *App) resetBadgeSpin() {
 	a.badgeSpinY = 0
 	a.badgeSpinX = 0
 	a.badgeSpinDragging = false
-	a.badgeSpinJump = true
+
 }
 
 func (a *App) stepBadgeShowcase(delta, total int) {
@@ -590,16 +559,16 @@ func normalizeAngle180(deg float32) float32 {
 	return d
 }
 
-func (a *App) viewBadgeWallModal(c *ui.Context) {
+func (a *App) viewBadgeWallModal() {
+	c := ui.Current()
 	if !a.badgeWallOpen {
 		if a.badgeWallWasOpen {
 			a.badgeWallWasOpen = false
-			a.badgeWallTrigger.Focus(c)
+			a.badgeWallTrigger.Focus()
 		}
 		return
 	}
 	a.badgeWallWasOpen = true
-
 	pal := a.pal
 	badges := a.writingBadges()
 	if len(badges) == 0 {
@@ -616,7 +585,7 @@ func (a *App) viewBadgeWallModal(c *ui.Context) {
 		}
 	}
 	trophyTier, trophyTitleKey, hasAnyBadge := writingTrophyRank(badges)
-	reduceMotion := c.Preferences().ReduceMotion
+	reduceMotion := ui.Untrack(c.Preferences).ReduceMotion
 	cur := badges[a.badgeShowcaseIdx]
 	spec := badgeVisualFor(cur.Kind)
 	accent := spec.lightAccent
@@ -624,228 +593,181 @@ func (a *App) viewBadgeWallModal(c *ui.Context) {
 		accent = spec.darkAccent
 	}
 	code := badgeAchievementCode(cur)
-
-	backdropColor := ui.RGBA(255, 255, 255, 0.92)
+	backdropColor := s.RGBA(255, 255, 255, 0.92)
 	if pal.dark {
-		backdropColor = ui.RGBA(18, 19, 22, 0.92)
+		backdropColor = s.RGBA(18, 19, 22, 0.92)
 	}
-
-	ui.DialogBase(c.Key("badge-showcase-dialog"), &a.badgeWallOpen, func(backdrop, panel ui.Element) {
-		backdrop.Background(backdropColor).Transition(ui.ElementTransition{
-			Duration:     motionOverlayDuration,
-			ExitDuration: motionMicroDuration,
-			Ease:         motionEaseOut,
-			Enter:        &ui.Motion{Opacity: 0},
-			Exit:         &ui.Motion{Opacity: 0},
-		})
-
+	if reduceMotion {
+		a.badgeSpinX, a.badgeSpinY = 0, 0
+	}
+	rotation := ui.Animation{Spring: ui.SpringOptions{Duration: 420 * time.Millisecond, Bounce: 0.16}}
+	spinX, spinY := ui.NewAnimated(a.badgeSpinX, rotation), ui.NewAnimated(a.badgeSpinY, rotation)
+	dragging := ui.NewSignal(false)
+	ui.DialogBase(bindValue(&a.badgeWallOpen, a.Refresh), func(backdrop, panel ui.Element) {
+		backdrop.Style(s.Background(backdropColor)).Style(s.Of(ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: motionOverlayDuration, Ease: motionEaseOut}, ExitDuration: motionMicroDuration}), s.Enter(s.Opacity(0)), s.Exit(s.Opacity(0))))
 		// Keyboard navigation across achievements (Left/Right arrows).
-		if panel.OverlayShortcut(0, ui.KeyLeft) {
-			a.stepBadgeShowcase(-1, len(badges))
-			cur = badges[a.badgeShowcaseIdx]
-			spec = badgeVisualFor(cur.Kind)
-			code = badgeAchievementCode(cur)
-		}
-		if panel.OverlayShortcut(0, ui.KeyRight) {
-			a.stepBadgeShowcase(1, len(badges))
-			cur = badges[a.badgeShowcaseIdx]
-			spec = badgeVisualFor(cur.Kind)
-			code = badgeAchievementCode(cur)
-		}
-
-		panel.Fill().Center().Children(func() {
+		panel.OverlayShortcut(0, ui.KeyLeft, a.action(func() { a.stepBadgeShowcase(-1, len(badges)) }))
+		panel.OverlayShortcut(0, ui.KeyRight, a.action(func() { a.stepBadgeShowcase(1, len(badges)) }))
+		panel.Key("badge-showcase-dialog").Style(s.Width(s.Fill), s.Height(s.Fill)).Style(s.Align(s.Center), s.Justify(s.Center)).Children(func() {
 			// Top-right standalone close button, offset below the hidden
 			// titlebar caption strip so it cannot be misclicked as window Close.
 			closeTop := float32(22)
-			if bar := c.TitleBar(); bar.Height > 0 || bar.Right > 0 {
-				closeTop = a.topBarHeight(c) + 20
+			if bar := c.TitleBar().Peek(); bar.Height > 0 || bar.Right > 0 {
+				closeTop = a.topBarHeight() + 20
 			}
 			closeBg := pal.prefsCard.Alpha(0.85)
 			closeLabel := a.t("dashboard.badge.closeDetail")
-			closeBtn := ui.ButtonBase(c.Key("badge-showcase-close")).
+			closeBtn := ui.ButtonBase().Key("badge-showcase-close").
 				Label(closeLabel).
-				Absolute().Top(closeTop).Right(24).Height(32).Padding(0, 12, 0, 10).Radius(8).Center().
-				Border(0.5, pal.prefsCardBorder).Cursor(ui.CursorPointer).
-				Tooltip(closeLabel).Transition(motionMicroTransition)
-			switch {
-			case closeBtn.Pressed():
-				closeBtn.Background(pal.active)
-			case closeBtn.Hovered() || closeBtn.FocusVisible():
-				closeBtn.Background(pal.hover)
-			default:
-				closeBtn.Background(closeBg)
-			}
+				Style(s.Position(s.Absolute), s.Top(closeTop), s.Right(24), s.Height(32), s.Padding(0, 12, 0, 10), s.Radius(8), s.Align(s.Center), s.Justify(s.Center), s.BorderWidth(0.5), s.BorderColor(pal.prefsCardBorder), s.Cursor(s.CursorPointer)).
+				Tooltip(closeLabel).Style(motionMicroTransition)
+			closeBtn.Style(s.Background(closeBg), interactiveBackground(pal))
 			closeBtn.Children(func() {
-				ui.Row(c).AlignItems(ui.Center).Gap(5).Children(func() {
-					ui.Icon(c, lucide.X()).Size(14, 14).TextColor(pal.prefsInk)
-					ui.Text(c, closeLabel).Font(macPlanetFont).FontSize(12).FontWeight(500).TextColor(pal.prefsInk).NoWrap()
+				ui.Row().Style(s.Align(s.Center), s.Gap(5)).Children(func() {
+					ui.Icon(lucide.X()).Style(s.Width(14), s.Height(14), s.TextColor(pal.prefsInk))
+					ui.Text(closeLabel).Style(s.Font(macPlanetFont), s.FontSize(12), s.FontWeight(500), s.TextColor(pal.prefsInk), s.NoWrap(true))
 				})
 			})
-			if closeBtn.Clicked() {
+			closeBtn.OnClick(a.action(func() {
 				a.badgeWallOpen = false
-			}
-
+			}))
 			// Centered frameless two-column focal showcase.
-			ui.Row(c.Key("badge-showcase-content")).
-				MaxWidth(780).Padding(24, 32, 24, 32).Gap(48).
-				AlignItems(ui.Center).Justify(ui.Center).Children(func() {
+			ui.Row().Key("badge-showcase-content").
+				Style(s.MaxWidth(780), s.Padding(24, 32, 24, 32), s.Gap(48), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
 				// Left column: 3D interactive medallion stage + hover/focus-revealed arrows.
-				ui.Column(c).AlignItems(ui.Center).Gap(18).Shrink(0).Children(func() {
-					stage := ui.Box(c.Key("badge-showcase-stage")).
-						Size(316, 248).Center().Focusable().FocusRing(false)
-					showNav := len(badges) > 1 && !a.badgeSpinDragging &&
-						(stage.Hovered() || stage.FocusVisible())
-
+				ui.Column().Style(s.Align(s.Center), s.Gap(18), s.NoShrink(true)).Children(func() {
+					stage := ui.Box().Key("badge-showcase-stage").
+						Style(s.Width(316), s.Height(248), s.Align(s.Center), s.Justify(s.Center)).Focusable().FocusRing(false)
+					highlight := highlighted(stage)
+					showNav := func() bool { return len(badges) > 1 && !dragging.Get() && highlight() }
 					stage.Children(func() {
 						// Central 3D interactive medallion (press and drag to inspect in 3D).
 						const medallionSize = float32(204)
-						medallion := ui.Box(c.Key("badge-showcase-medallion")).
-							Size(medallionSize, medallionSize).Center().Cursor(ui.CursorGrab)
-
-						if reduceMotion {
-							a.badgeSpinY = 0
-							a.badgeSpinX = 0
-							a.badgeSpinDragging = false
-						} else {
-							dx, dy, dragged := medallion.Dragged()
-							if dragged {
-								a.badgeSpinDragging = true
-								a.badgeSpinY += dx * 0.65
-								a.badgeSpinX -= dy * 0.45
-								if a.badgeSpinX > 28 {
-									a.badgeSpinX = 28
-								} else if a.badgeSpinX < -28 {
-									a.badgeSpinX = -28
+						medallion := ui.Box().Key("badge-showcase-medallion").
+							Style(s.Width(medallionSize), s.Height(medallionSize), s.Align(s.Center), s.Justify(s.Center), s.Cursor(s.CursorGrab))
+						if !reduceMotion {
+							var last ui.Point
+							medallion.Style(s.When(dragging, s.Cursor(s.CursorGrabbing))).OnPointer(func(ev ui.PointerEvent) {
+								if ev.Button != 0 {
+									return
 								}
-							} else if a.badgeSpinDragging && !medallion.Pressed() {
-								// Snap softly to nearest front (0°) or back (180°) face.
-								a.badgeSpinDragging = false
-								snapped := float32(math.Round(float64(a.badgeSpinY)/180.0)) * 180.0
-								a.badgeSpinY = snapped
-								a.badgeSpinX = 0
-							}
-							if a.badgeSpinDragging || medallion.Pressed() {
-								medallion.Cursor(ui.CursorGrabbing)
-							}
-						}
-
-						var renderY, renderX float32
-						if reduceMotion {
-							renderY, renderX = 0, 0
-						} else if a.badgeSpinJump || a.badgeSpinDragging {
-							renderY = medallion.Jump("badge-spin-y", a.badgeSpinY)
-							renderX = medallion.Jump("badge-spin-x", a.badgeSpinX)
-							a.badgeSpinJump = false
-						} else {
-							springOpts := ui.SpringOptions{Duration: 420 * time.Millisecond, Bounce: 0.16}
-							renderY = medallion.Spring("badge-spin-y", a.badgeSpinY, springOpts)
-							renderX = medallion.Spring("badge-spin-x", a.badgeSpinX, springOpts)
-						}
-
-						normY := normalizeAngle180(renderY)
-						showingBack := !reduceMotion && math.Abs(float64(normY)) > 90
-						sinY := float32(math.Sin(float64(normY) * math.Pi / 180.0))
-						sinX := float32(math.Sin(float64(renderX) * math.Pi / 180.0))
-						edgeShiftX := -sinY * 10.5
-						edgeShiftY := sinX * 5.0
-
-						medallion.Children(func() {
-							// Subtle ambient glow under unlocked badge.
-							if cur.Unlocked {
-								ui.Box(c).Absolute().Size(medallionSize+12, medallionSize+12).
-									PassThrough().Draw(func(p *ui.Painter, r ui.Rect) {
-									alpha := float32(0.14)
-									if pal.dark {
-										alpha = 0.22
+								switch ev.Kind {
+								case ui.PointerPress:
+									last = ev.Window
+									dragging.Set(true)
+									a.badgeSpinDragging = true
+								case ui.PointerMove:
+									if !dragging.Peek() {
+										return
 									}
-									p.FillRadialGradient(r, ui.RadialGradient{
-										Center: ui.Point{X: 0.5, Y: 0.5},
-										Radius: r.W * 0.5,
-										Stops: []ui.GradientStop{
-											{At: 0, Color: accent.Alpha(alpha)},
-											{At: 0.65, Color: accent.Alpha(alpha * 0.25)},
-											{At: 1, Color: ui.Transparent},
-										},
-									}, r.W/2)
-								})
-							}
-
-							// 7-layer metallic silhouette extrusion behind the active face for solid 3D edge thickness.
-							if !reduceMotion && (math.Abs(float64(edgeShiftX)) > 0.25 || math.Abs(float64(edgeShiftY)) > 0.25) {
-								if rimBmp := medalRimBitmapFor(cur.Kind); rimBmp != nil {
-									const layers = 7
-									for i := layers; i >= 1; i-- {
-										frac := float32(i) / float32(layers)
-										layerOpacity := float32(0.95 - 0.28*frac)
-										rimLayer := ui.Box(c).Absolute().ZIndex(0).Size(medallionSize, medallionSize).Center().
-											Translate(edgeShiftX*frac, edgeShiftY*frac+0.8*frac).
-											RotateX(renderX).RotateY(renderY).Perspective(840).
-											Opacity(layerOpacity).PassThrough()
-										if !cur.Unlocked {
-											rimLayer.Grayscale().Opacity(0.38)
-										}
-										rimLayer.Children(func() {
-											ui.Image(c, rimBmp).Size(medallionSize, medallionSize)
-										})
-									}
-								}
-							}
-
-							// Active 3D badge face (strictly single-sided to prevent 90° backface bleed).
-							face := ui.Box(c.Key("badge-showcase-face")).
-								ZIndex(2).Size(medallionSize, medallionSize).Center()
-							if !reduceMotion {
-								face.RotateX(renderX).RotateY(renderY).Perspective(840)
-							}
-							face.Children(func() {
-								if showingBack {
-									// Silhouette-matched brushed metallic back face, reverse-mirrored so engraving reads normally.
-									ui.Box(c).Size(medallionSize, medallionSize).Center().Scale(-1, 1).Children(func() {
-										if backBmp := medalBackBitmapFor(cur.Kind, pal.dark); backBmp != nil {
-											img := ui.Image(c, backBmp).Absolute().Fill().ZIndex(0)
-											if !cur.Unlocked {
-												img.Grayscale().Opacity(0.45)
-											}
-										}
-										ui.Column(c).ZIndex(1).Center().Gap(6).Padding(24).Children(func() {
-											ui.Text(c, "KINPAGE").Font(macPlanetFont).FontSize(11).FontWeight(600).
-												LetterSpacing(0.14).TextColor(pal.prefsMuted)
-											ui.Text(c, a.badgeTitle(cur.Kind)).Font(macPlanetFont).FontSize(14).FontWeight(600).
-												TextColor(pal.prefsInk).NoWrap()
-											ui.Text(c, code).Font(macPlanetFont).FontSize(11).FontFeatures("tnum").
-												TextColor(pal.prefsSecondary)
-										})
-									})
-								} else {
-									a.viewBadgeGraphic(c, cur, spec, medallionSize, !cur.Unlocked)
-									// Subtle dynamic specular sheen shifting with 3D rotation angle.
-									if !reduceMotion && cur.Unlocked && (math.Abs(float64(normY)) > 1 || math.Abs(float64(renderX)) > 1) {
-										sheenX := 0.5 + sinY*0.35
-										ui.Box(c).Absolute().Size(medallionSize-16, medallionSize-16).Radius((medallionSize - 16) / 2).
-											Clip().PassThrough().Draw(func(p *ui.Painter, r ui.Rect) {
-											p.FillRadialGradient(r, ui.RadialGradient{
-												Center: ui.Point{X: sheenX, Y: 0.35},
-												Radius: r.W * 0.55,
-												Stops: []ui.GradientStop{
-													{At: 0, Color: ui.RGBA(255, 255, 255, 0.24)},
-													{At: 0.55, Color: ui.RGBA(255, 255, 255, 0.05)},
-													{At: 1, Color: ui.Transparent},
-												},
-											}, r.W/2)
-										})
-									}
-									if !cur.Unlocked {
-										ui.Box(c).Size(32, 32).Radius(16).Absolute().Right(14).Bottom(14).Center().
-											Background(pal.prefsCard).Border(0.5, pal.prefsCardBorder).Children(func() {
-											ui.Icon(c, lucide.Lock()).Size(15, 15).TextColor(pal.prefsMuted)
-										})
-									}
+									a.badgeSpinY += (ev.Window.X - last.X) * .65
+									a.badgeSpinX = max(-28, min(28, a.badgeSpinX-(ev.Window.Y-last.Y)*.45))
+									last = ev.Window
+									spinX.Jump(a.badgeSpinX)
+									spinY.Jump(a.badgeSpinY)
+								case ui.PointerRelease, ui.PointerCancel:
+									dragging.Set(false)
+									a.badgeSpinDragging = false
+									a.badgeSpinX = 0
+									a.badgeSpinY = float32(math.Round(float64(a.badgeSpinY)/180)) * 180
+									spinX.Set(0)
+									spinY.Set(a.badgeSpinY)
 								}
 							})
+						}
+						medallion.Children(func() {
+							ui.Dynamic(func() {
+								renderX, renderY := spinX.Get(), spinY.Get()
+								normY := normalizeAngle180(renderY)
+								showingBack := !reduceMotion && math.Abs(float64(normY)) > 90
+								sinY := float32(math.Sin(float64(normY) * math.Pi / 180.0))
+								sinX := float32(math.Sin(float64(renderX) * math.Pi / 180.0))
+								edgeShiftX := -sinY * 10.5
+								edgeShiftY := sinX * 5.0
+								// Subtle ambient glow under unlocked badge.
+								if cur.Unlocked {
+									ui.Box().Style(s.Position(s.Absolute), s.Width(medallionSize+12), s.Height(medallionSize+12)).
+										PassThrough(true).Draw(func(p *ui.Painter, r ui.Rect) {
+										alpha := float32(0.14)
+										if pal.dark {
+											alpha = 0.22
+										}
+										p.FillRadialGradient(r, ui.RadialGradient{
+											Center: ui.Point{X: 0.5, Y: 0.5},
+											Radius: r.W * 0.5,
+											Stops: []ui.GradientStop{
+												{At: 0, Color: accent.Alpha(alpha)},
+												{At: 0.65, Color: accent.Alpha(alpha * 0.25)},
+												{At: 1, Color: s.Transparent},
+											},
+										}, r.W/2)
+									})
+								}
+								// 7-layer metallic silhouette extrusion behind the active face for solid 3D edge thickness.
+								if !reduceMotion && (math.Abs(float64(edgeShiftX)) > 0.25 || math.Abs(float64(edgeShiftY)) > 0.25) {
+									if rimBmp := medalRimBitmapFor(cur.Kind); rimBmp != nil {
+										const layers = 7
+										for i := layers; i >= 1; i-- {
+											frac := float32(i) / float32(layers)
+											layerOpacity := float32(0.95 - 0.28*frac)
+											rimLayer := ui.Box().Style(s.Position(s.Absolute), s.ZIndex(0), s.Width(medallionSize), s.Height(medallionSize), s.Align(s.Center), s.Justify(s.Center), s.Opacity(layerOpacity)).Style(s.Translate(edgeShiftX*frac, edgeShiftY*frac+0.8*frac)).Style(s.RotateX(renderX)).Style(s.RotateY(renderY)).Style(s.Perspective(840)).
+												PassThrough(true)
+											if !cur.Unlocked {
+												rimLayer.Style(ui.LiveOpacity(0.38))
+											}
+											rimLayer.Children(func() {
+												ui.Image(rimBmp).Grayscale(!cur.Unlocked).Style(s.Width(medallionSize), s.Height(medallionSize))
+											})
+										}
+									}
+								}
+								// Active 3D badge face (strictly single-sided to prevent 90° backface bleed).
+								face := ui.Box().Key("badge-showcase-face").
+									Style(s.ZIndex(2), s.Width(medallionSize), s.Height(medallionSize), s.Align(s.Center), s.Justify(s.Center))
+								if !reduceMotion {
+									face.Style(s.RotateX(renderX)).Style(s.RotateY(renderY)).Style(s.Perspective(840))
+								}
+								face.Children(func() {
+									if showingBack {
+										// Silhouette-matched brushed metallic back face, reverse-mirrored so engraving reads normally.
+										ui.Box().Style(s.Width(medallionSize), s.Height(medallionSize), s.Align(s.Center), s.Justify(s.Center)).Style(s.ScaleX(-1), s.ScaleY(1)).Children(func() {
+											if backBmp := medalBackBitmapFor(cur.Kind, pal.dark); backBmp != nil {
+												ui.Image(backBmp).Grayscale(!cur.Unlocked).Style(s.Position(s.Absolute), s.Width(s.Fill), s.Height(s.Fill), s.ZIndex(0)).Style(s.When(!cur.Unlocked, s.Opacity(0.45)))
+											}
+											ui.Column().Style(s.ZIndex(1), s.Align(s.Center), s.Justify(s.Center), s.Gap(6), s.Padding(24)).Children(func() {
+												ui.Text("KINPAGE").Style(s.Font(macPlanetFont), s.FontSize(11), s.FontWeight(600), s.LetterSpacing(0.14), s.TextColor(pal.prefsMuted))
+												ui.Text(a.badgeTitle(cur.Kind)).Style(s.Font(macPlanetFont), s.FontSize(14), s.FontWeight(600), s.TextColor(pal.prefsInk), s.NoWrap(true))
+												ui.Text(code).Style(s.Font(macPlanetFont), s.FontSize(11), s.FontFeatures("tnum"), s.TextColor(pal.prefsSecondary))
+											})
+										})
+									} else {
+										a.viewBadgeGraphic(cur, spec, medallionSize, !cur.Unlocked)
+										// Subtle dynamic specular sheen shifting with 3D rotation angle.
+										if !reduceMotion && cur.Unlocked && (math.Abs(float64(normY)) > 1 || math.Abs(float64(renderX)) > 1) {
+											sheenX := 0.5 + sinY*0.35
+											ui.Box().Style(s.Position(s.Absolute), s.Width(medallionSize-16), s.Height(medallionSize-16), s.Radius((medallionSize-16)/2), s.Overflow(s.Clip)).PassThrough(true).Draw(func(p *ui.Painter, r ui.Rect) {
+												p.FillRadialGradient(r, ui.RadialGradient{
+													Center: ui.Point{X: sheenX, Y: 0.35},
+													Radius: r.W * 0.55,
+													Stops: []ui.GradientStop{
+														{At: 0, Color: s.RGBA(255, 255, 255, 0.24)},
+														{At: 0.55, Color: s.RGBA(255, 255, 255, 0.05)},
+														{At: 1, Color: s.Transparent},
+													},
+												}, r.W/2)
+											})
+										}
+										if !cur.Unlocked {
+											ui.Box().Style(s.Width(32), s.Height(32), s.Radius(16), s.Position(s.Absolute), s.Right(14), s.Bottom(14), s.Align(s.Center), s.Justify(s.Center), s.Background(pal.prefsCard), s.BorderWidth(0.5), s.BorderColor(pal.prefsCardBorder)).Children(func() {
+												ui.Icon(lucide.Lock()).Style(s.Width(15), s.Height(15), s.TextColor(pal.prefsMuted))
+											})
+										}
+									}
+								})
+							})
 						})
-
 						// Hover / focus-revealed circular prev/next navigation buttons.
-						if showNav {
+						ui.Show(showNav, func() {
 							prevLabel := "上一枚成就"
 							nextLabel := "下一枚成就"
 							if a.locale == LocaleEn {
@@ -856,38 +778,20 @@ func (a *App) viewBadgeWallModal(c *ui.Context) {
 								nextLabel = "下一枚成就"
 							}
 							renderNavArrow := func(key, aria string, icon *ui.SVG, isLeft bool, onClick func()) {
-								btn := ui.ButtonBase(c.Key(key)).Label(aria).
-									Absolute().Top(106).Size(36, 36).Radius(18).Center().
-									Border(0.5, pal.prefsCardBorder).
-									Shadow(0, 2, 8, 0, pal.prefsCardShadow).
-									Cursor(ui.CursorPointer).Tooltip(aria).
-									Transition(ui.ElementTransition{
-										Duration:     150 * time.Millisecond,
-										ExitDuration: motionMicroDuration,
-										Ease:         motionEaseOut,
-										Colors:       true,
-										Enter:        &ui.Motion{Opacity: 0},
-										Exit:         &ui.Motion{Opacity: 0},
-									})
+								btn := ui.ButtonBase().Key(key).Label(aria).
+									Style(s.Position(s.Absolute), s.Top(106), s.Width(36), s.Height(36), s.Radius(18), s.Align(s.Center), s.Justify(s.Center), s.BorderWidth(0.5), s.BorderColor(pal.prefsCardBorder), s.Shadow(s.BoxShadow{X: 0, Y: 2, Blur: 8, Spread: 0, Color: pal.prefsCardShadow}), s.Cursor(s.CursorPointer)).Tooltip(aria).Style(s.Of(ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 150 * time.Millisecond, Ease: motionEaseOut}, ExitDuration: motionMicroDuration, Colors: true}), s.Enter(s.Opacity(0)), s.Exit(s.Opacity(0))))
 								if isLeft {
-									btn.Left(4)
+									btn.Style(s.Left(4))
 								} else {
-									btn.Right(4)
+									btn.Style(s.Right(4))
 								}
-								switch {
-								case btn.Pressed():
-									btn.Background(pal.active)
-								case btn.Hovered() || btn.FocusVisible():
-									btn.Background(pal.hover)
-								default:
-									btn.Background(pal.prefsCard)
-								}
+								btn.Style(s.Background(pal.prefsCard), interactiveBackground(pal))
 								btn.Children(func() {
-									ui.Icon(c, icon).Size(16, 16).TextColor(pal.prefsInk)
+									ui.Icon(icon).Style(s.Width(16), s.Height(16), s.TextColor(pal.prefsInk))
 								})
-								if btn.Clicked() {
+								btn.OnClick(a.action(func() {
 									onClick()
-								}
+								}))
 							}
 							renderNavArrow("badge-showcase-prev", prevLabel, lucide.ChevronLeft(), true, func() {
 								a.stepBadgeShowcase(-1, len(badges))
@@ -895,12 +799,11 @@ func (a *App) viewBadgeWallModal(c *ui.Context) {
 							renderNavArrow("badge-showcase-next", nextLabel, lucide.ChevronRight(), false, func() {
 								a.stepBadgeShowcase(1, len(badges))
 							})
-						}
+						})
 					})
-
 					// Restrained pagination dots below the badge.
 					if len(badges) > 1 {
-						ui.Row(c).AlignItems(ui.Center).Gap(7).Children(func() {
+						ui.Row().Style(s.Align(s.Center), s.Gap(7)).Children(func() {
 							for i, b := range badges {
 								idx := i
 								isCur := idx == a.badgeShowcaseIdx
@@ -910,43 +813,35 @@ func (a *App) viewBadgeWallModal(c *ui.Context) {
 									dotSize = 7
 									dotColor = pal.prefsInk
 								}
-								dot := ui.ButtonBase(c.Key(fmt.Sprintf("badge-dot-%d", idx))).
-									Label(a.badgeTitle(b.Kind)).Size(16, 16).Center().
-									Cursor(ui.CursorPointer).Tooltip(a.badgeTitle(b.Kind))
+								dot := ui.ButtonBase().Key(fmt.Sprintf("badge-dot-%d", idx)).
+									Label(a.badgeTitle(b.Kind)).Style(s.Width(16), s.Height(16), s.Align(s.Center), s.Justify(s.Center), s.Cursor(s.CursorPointer)).Tooltip(a.badgeTitle(b.Kind))
 								dot.Children(func() {
-									ui.Box(c).Size(dotSize, dotSize).Radius(dotSize / 2).Background(dotColor).Transition(motionMicroTransition)
+									ui.Box().Style(s.Width(dotSize), s.Height(dotSize), s.Radius(dotSize/2), s.Background(dotColor)).Style(motionMicroTransition)
 								})
-								if dot.Clicked() {
+								dot.OnClick(a.action(func() {
 									a.badgeShowcaseIdx = idx
 									a.resetBadgeSpin()
-								}
+								}))
 							}
 						})
 					}
 				})
-
 				// Right column: Editorial title, encouragement, metadata columns, and circular actions.
-				ui.Column(c).Width(340).MinWidth(0).Gap(18).AlignItems(ui.Start).Children(func() {
+				ui.Column().Style(s.Width(340), s.MinWidth(0), s.Gap(18), s.Align(s.Start)).Children(func() {
 					// Subtle trophy rank eyebrow.
-					ui.Row(c).AlignItems(ui.Center).Gap(8).Tooltip(a.t("dashboard.badge.wallSubtitle")).Children(func() {
+					ui.Row().Style(s.Align(s.Center), s.Gap(8)).Tooltip(a.t("dashboard.badge.wallSubtitle")).Children(func() {
 						if bmp := trophyBitmapFor(trophyTier); bmp != nil {
-							img := ui.Image(c, bmp).Size(22, 22)
-							if !hasAnyBadge {
-								img.Grayscale().Opacity(0.45)
-							}
+							ui.Image(bmp).Grayscale(!hasAnyBadge).Style(s.Width(22), s.Height(22)).Style(s.When(!hasAnyBadge, s.Opacity(0.45)))
 						}
-						ui.Text(c, a.t(trophyTitleKey)).Font(macPlanetFont).FontSize(12).FontWeight(600).TextColor(pal.prefsSecondary)
-						ui.Text(c, fmt.Sprintf("%d / %d", unlockedCount, len(badges))).
-							Font(macPlanetFont).FontSize(11).FontWeight(600).FontFeatures("tnum").
-							TextColor(pal.prefsMuted)
+						ui.Text(a.t(trophyTitleKey)).Style(s.Font(macPlanetFont), s.FontSize(12), s.FontWeight(600), s.TextColor(pal.prefsSecondary))
+						ui.Textf("%d / %d", unlockedCount, len(badges)).
+							Style(s.Font(macPlanetFont), s.FontSize(11), s.FontWeight(600), s.FontFeatures("tnum"), s.TextColor(pal.prefsMuted))
 					})
-
 					// Title + description block.
-					ui.Column(c).Gap(8).AlignSelf(ui.Stretch).Children(func() {
-						ui.Row(c).AlignItems(ui.Center).Gap(10).Wrap().Children(func() {
-							ui.Text(c, a.badgeTitle(cur.Kind)).
-								Font(macPlanetFont).FontSize(26).FontWeight(700).LetterSpacing(-0.02).
-								TextColor(pal.prefsInk)
+					ui.Column().Style(s.Gap(8), s.AlignSelf(s.Stretch)).Children(func() {
+						ui.Row().Style(s.Align(s.Center), s.Gap(10), s.Wrap(true)).Children(func() {
+							ui.Text(a.badgeTitle(cur.Kind)).
+								Style(s.Font(macPlanetFont), s.FontSize(26), s.FontWeight(700), s.LetterSpacing(-0.02), s.TextColor(pal.prefsInk))
 							tierLabel := a.t("dashboard.badge.locked")
 							tierBg := pal.hover
 							tierFg := pal.prefsMuted
@@ -955,14 +850,13 @@ func (a *App) viewBadgeWallModal(c *ui.Context) {
 								tierBg = accent.Alpha(0.14)
 								tierFg = accent
 							}
-							ui.Box(c).Padding(2, 8, 2, 8).Radius(10).Background(tierBg).Children(func() {
-								ui.Text(c, tierLabel).Font(macPlanetFont).FontSize(11).FontWeight(600).TextColor(tierFg).NoWrap()
+							ui.Box().Style(s.Padding(2, 8, 2, 8), s.Radius(10), s.Background(tierBg)).Children(func() {
+								ui.Text(tierLabel).Style(s.Font(macPlanetFont), s.FontSize(11), s.FontWeight(600), s.TextColor(tierFg), s.NoWrap(true))
 							})
 						})
-						ui.Text(c, a.badgeEncourageText(cur)).
-							Font(macPlanetFont).FontSize(14).TextColor(pal.prefsSecondary)
+						ui.Text(a.badgeEncourageText(cur)).
+							Style(s.Font(macPlanetFont), s.FontSize(14), s.TextColor(pal.prefsSecondary))
 					})
-
 					// Two-column metadata (progress & achievement code), matching reference layout.
 					progressLabel := "当前进度"
 					codeLabel := "成就编号"
@@ -977,63 +871,45 @@ func (a *App) viewBadgeWallModal(c *ui.Context) {
 					if cur.Unlocked && cur.NextGoal == 0 {
 						progressValue = a.t("dashboard.badge.maxTier")
 					}
-					ui.Row(c).Gap(32).Padding(4, 0, 4, 0).Children(func() {
-						ui.Column(c).Gap(4).Children(func() {
-							ui.Text(c, progressLabel).Font(macPlanetFont).FontSize(12).FontWeight(500).TextColor(pal.prefsInk)
-							ui.Text(c, progressValue).Font(macPlanetFont).FontSize(13).FontFeatures("tnum").TextColor(pal.prefsMuted)
+					ui.Row().Style(s.Gap(32), s.Padding(4, 0, 4, 0)).Children(func() {
+						ui.Column().Style(s.Gap(4)).Children(func() {
+							ui.Text(progressLabel).Style(s.Font(macPlanetFont), s.FontSize(12), s.FontWeight(500), s.TextColor(pal.prefsInk))
+							ui.Text(progressValue).Style(s.Font(macPlanetFont), s.FontSize(13), s.FontFeatures("tnum"), s.TextColor(pal.prefsMuted))
 						})
-						ui.Column(c).Gap(4).Children(func() {
-							ui.Text(c, codeLabel).Font(macPlanetFont).FontSize(12).FontWeight(500).TextColor(pal.prefsInk)
-							ui.Text(c, code).Font(macPlanetFont).FontSize(13).FontFeatures("tnum").TextColor(pal.prefsMuted)
+						ui.Column().Style(s.Gap(4)).Children(func() {
+							ui.Text(codeLabel).Style(s.Font(macPlanetFont), s.FontSize(12), s.FontWeight(500), s.TextColor(pal.prefsInk))
+							ui.Text(code).Style(s.Font(macPlanetFont), s.FontSize(13), s.FontFeatures("tnum"), s.TextColor(pal.prefsMuted))
 						})
 					})
-
 					// Bottom circular icon action buttons (Copy / Year Review / Toggle Desk / Reset Layout).
-					renderCircleAction := func(key, label string, icon *ui.SVG, primary bool) bool {
-						btn := ui.ButtonBase(c.Key(key)).Label(label).
-							Size(40, 40).Radius(20).Center().
-							Cursor(ui.CursorPointer).Tooltip(label).
-							Transition(motionMicroTransition)
-						var fg ui.Color
+					renderCircleAction := func(key, label string, icon *ui.SVG, primary bool) ui.Element {
+						btn := ui.ButtonBase().Key(key).Label(label).
+							Style(s.Width(40), s.Height(40), s.Radius(20), s.Align(s.Center), s.Justify(s.Center), s.Cursor(s.CursorPointer)).Tooltip(label).Style(motionMicroTransition)
+						var fg s.Color
 						if primary {
 							fg = pal.prefsCanvas
-							switch {
-							case btn.Pressed():
-								btn.Background(pal.prefsInk.Alpha(0.76))
-							case btn.Hovered() || btn.FocusVisible():
-								btn.Background(pal.prefsInk.Alpha(0.86))
-							default:
-								btn.Background(pal.prefsInk)
-							}
+							btn.Style(s.Background(pal.prefsInk), s.Hover(s.Background(pal.prefsInk.Alpha(0.86))), s.FocusVisible(s.Background(pal.prefsInk.Alpha(0.86))), s.Pressed(s.Background(pal.prefsInk.Alpha(0.76))))
 						} else {
 							fg = pal.prefsInk
-							btn.Border(0.5, pal.prefsCardBorder)
-							switch {
-							case btn.Pressed():
-								btn.Background(pal.active)
-							case btn.Hovered() || btn.FocusVisible():
-								btn.Background(pal.hover)
-							default:
-								btn.Background(pal.prefsCard)
-							}
+							btn.Style(s.BorderWidth(0.5), s.BorderColor(pal.prefsCardBorder))
+							btn.Style(s.Background(pal.prefsCard), interactiveBackground(pal))
 						}
 						btn.Children(func() {
-							ui.Icon(c, icon).Size(17, 17).TextColor(fg)
+							ui.Icon(icon).Style(s.Width(17), s.Height(17), s.TextColor(fg))
 						})
-						return btn.Clicked()
+						return btn
 					}
-
-					ui.Row(c).AlignItems(ui.Center).Gap(12).Padding(4, 0, 0, 0).Children(func() {
+					ui.Row().Style(s.Align(s.Center), s.Gap(12), s.Padding(4, 0, 0, 0)).Children(func() {
 						copyLabel := a.t("common.copy")
-						if renderCircleAction("badge-showcase-copy", copyLabel, lucide.Copy(), true) {
+						renderCircleAction("badge-showcase-copy", copyLabel, lucide.Copy(), true).OnClick(a.action(func() {
 							summary := strings.TrimSpace(fmt.Sprintf("%s · %s (%s)", a.badgeTitle(cur.Kind), a.badgeEncourageText(cur), code))
-							a.copyToClipboard(c, summary, a.tf("status.copiedValue", a.badgeTitle(cur.Kind)))
-						}
-						if renderCircleAction("badge-wall-year-review", a.t("yearReview.openBtn"), lucide.Sparkles(), true) {
+							a.copyToClipboard(summary, a.tf("status.copiedValue", a.badgeTitle(cur.Kind)))
+						}))
+						renderCircleAction("badge-wall-year-review", a.t("yearReview.openBtn"), lucide.Sparkles(), true).OnClick(a.action(func() {
 							a.badgeWallOpen = false
-							a.yearReviewScroll = ui.ScrollState{}
+							a.yearReviewScroll = ui.NewScrollState()
 							a.yearReviewOpen = true
-						}
+						}))
 						if !reduceMotion {
 							flipLabel := "翻转背面"
 							if a.locale == LocaleEn {
@@ -1041,14 +917,16 @@ func (a *App) viewBadgeWallModal(c *ui.Context) {
 							} else if a.locale == LocaleZhTW {
 								flipLabel = "翻轉背面"
 							}
-							if renderCircleAction("badge-showcase-flip", flipLabel, lucide.RotateCw(), false) {
+							renderCircleAction("badge-showcase-flip", flipLabel, lucide.RotateCw(), false).OnClick(func() {
 								a.badgeSpinX = 0
 								if math.Abs(float64(normalizeAngle180(a.badgeSpinY))) > 90 {
 									a.badgeSpinY = 0
 								} else {
 									a.badgeSpinY = 180
 								}
-							}
+								spinX.Set(0)
+								spinY.Set(a.badgeSpinY)
+							})
 						}
 						toggleLabel := a.t("dashboard.badge.hideOnDesk")
 						toggleIcon := lucide.EyeOff()
@@ -1056,36 +934,27 @@ func (a *App) viewBadgeWallModal(c *ui.Context) {
 							toggleLabel = a.t("dashboard.badge.showOnDesk")
 							toggleIcon = lucide.Eye()
 						}
-						toggleBtn := ui.ButtonBase(c.Key("badge-wall-toggle")).Label(toggleLabel).
-							Height(36).Padding(0, 12, 0, 10).Radius(18).Center().
-							Border(0.5, pal.prefsCardBorder).
-							Cursor(ui.CursorPointer).Tooltip(toggleLabel).
-							Transition(motionMicroTransition)
-						switch {
-						case toggleBtn.Pressed():
-							toggleBtn.Background(pal.active)
-						case toggleBtn.Hovered() || toggleBtn.FocusVisible():
-							toggleBtn.Background(pal.hover)
-						default:
-							toggleBtn.Background(pal.prefsCard)
-						}
+						toggleBtn := ui.ButtonBase().Key("badge-wall-toggle").Label(toggleLabel).
+							Style(s.Height(36), s.Padding(0, 12, 0, 10), s.Radius(18), s.Align(s.Center), s.Justify(s.Center), s.BorderWidth(0.5), s.BorderColor(pal.prefsCardBorder), s.Cursor(s.CursorPointer)).Tooltip(toggleLabel).Style(motionMicroTransition)
+						toggleBtn.Style(s.Background(pal.prefsCard), interactiveBackground(pal))
 						toggleBtn.Children(func() {
-							ui.Row(c).AlignItems(ui.Center).Gap(6).Children(func() {
-								ui.Icon(c, toggleIcon).Size(15, 15).TextColor(pal.prefsInk).Shrink(0)
-								ui.Text(c, toggleLabel).Font(macPlanetFont).FontSize(12).FontWeight(500).TextColor(pal.prefsInk).NoWrap()
+							ui.Row().Style(s.Align(s.Center), s.Gap(6)).Children(func() {
+								ui.Icon(toggleIcon).Style(s.Width(15), s.Height(15), s.TextColor(pal.prefsInk), s.NoShrink(true))
+								ui.Text(toggleLabel).Style(s.Font(macPlanetFont), s.FontSize(12), s.FontWeight(500), s.TextColor(pal.prefsInk), s.NoWrap(true))
 							})
 						})
-						if toggleBtn.Clicked() {
+						toggleBtn.OnClick(a.action(func() {
 							a.badgesHidden = !a.badgesHidden
-						}
+						}))
 						if a.hasCustomBadgePositions() {
-							if renderCircleAction("badge-wall-reset", a.t("dashboard.badge.resetLayout"), lucide.RotateCcw(), false) {
+							renderCircleAction("badge-wall-reset", a.t("dashboard.badge.resetLayout"), lucide.RotateCcw(), false).OnClick(a.action(func() {
 								a.resetBadgePositions()
-							}
+							}))
 						}
 					})
 				})
 			})
 		})
 	})
+
 }

@@ -12,6 +12,7 @@ import (
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
 	"github.com/egoist/mygo/ui/markdown"
+
 	"windows/internal/desktoppet"
 	"windows/internal/store"
 	"windows/resources"
@@ -48,16 +49,17 @@ const (
 
 // App holds the UI state for the MyGo Native UI shell and editor.
 type App struct {
-	backend         Backend
-	plugins         []nativePlugin
-	enabledPlugins  []string
-	disabledPlugins []string
-	activePlugin    string
-	ideaInbox       ideaInboxState
-
-	mode           viewMode
-	selectedSiteID string
-
+	revision          *ui.Signal[uint64]
+	editorFocus       *ui.Signal[string]
+	textFields        map[*string]*textField
+	backend           Backend
+	plugins           []nativePlugin
+	enabledPlugins    []string
+	disabledPlugins   []string
+	activePlugin      string
+	ideaInbox         ideaInboxState
+	mode              viewMode
+	selectedSiteID    string
 	dashboard         store.DashboardSnapshot
 	activity          []store.DailyActivity
 	sites             []store.Site
@@ -69,55 +71,56 @@ type App struct {
 	subList           *subscriptionList
 	subReader         *subscriptionReader
 	sortedSubs        []store.Subscription
-	subScroll         ui.ListState
+	subScroll         *ui.ScrollState
 	articleExcerpts   map[string]string
 	articleWordCounts map[string]int
 	articleCovers     map[string]*ui.Bitmap
 	articleCoverNames map[string]string
 
 	// Reading / editing selection within the selected site.
-	editing              bool
-	activeDraftID        string
-	activeArticleID      string
-	selectedReadID       string
-	editorTitle          string
-	savedTitle           string
-	editorSlug           string
-	savedSlug            string
-	editorPaneMode       int
-	editorMetaOpen       bool
-	editorTags           map[string]string
-	editorTagsDirty      bool
-	newTagInput          string
-	editorAttachments    []string
-	editorHeroImage      string
-	editorState          *editor.State
-	videoCompression     *videoCompressionTask
-	editorBuffer         *editor.Buffer
-	editorInspiration    editorInspiration
-	markdownOpts         markdown.Options
-	previewScroll        ui.ScrollState
-	readerScroll         ui.ScrollState
-	readerOutlineOpen    bool
-	readerOutlineScroll  ui.ScrollState
-	readerOutlineArtID   string
-	readerDocument       *readerDocument
-	markdownDocuments    map[string]viewMarkdownDocument
-	markdownFrame        uint64
-	readerContentTopY    float32
-	readerContentTopSet  bool
-	readerHeadingOffsets []float32
-	dashboardScroll      ui.ScrollState
-	postsListScroll      ui.ScrollState
-	sidebarScroll        ui.ScrollState
-	postsPanelWidth      float32
-	sidebarWidth         float32
-	editorSplitRatio     float32
-	postSearchQuery      string
-	listSearchOpen       bool
-	listFilter           listFilterKind
-	starTypeFilter       int // -1 = all star types, 0..5 = specific store.StarType
-	archivedExpanded     bool
+	editing           bool
+	activeDraftID     string
+	activeArticleID   string
+	selectedReadID    string
+	editorTitle       string
+	savedTitle        string
+	editorSlug        string
+	savedSlug         string
+	editorPaneMode    int
+	editorMetaOpen    bool
+	editorTags        map[string]string
+	editorTagsDirty   bool
+	newTagInput       string
+	editorAttachments []string
+	editorHeroImage   string
+	editorState       *editor.State
+	videoCompression  *videoCompressionTask
+	editorBuffer      *editor.Buffer
+	editorInspiration editorInspiration
+
+	markdownOpts        markdown.Options
+	previewScroll       *ui.ScrollState
+	readerScroll        *ui.ScrollState
+	readerOutlineOpen   bool
+	readerOutlineScroll *ui.ScrollState
+
+	readerDocument         *readerDocument
+	markdownDocuments      map[string]viewMarkdownDocument
+	markdownFrame          uint64
+	readerContent          ui.Element
+	readerHeadingAnchors   []ui.Element
+	dashboardScroll        *ui.ScrollState
+	postsListScroll        *ui.ScrollState
+	sidebarScroll          *ui.ScrollState
+	postsPanelWidth        float32
+	sidebarWidth           float32
+	sidebarSize, postsSize *ui.Signal[float32]
+	editorSplitRatio       float32
+	postSearchQuery        string
+	listSearchOpen         bool
+	listFilter             listFilterKind
+	starTypeFilter         int // -1 = all star types, 0..5 = specific store.StarType
+	archivedExpanded       bool
 
 	// Unsaved draft navigation guard.
 	unsavedDialogOpen bool
@@ -172,32 +175,30 @@ type App struct {
 	composePickerOpen   bool
 	badgeWallOpen       bool
 	badgeWallWasOpen    bool
-	badgeWallTrigger    ui.Handle
+	badgeWallTrigger    ui.Element
 	badgeShowcaseIdx    int
 	badgeSpinY          float32
 	badgeSpinX          float32
 	badgeSpinDragging   bool
-	badgeSpinJump       bool
-	yearReviewOpen      bool
-	yearReviewScroll    ui.ScrollState
-	ttsRun              uint64
-	ttsTitle            string
-	cardMarqueeRun      map[string]uint64
-	cardMarqueePrev     map[string]bool
-	badgesHidden        bool
-	badgePositions      map[string]ui.Point
-	badgeDragOffsets    map[string]*ui.Point
-	badgeZOrder         []string
-	badgeDraggingID     string
-	calendarLayoutDate  string
-	calendarLayoutID    int
-	calendarStyleID     int
+
+	yearReviewOpen   bool
+	yearReviewScroll *ui.ScrollState
+
+	ttsTitle string
+
+	badgesHidden       bool
+	badgePositions     map[string]ui.Point
+	badgeDragOffsets   map[string]*ui.Point
+	badgeZOrder        []string
+	badgeDraggingID    string
+	calendarLayoutDate string
+	calendarLayoutID   int
+	calendarStyleID    int
 
 	// Background operations.
-	backgroundContext context.Context
-	invalidateWindow  func()
-	ipfsStatusDirty   atomic.Bool
-
+	backgroundContext  context.Context
+	invalidateWindow   func()
+	ipfsStatusDirty    atomic.Bool
 	subscriptionsDirty atomic.Bool
 	subscriptionTask   *subscriptionTask
 	publicationJobs    []store.PublishJob
@@ -212,7 +213,7 @@ type App struct {
 	selectedSubItemSubURL string
 	selectedSubItemKey    string
 	subSearchQuery        string
-	subReaderScroll       ui.ScrollState
+	subReaderScroll       *ui.ScrollState
 	followModalOpen       bool
 	followAddress         string
 	followErr             string
@@ -283,17 +284,17 @@ type App struct {
 	appIconPreviews     map[resources.AppIcon]*ui.Bitmap
 	applyAppIcon        func(resources.AppIcon) error
 	applyShortcut       func(resources.AppIcon, bool) (bool, error)
-
-	desktopPetPrefs    desktopPetPrefs
-	desktopPet         *desktoppet.Window
-	desktopPetAnchor   uintptr
-	onDesktopPetChange func()
+	desktopPetPrefs     desktopPetPrefs
+	desktopPet          *desktoppet.Window
+	desktopPetAnchor    uintptr
+	onDesktopPetChange  func()
 
 	// Feedback status (dispatched as non-blocking macOS bottom-right toasts).
 	statusText       string
 	statusIsErr      bool
 	statusIsInfo     bool
 	statusSeq        int
+	statusUpdates    *ui.Signal[int]
 	shownStatusSeq   int
 	loaded           bool
 	loadingInitial   bool
@@ -318,14 +319,23 @@ func newApp(backend Backend) *App {
 	buf := editor.NewBuffer("")
 	buf.SetLanguage(editor.LanguageFor("post.md"))
 	a := &App{
-		backend:        backend,
-		mode:           viewOverview,
-		editorPaneMode: editorPaneWrite,
-		editorTags:     map[string]string{},
-		editorBuffer:   buf,
+		subScroll:           ui.NewScrollState(),
+		previewScroll:       ui.NewScrollState(),
+		readerScroll:        ui.NewScrollState(),
+		readerOutlineScroll: ui.NewScrollState(),
+		dashboardScroll:     ui.NewScrollState(),
+		postsListScroll:     ui.NewScrollState(),
+		sidebarScroll:       ui.NewScrollState(),
+		yearReviewScroll:    ui.NewScrollState(),
+		subReaderScroll:     ui.NewScrollState(),
+		backend:             backend,
+		mode:                viewOverview,
+		editorPaneMode:      editorPaneWrite,
+		editorTags:          map[string]string{},
+		editorBuffer:        buf,
 		editorState: &editor.State{
 			Buffer:         buf,
-			Font:           ui.Font{Family: macPlanetFont, Size: 15},
+			Font:           editor.Font{Family: macPlanetFont, Size: 15},
 			LineHeight:     1.8,
 			SoftWrap:       true,
 			LineNumbers:    editor.LineNumbersOff,
@@ -345,9 +355,11 @@ func newApp(backend Backend) *App {
 		imgLoader:        newImageLoader(),
 		locale:           LocaleZhCN,
 	}
-	a.editorState.OnInput = func(event ui.InputEvent) bool {
-		if event.Kind == ui.InputPointerDown {
-			a.editorInspiration.phase = inspirationClosed
+	a.editorInspiration.phase = ui.NewSignal(inspirationClosed)
+	a.editorInspiration.promptKey = ui.NewSignal("")
+	a.editorState.OnInput = func(event editor.InputEvent) bool {
+		if event.Kind == editor.InputPointerDown {
+			a.editorInspiration.phase.Set(inspirationClosed)
 		}
 		return false
 	}
@@ -440,7 +452,7 @@ func (a *App) toggleSpeak(title, body string) {
 		a.setError(a.tf("status.speakErr", err.Error()))
 		return
 	}
-	a.ttsRun++
+
 	a.ttsTitle = title
 	a.setInfoStatus(a.t("status.speaking"))
 }
@@ -492,7 +504,6 @@ func (a *App) refreshDashboardExcerpts() {
 	wordCounts := make(map[string]int, capHint)
 	covers := make(map[string]*ui.Bitmap, capHint)
 	coverNames := make(map[string]string, capHint)
-
 	resolveCover := func(cacheKey, siteID, articleID, draftID, heroImage, content string, attachments []string) {
 		hero := strings.TrimSpace(heroImage)
 		if hero == "" {
@@ -519,7 +530,6 @@ func (a *App) refreshDashboardExcerpts() {
 		covers[cacheKey] = bmp
 		coverNames[cacheKey] = hero
 	}
-
 	recentArticles := make(map[string]bool, len(a.dashboard.RecentArticles))
 	for _, entry := range a.dashboard.RecentArticles {
 		recentArticles["art:"+entry.SiteID+":"+entry.ID] = true
@@ -612,21 +622,28 @@ func (a *App) setStatus(msg string) {
 	a.statusText = msg
 	a.statusIsErr = false
 	a.statusIsInfo = false
-	a.statusSeq++
+	a.notifyStatus()
 }
 
 func (a *App) setInfoStatus(msg string) {
 	a.statusText = msg
 	a.statusIsErr = false
 	a.statusIsInfo = true
-	a.statusSeq++
+	a.notifyStatus()
 }
 
 func (a *App) setError(msg string) {
 	a.statusText = msg
 	a.statusIsErr = true
 	a.statusIsInfo = false
+	a.notifyStatus()
+}
+
+func (a *App) notifyStatus() {
 	a.statusSeq++
+	if a.statusUpdates != nil {
+		a.statusUpdates.Set(a.statusSeq)
+	}
 }
 
 func (a *App) clearStatus() {
@@ -737,7 +754,7 @@ func (a *App) openArticleForRead(siteID, articleID string) {
 	a.activeDraftID = ""
 	a.activeArticleID = ""
 	a.selectedReadID = articleID
-	a.readerScroll.Y = 0
+	a.readerScroll.ScrollTo(0, 0)
 	a.clearStatus()
 }
 

@@ -7,7 +7,9 @@ import (
 	"strings"
 	"unicode"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+
 	"windows/internal/lucide"
 	"windows/internal/store"
 )
@@ -18,18 +20,8 @@ const (
 )
 
 var (
-	readerArticleTransition = ui.ElementTransition{
-		Duration: motionEnterDuration,
-		Ease:     motionEaseOut,
-		Position: true,
-	}
-	readerOutlineCardTransition = ui.ElementTransition{
-		Duration:     motionOverlayDuration,
-		ExitDuration: motionMicroDuration,
-		Ease:         motionEaseOut,
-		Enter:        &ui.Motion{Opacity: 0, X: 14},
-		Exit:         &ui.Motion{Opacity: 0, X: 10},
-	}
+	readerArticleTransition     = ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: motionEnterDuration, Ease: motionEaseOut}, Position: true})
+	readerOutlineCardTransition = style.Of(ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: motionOverlayDuration, Ease: motionEaseOut}, ExitDuration: motionMicroDuration}), style.Enter(style.Translate(14, 0), style.Opacity(0)), style.Exit(style.Translate(10, 0), style.Opacity(0)))
 )
 
 type readerHeading struct {
@@ -93,16 +85,13 @@ func extractMarkdownOutline(md string) ([]readerHeading, []readerSection) {
 	if totalLines == 0 {
 		return nil, nil
 	}
-
 	var headings []readerHeading
 	var sections []readerSection
 	var curBuf []string
 	curHeadingIdx := -1
-
 	inFence := false
 	var fenceChar byte
 	fenceLen := 0
-
 	flush := func() {
 		if len(curBuf) == 0 {
 			return
@@ -113,7 +102,6 @@ func extractMarkdownOutline(md string) ([]readerHeading, []readerSection) {
 		})
 		curBuf = nil
 	}
-
 	for i, line := range lines {
 		trimLeft := strings.TrimLeft(line, " ")
 		if !inFence {
@@ -189,12 +177,17 @@ func estimateReadingMinutes(md string) int {
 }
 
 func (a *App) readerHeadingTargetY(idx int, headings []readerHeading) float32 {
-	if idx >= 0 && idx < len(a.readerHeadingOffsets) && a.readerHeadingOffsets[idx] >= 0 {
-		return a.readerHeadingOffsets[idx]
+	// Both boxes move with the same scroll container. Subtracting their
+	// layout positions avoids mixing a new frame with the previous scroll offset.
+	if idx >= 0 && idx < len(a.readerHeadingAnchors) {
+		anchor, content := a.readerHeadingAnchors[idx].LayoutBounds(), a.readerContent.LayoutBounds()
+		if anchor.W > 0 && content.H > 0 {
+			return anchor.Y - content.Y
+		}
 	}
-	if idx >= 0 && idx < len(headings) && headings[idx].TotalLines > 0 && a.readerScroll.MaxY > 0 {
+	if idx >= 0 && idx < len(headings) && headings[idx].TotalLines > 0 && a.readerScroll.MaxY() > 0 {
 		ratio := float32(headings[idx].Line) / float32(headings[idx].TotalLines)
-		return ratio * a.readerScroll.MaxY
+		return ratio * a.readerScroll.MaxY()
 	}
 	return 0
 }
@@ -205,14 +198,14 @@ func (a *App) activeOutlineHeadingIndex(headings []readerHeading) int {
 	if len(headings) == 0 {
 		return -1
 	}
-	if a.readerScroll.MaxY > 0 && a.readerScroll.Y >= a.readerScroll.MaxY-8 {
+	if a.readerScroll.MaxY() > 0 && a.readerScroll.Y() >= a.readerScroll.MaxY()-8 {
 		return len(headings) - 1
 	}
 	const lead float32 = 56
 	active := 0
 	for i := range headings {
 		y := a.readerHeadingTargetY(i, headings)
-		if y <= a.readerScroll.Y+lead {
+		if y <= a.readerScroll.Y()+lead {
 			active = i
 		} else {
 			break
@@ -222,8 +215,8 @@ func (a *App) activeOutlineHeadingIndex(headings []readerHeading) int {
 }
 
 func (a *App) readerProgressFraction(content string) float32 {
-	if a.readerScroll.MaxY > 0 {
-		p := a.readerScroll.Y / a.readerScroll.MaxY
+	if a.readerScroll.MaxY() > 0 {
+		p := a.readerScroll.Y() / a.readerScroll.MaxY()
 		if p < 0 {
 			return 0
 		}
@@ -238,46 +231,35 @@ func (a *App) readerProgressFraction(content string) float32 {
 	return 0
 }
 
-func (a *App) viewReaderSideButtons(c *ui.Context, pal macPalette) {
-	ui.Row(c.Key("reader-side-actions")).Gap(6).AlignItems(ui.Center).
-		Padding(3, 5, 3, 5).Radius(8).Background(pal.canvas.Alpha(0.92)).Children(func() {
+func (a *App) viewReaderSideButtons(pal macPalette) {
+	ui.Row().Key("reader-side-actions").Style(style.Gap(6), style.Align(style.Center), style.Padding(3, 5, 3, 5), style.Radius(8), style.Background(pal.canvas.Alpha(0.92))).Children(func() {
 		// 1. More (更多) — visual placeholder for now.
-		_ = toolbarIconBtnColored(c, "reader-side-more", lucide.Ellipsis(), pal.secondary, a.t("reader.side.more"), pal)
-
+		_ = toolbarIconBtnColored("reader-side-more", lucide.Ellipsis(), pal.secondary, a.t("reader.side.more"), pal)
 		// 2. Outline / Summary (摘要) — toggles the TOC + reading progress panel.
-		outlineBtn := ui.ButtonBase(c.Key("reader-side-outline")).
-			Label(a.t("reader.side.outline")).Size(28, 28).Radius(6).
-			Center().Cursor(ui.CursorPointer).Tooltip(a.t("reader.side.outline")).
-			Transition(rowHoverTransition)
+		outlineBtn := ui.ButtonBase().Key("reader-side-outline").
+			Label(a.t("reader.side.outline")).Style(style.Width(28), style.Height(28), style.Radius(6), style.Align(style.Center), style.Justify(style.Center), style.Cursor(style.CursorPointer)).Tooltip(a.t("reader.side.outline")).Style(rowHoverTransition)
 		iconColor := pal.secondary
 		if a.readerOutlineOpen {
-			outlineBtn.Background(pal.hover)
+			outlineBtn.Style(style.Background(pal.hover))
 			iconColor = pal.ink
 		}
-		if outlineBtn.Pressed() {
-			outlineBtn.Background(pal.active)
-		} else if outlineBtn.Hovered() {
-			outlineBtn.Background(pal.hover)
-			iconColor = pal.ink
-		}
+		outlineBtn.Style(style.TextColor(iconColor), style.Hover(style.Background(pal.hover), style.TextColor(pal.ink)), style.Pressed(style.Background(pal.active)))
 		outlineBtn.Children(func() {
-			ui.Icon(c, lucide.List()).Size(15, 15).TextColor(iconColor)
+			ui.Icon(lucide.List()).Style(style.Width(15), style.Height(15))
 		})
-		if outlineBtn.Clicked() {
+		outlineBtn.OnClick(a.action(func() {
 			a.readerOutlineOpen = !a.readerOutlineOpen
-		}
-
+		}))
 		// 3. Show Tabs (显示标签页) — visual placeholder for now.
-		_ = toolbarIconBtnColored(c, "reader-side-tabs", lucide.PanelRight(), pal.secondary, a.t("reader.side.tabs"), pal)
+		_ = toolbarIconBtnColored("reader-side-tabs", lucide.PanelRight(), pal.secondary, a.t("reader.side.tabs"), pal)
 	})
 }
 
-func (a *App) viewReaderOutlinePanel(c *ui.Context, art *store.Article, headings []readerHeading, pal macPalette) {
-	activeIdx := a.activeOutlineHeadingIndex(headings)
-	progress := a.readerProgressFraction(art.Content)
-	pct := int(math.Round(float64(progress * 100)))
+func (a *App) viewReaderOutlinePanel(art *store.Article, headings []readerHeading, pal macPalette) {
+	c := ui.Current()
+	activeIdx := ui.NewMemo(func() int { return a.activeOutlineHeadingIndex(headings) })
+	progress := func() float32 { return a.readerProgressFraction(art.Content) }
 	readMins := estimateReadingMinutes(art.Content)
-
 	minLevel := 6
 	for _, h := range headings {
 		if h.Level < minLevel {
@@ -287,42 +269,33 @@ func (a *App) viewReaderOutlinePanel(c *ui.Context, art *store.Article, headings
 	if minLevel > 6 {
 		minLevel = 1
 	}
-
 	panelBg := pal.prefsCard
 	if !pal.dark {
-		panelBg = ui.Hex("#ffffff").Alpha(0.96)
+		panelBg = style.Hex("#ffffff").Alpha(0.96)
 	} else {
 		panelBg = pal.prefsCard.Alpha(0.96)
 	}
-
-	ui.Column(c.Key("reader-outline-panel")).
-		Width(244).Radius(10).Background(panelBg).
-		Border(0.5, pal.prefsCardBorder).
-		Shadow(0, 4, 16, 0, pal.prefsCardShadow).
-		Padding(16, 16, 16, 16).Gap(12).Children(func() {
+	ui.Column().Key("reader-outline-panel").
+		Style(style.Width(244), style.Radius(10), style.Background(panelBg), style.BorderWidth(0.5), style.BorderColor(pal.prefsCardBorder), style.Shadow(style.BoxShadow{X: 0, Y: 4, Blur: 16, Spread: 0, Color: pal.prefsCardShadow}), style.Padding(16, 16, 16, 16), style.Gap(12)).Children(func() {
 		// Article title at top of outline (editorial style).
-		ui.Text(c, a.fallbackTitle(art.Title)).
-			Font(macPlanetFont).FontSize(13.5).FontWeight(600).LineHeight(1.35).
-			TextColor(pal.ink).MaxLines(2).Ellipsis("…")
-
+		ui.Text(a.fallbackTitle(art.Title)).
+			Style(style.Font(macPlanetFont), style.FontSize(13.5), style.FontWeight(600), style.LineHeight(1.35), style.TextColor(pal.ink), style.MaxLines(2), style.Ellipsis("…"))
 		// Section header ("TREE" / "目录").
-		ui.Text(c, a.t("reader.outline.tree")).
-			Font(macPlanetFont).FontSize(10.5).FontWeight(600).LetterSpacing(0.08).
-			TextColor(pal.muted)
-
+		ui.Text(a.t("reader.outline.tree")).
+			Style(style.Font(macPlanetFont), style.FontSize(10.5), style.FontWeight(600), style.LetterSpacing(0.08), style.TextColor(pal.muted))
 		// Heading tree (natural height, scrolls only when exceeding max height).
-		ui.Scroll(c.Key("reader-outline-scroll")).TrackScroll(&a.readerOutlineScroll).
-			MaxHeight(340).AlignSelf(ui.Stretch).Children(func() {
-			ui.Column(c).Gap(3).AlignSelf(ui.Stretch).Children(func() {
+		ui.ScrollView().Key("reader-outline-scroll").TrackScroll(a.readerOutlineScroll).
+			Style(style.MaxHeight(340), style.AlignSelf(style.Stretch)).Children(func() {
+			ui.Column().Style(style.Gap(3), style.AlignSelf(style.Stretch)).Children(func() {
 				if len(headings) == 0 {
-					ui.Text(c, a.t("reader.outline.empty")).
-						Font(macPlanetFont).FontSize(12).TextColor(pal.muted)
+					ui.Text(a.t("reader.outline.empty")).
+						Style(style.Font(macPlanetFont), style.FontSize(12), style.TextColor(pal.muted))
 					return
 				}
 				for i, h := range headings {
 					idx := i
 					item := h
-					isActive := idx == activeIdx
+					isActive := func() bool { return idx == activeIdx.Get() }
 					indent := float32(item.Level-minLevel) * 12
 					if indent < 0 {
 						indent = 0
@@ -330,55 +303,36 @@ func (a *App) viewReaderOutlinePanel(c *ui.Context, art *store.Article, headings
 					if indent > 36 {
 						indent = 36
 					}
-
-					row := ui.ButtonBase(c.Key(fmt.Sprintf("reader-toc-%d", idx))).
-						Label(a.tf("reader.outline.jumpTo", item.Title)).AlignSelf(ui.Stretch).
-						Justify(ui.Start).AlignItems(ui.Center).
-						Padding(4, 6, 4, 4+indent).Radius(5).
-						Cursor(ui.CursorPointer).Tooltip(item.Title).
-						Transition(rowHoverTransition)
-					if row.Pressed() {
-						row.Background(pal.active)
-					} else if row.Hovered() {
-						row.Background(pal.hover)
-					}
+					row := ui.ButtonBase().Key(fmt.Sprintf("reader-toc-%d", idx)).
+						Label(a.tf("reader.outline.jumpTo", item.Title)).Style(style.AlignSelf(style.Stretch), style.Justify(style.Start), style.Align(style.Center), style.Padding(4, 6, 4, 4+indent), style.Radius(5), style.Cursor(style.CursorPointer)).Tooltip(item.Title).Style(rowHoverTransition)
+					row.Style(style.Hover(style.Background(pal.hover)), style.Pressed(style.Background(pal.active)))
 					row.Children(func() {
-						ui.Row(c).Gap(5).AlignItems(ui.Center).AlignSelf(ui.Stretch).Children(func() {
-							branchCol := pal.muted.Alpha(0.55)
-							textCol := pal.muted
-							weight := 400
-							if isActive {
-								branchCol = pal.ink
-								textCol = pal.ink
-								weight = 600
-							}
-							ui.Text(c, "└").Font(readerMonoFont).FontSize(11).TextColor(branchCol).NoWrap()
-							ui.Text(c, item.Title).
-								Font(macPlanetFont).FontSize(12.5).FontWeight(weight).
-								TextColor(textCol).MaxLines(1).Ellipsis("…").Grow(1).MinWidth(0)
+						ui.Row().Style(style.Gap(5), style.Align(style.Center), style.AlignSelf(style.Stretch)).Children(func() {
+							ui.Text("└").Style(style.Font(readerMonoFont), style.FontSize(11), style.TextColor(pal.muted.Alpha(.55)), style.When(isActive, style.TextColor(pal.ink)), style.NoWrap(true))
+							ui.Text(item.Title).
+								Style(style.Font(macPlanetFont), style.FontSize(12.5), style.FontWeight(400), style.TextColor(pal.muted), style.When(isActive, style.FontWeight(600), style.TextColor(pal.ink)), style.MaxLines(1), style.Ellipsis("…"), style.Grow(1), style.MinWidth(0))
 						})
 					})
-					if row.Clicked() {
+					row.OnClick(func() {
 						targetY := a.readerHeadingTargetY(idx, headings) - 16
 						if targetY < 0 {
 							targetY = 0
 						}
-						if c.Preferences().ReduceMotion {
-							a.readerScroll.Y = targetY
+						if ui.Untrack(c.Preferences).ReduceMotion {
+							a.readerScroll.ScrollTo(0, targetY)
 						} else {
 							a.readerScroll.ScrollTo(0, targetY, ui.Animation{Duration: motionEnterDuration, Ease: motionEaseOut})
 						}
-					}
+					})
 				}
 			})
 		})
-
 		// Reading progress bar + percentage + estimated read time directly below the directory.
-		ui.Column(c).Gap(8).Padding(4, 0, 0, 0).AlignSelf(ui.Stretch).Shrink(0).Children(func() {
-			ui.Row(c).AlignItems(ui.Center).Gap(10).AlignSelf(ui.Stretch).Children(func() {
+		ui.Column().Style(style.Gap(8), style.Padding(4, 0, 0, 0), style.AlignSelf(style.Stretch), style.NoShrink(true)).Children(func() {
+			ui.Row().Style(style.Align(style.Center), style.Gap(10), style.AlignSelf(style.Stretch)).Children(func() {
 				trackColor := pal.line
 				fillColor := pal.ink
-				ui.Box(c.Key("reader-outline-progress")).Grow(1).Height(12).Draw(func(p *ui.Painter, bounds ui.Rect) {
+				ui.Box().Key("reader-outline-progress").Style(style.Grow(1), style.Height(12)).Draw(func(p *ui.Painter, bounds ui.Rect) {
 					barY := bounds.Y + 2
 					barH := bounds.H - 4
 					// Subtle hatched track background.
@@ -391,7 +345,7 @@ func (a *App) viewReaderOutlinePanel(c *ui.Context, art *store.Article, headings
 						p.StrokePath(&line, 0.75, hatchCol)
 					}
 					// Filled progress bar + leading marker.
-					fillW := bounds.W * progress
+					fillW := bounds.W * progress()
 					if fillW < 3 {
 						fillW = 3
 					}
@@ -400,13 +354,11 @@ func (a *App) viewReaderOutlinePanel(c *ui.Context, art *store.Article, headings
 					}
 					p.Fill(ui.Rect{X: bounds.X, Y: barY, W: fillW, H: barH}, fillColor, 1.5)
 				})
-				ui.Text(c, fmt.Sprintf("%02d%%", pct)).
-					Font(readerMonoFont).FontSize(11.5).FontWeight(500).
-					TextColor(pal.secondary).NoWrap()
+				ui.Text(func() string { return fmt.Sprintf("%02d%%", int(math.Round(float64(progress()*100)))) }).
+					Style(style.Font(readerMonoFont), style.FontSize(11.5), style.FontWeight(500), style.TextColor(pal.secondary), style.NoWrap(true))
 			})
-			ui.Text(c, a.tf("reader.outline.minRead", readMins)).
-				Font(readerMonoFont).FontSize(11).LetterSpacing(0.06).
-				TextColor(pal.muted)
+			ui.Text(a.tf("reader.outline.minRead", readMins)).
+				Style(style.Font(readerMonoFont), style.FontSize(11), style.LetterSpacing(0.06), style.TextColor(pal.muted))
 		})
 	})
 }

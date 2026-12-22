@@ -5,7 +5,9 @@ import (
 	"encoding/json"
 	"slices"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+
 	"windows/internal/lucide"
 	"windows/internal/publisher"
 	"windows/internal/store"
@@ -237,72 +239,71 @@ func (a *App) showPublicationOutcome(outcome publishModalState) {
 	}
 }
 
-func (a *App) viewPublishHistoryButton(c *ui.Context, key string) {
-	if toolbarIconBtn(c, key, lucide.List(), a.t("publish.tasks")).Clicked() {
+func (a *App) viewPublishHistoryButton(key string) {
+	toolbarIconBtn(key, lucide.List(), a.t("publish.tasks")).OnClick(a.action(func() {
 		a.openPlugin(publishTasksPluginID)
-	}
+	}))
 }
 
-func (a *App) viewPublishHistory(c *ui.Context) {
+func (a *App) viewPublishHistory() {
 	state := &a.publicationHistory
 	pal := a.pal
-	macSheet(c, &state.open, macSheetProps{
+	a.macSheet(&state.open, macSheetProps{
 		Title: a.t("publish.tasks"), Width: 520, CancelText: a.t("common.close"), CloseTooltip: a.t("common.close"),
 	}, pal, func() {
 		for _, job := range a.publicationJobs {
 			if job.Task.TaskID == state.taskID {
-				a.viewPublishTaskDetails(c, job)
+				a.viewPublishTaskDetails(job)
 				return
 			}
 		}
 		if len(a.publicationJobs) == 0 {
-			ui.Text(c, a.t("publish.tasks.empty")).Font(macPlanetFont).FontSize(13).TextColor(pal.muted)
+			ui.Text(a.t("publish.tasks.empty")).Style(s.Font(macPlanetFont), s.FontSize(13), s.TextColor(pal.muted))
 			return
 		}
 		jobs := slices.Clone(a.publicationJobs)
 		slices.Reverse(jobs)
 		slices.SortStableFunc(jobs, func(x, y store.PublishJob) int { return cmp.Compare(y.Task.UpdatedAt, x.Task.UpdatedAt) })
-		ui.Scroll(c).Height(280).AlignSelf(ui.Stretch).Children(func() {
-			ui.Column(c).Gap(6).Children(func() {
+		ui.ScrollView().Style(s.Height(280), s.AlignSelf(s.Stretch)).Children(func() {
+			ui.Column().Style(s.Gap(6)).Children(func() {
 				for _, job := range jobs[:min(len(jobs), 50)] {
 					title := a.fallbackTitle(job.Task.Title)
-					row := interactiveRow(c, "publish-job-"+job.Task.TaskID, title, pal.subtle, pal.hover, pal.active)
-					row.Radius(6).Padding(8, 10, 8, 10).Children(func() {
-						ui.Column(c).Gap(3).Grow(1).MinWidth(0).Children(func() {
-							ui.Text(c, title).Font(macPlanetFont).FontSize(13).TextColor(pal.ink).MaxLines(1).Ellipsis("…")
-							ui.Text(c, job.Task.SiteName+" · "+a.publishJobLabel(job)).Font(macPlanetFont).FontSize(11.5).
-								TextColor(pal.muted).MaxLines(1).Ellipsis("…")
+					row := interactiveRow("publish-job-"+job.Task.TaskID, title, pal.subtle, pal.hover, pal.active)
+					row.Style(s.Radius(6)).Style(s.Padding(8, 10, 8, 10)).Children(func() {
+						ui.Column().Style(s.Gap(3), s.Grow(1), s.MinWidth(0)).Children(func() {
+							ui.Text(title).Style(s.Font(macPlanetFont), s.FontSize(13), s.TextColor(pal.ink), s.MaxLines(1), s.Ellipsis("…"))
+							ui.Text(job.Task.SiteName+" · "+a.publishJobLabel(job)).Style(s.Font(macPlanetFont), s.FontSize(11.5), s.TextColor(pal.muted), s.MaxLines(1), s.Ellipsis("…"))
 						})
 					})
-					if row.Clicked() {
+					row.OnClick(a.action(func() {
 						state.taskID = job.Task.TaskID
-					}
+					}))
 				}
 			})
 		})
 	})
 }
 
-func (a *App) viewPublishTaskDetails(c *ui.Context, job store.PublishJob) {
+func (a *App) viewPublishTaskDetails(job store.PublishJob) {
 	task, pal := job.Task, a.pal
-	if macSecondaryButton(c, "publish-history-back", a.t("publish.tasks.back"), pal) {
+	macSecondaryButton("publish-history-back", a.t("publish.tasks.back"), pal).OnClick(a.action(func() {
 		a.publicationHistory.taskID = ""
-	}
-	ui.Text(c, a.fallbackTitle(task.Title)).Font(macPlanetFont).FontSize(16).FontWeight(600).TextColor(pal.ink)
-	ui.Row(c).AlignItems(ui.Center).Gap(8).Children(func() {
-		ui.Text(c, a.t("publish.source."+task.Source)).Font(macPlanetFont).FontSize(12).TextColor(pal.muted)
-		ui.Text(c, a.publishJobLabel(job)).Font(macPlanetFont).FontSize(12).TextColor(pal.ink)
+	}))
+	ui.Text(a.fallbackTitle(task.Title)).Style(s.Font(macPlanetFont), s.FontSize(16), s.FontWeight(600), s.TextColor(pal.ink))
+	ui.Row().Style(s.Align(s.Center), s.Gap(8)).Children(func() {
+		ui.Text(a.t("publish.source."+task.Source)).Style(s.Font(macPlanetFont), s.FontSize(12), s.TextColor(pal.muted))
+		ui.Text(a.publishJobLabel(job)).Style(s.Font(macPlanetFont), s.FontSize(12), s.TextColor(pal.ink))
 	})
-	a.viewAddressRow(c, "publish-history-task-id", a.t("publish.task.id"), task.TaskID, false, pal)
+	a.viewAddressRow("publish-history-task-id", a.t("publish.task.id"), task.TaskID, false, pal)
 	if task.Failure != nil {
-		ui.Text(c, task.Failure.Message).Font(macPlanetFont).FontSize(12).TextColor(pal.danger)
+		ui.Text(task.Failure.Message).Style(s.Font(macPlanetFont), s.FontSize(12), s.TextColor(pal.danger))
 	}
 	if task.Result != nil {
 		if task.Result.Hosted != nil {
-			ui.Text(c, a.t("publish.task.hosted")).Font(macPlanetFont).FontSize(12).TextColor(pal.green)
+			ui.Text(a.t("publish.task.hosted")).Style(s.Font(macPlanetFont), s.FontSize(12), s.TextColor(pal.green))
 		}
 		if task.Result.ArticleURL != "" {
-			a.viewAddressRow(c, "publish-history-article-url", a.t("publish.task.article"), task.Result.ArticleURL, true, pal)
+			a.viewAddressRow("publish-history-article-url", a.t("publish.task.article"), task.Result.ArticleURL, true, pal)
 		}
 	}
 }

@@ -6,6 +6,7 @@ import (
 	"slices"
 
 	"github.com/egoist/mygo/ui"
+
 	"windows/internal/lucide"
 )
 
@@ -29,7 +30,7 @@ type nativePlugin struct {
 	restoreOnStartup           bool
 	open, stop                 func()
 	configure                  func()
-	workspace, dialogs         func(*ui.Context)
+	workspace, dialogs         func()
 	modalOpen                  func() bool
 	settings                   *nativePluginSettings
 	siteSettings               *nativePluginSiteSettings
@@ -39,14 +40,14 @@ type nativePluginSettings struct {
 	tab      int
 	targetID string
 	keywords []string
-	view     func(*ui.Context)
+	view     func()
 	refresh  func()
 }
 
 type nativePluginSiteSettings struct {
 	tab      int
 	keywords []string
-	view     func(*ui.Context)
+	view     func()
 }
 
 func (a *App) registerPublishTasksPlugin() {
@@ -161,7 +162,6 @@ func (a *App) setPluginEnabled(id string, enabled bool) error {
 	if enabled == a.pluginEnabled(plugin) {
 		return nil
 	}
-
 	previousEnabled, previousDisabled := a.enabledPlugins, a.disabledPlugins
 	matchesID := func(value string) bool { return value == id }
 	a.enabledPlugins = slices.DeleteFunc(slices.Clone(previousEnabled), matchesID)
@@ -233,8 +233,8 @@ func (a *App) openPluginConfiguration(plugin nativePlugin) {
 	plugin.configure()
 }
 
-func (a *App) viewPluginWorkspace(c *ui.Context) {
+func (a *App) viewPluginWorkspace() {
 	if plugin, ok := a.pluginByID(a.activePlugin); ok && a.pluginEnabled(plugin) && plugin.workspace != nil {
-		plugin.workspace(c)
+		plugin.workspace()
 	}
 }

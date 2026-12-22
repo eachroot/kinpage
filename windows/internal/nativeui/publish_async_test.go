@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/egoist/mygo/ui"
+
 	"windows/internal/publisher"
 	"windows/internal/store"
 )
@@ -61,9 +62,11 @@ func TestNativeUIPublishGlobalToolbarPillAndStages(t *testing.T) {
 	tt := ui.NewTester(app.View, 1280, 820)
 	tt.Frame()
 	app.selectSite(site1.ID)
+	app.Refresh()
 	tt.Frame()
 	app.triggerPublishSite(site1)
 	app.triggerPublishSite(site2)
+	app.Refresh()
 	tt.Frame()
 	if !tt.HasText("正在生成静态站点…") || !tt.HasText("1 项排队中") || !tt.HasText("发布中") || !tt.HasText("排队中") {
 		t.Fatal("expected the active and queued sites in the toolbar and sidebar")
@@ -71,6 +74,7 @@ func TestNativeUIPublishGlobalToolbarPillAndStages(t *testing.T) {
 
 	backend.publishJobs[0].Stage = int32(publisher.StagePublishingIPNS)
 	app.MarkPublicationJobsDirty()
+	app.Refresh()
 	tt.Frame()
 	if !tt.HasText("正在发布到 IPNS…") {
 		t.Fatal("expected live IPNS stage text in the top toolbar")
@@ -93,6 +97,7 @@ func TestNativeUIPublishGlobalToolbarPillAndStages(t *testing.T) {
 		backend.publishJobs[i].Task.Status = store.PublishCompleted
 	}
 	app.MarkPublicationJobsDirty()
+	app.Refresh()
 	tt.Frame()
 	if app.HasPendingPublications() || tt.HasText("正在发布到 IPNS…") || tt.HasText("发布中") || tt.HasText("排队中") {
 		t.Fatal("expected the active and queued indicators to clear")

@@ -4,43 +4,51 @@ import (
 	"fmt"
 	"strings"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+
 	"windows/internal/lucide"
 	"windows/internal/services"
 )
 
-func (a *App) viewPlausibleConfigSheet(c *ui.Context, pal macPalette, m *integrationsModalState) {
-	if macSheet(c, &m.plausibleModalOpen, macSheetProps{
+func (a *App) viewPlausibleConfigSheet(pal macPalette, m *integrationsModalState) {
+	a.macSheet(&m.plausibleModalOpen, macSheetProps{
 		Title:        a.t("int.srv.plausibleModal"),
 		Width:        480,
 		PrimaryText:  a.t("int.srv.savePlausible"),
 		CancelText:   a.t("common.cancel"),
 		CloseTooltip: a.t("common.close"),
 	}, pal, func() {
-		macInsetCard(c, pal, func() {
-			ui.Row(c).Gap(12).AlignSelf(ui.Stretch).Children(func() {
-				ui.Box(c).Grow(1).MinWidth(0).Children(func() {
-					macField(c, a.t("int.srv.domain"), "", pal, func() { ui.TextInput(c.Key("srv-pl-dom"), &m.plausibleDomain).AlignSelf(ui.Stretch) })
+		macInsetCard(pal, func() {
+			ui.Row().Style(s.Gap(12), s.AlignSelf(s.Stretch)).Children(func() {
+				ui.Box().Style(s.Grow(1), s.MinWidth(0)).Children(func() {
+					macField(a.t("int.srv.domain"), "", pal, func() {
+						a.bindText(&m.plausibleDomain).input().Key("srv-pl-dom").Style(s.AlignSelf(s.Stretch))
+					})
 				})
-				ui.Box(c).Grow(1).MinWidth(0).Children(func() {
-					macField(c, "Script ID", "", pal, func() { ui.TextInput(c.Key("srv-pl-sid"), &m.plausibleScriptID).AlignSelf(ui.Stretch) })
+				ui.Box().Style(s.Grow(1), s.MinWidth(0)).Children(func() {
+					macField("Script ID", "", pal, func() {
+						a.bindText(&m.plausibleScriptID).input().Key("srv-pl-sid").Style(s.AlignSelf(s.Stretch))
+					})
 				})
 			})
-			ui.Row(c).Gap(12).AlignSelf(ui.Stretch).Children(func() {
-				ui.Box(c).Grow(1).MinWidth(0).Children(func() {
-					macField(c, "API Key", "", pal, func() { ui.TextInput(c.Key("srv-pl-tok"), &m.plausibleToken).Password().AlignSelf(ui.Stretch) })
+			ui.Row().Style(s.Gap(12), s.AlignSelf(s.Stretch)).Children(func() {
+				ui.Box().Style(s.Grow(1), s.MinWidth(0)).Children(func() {
+					macField("API Key", "", pal, func() {
+						a.bindText(&m.plausibleToken).input().Password(true).Key("srv-pl-tok").Style(s.AlignSelf(s.Stretch))
+					})
 				})
-				ui.Box(c).Grow(1).MinWidth(0).Children(func() {
-					macField(c, a.t("int.srv.server"), "", pal, func() {
-						ui.TextInput(c.Key("srv-pl-srv"), &m.plausibleServer).Placeholder("https://plausible.io").AlignSelf(ui.Stretch)
+				ui.Box().Style(s.Grow(1), s.MinWidth(0)).Children(func() {
+					macField(a.t("int.srv.server"), "", pal, func() {
+						a.bindText(&m.plausibleServer).input().Placeholder("https://plausible.io").Key("srv-pl-srv").Style(s.AlignSelf(s.Stretch))
 					})
 				})
 			})
 		})
 		if m.err != "" {
-			ui.Text(c, m.err).Font(macPlanetFont).FontSize(12).TextColor(pal.danger)
+			ui.Text(m.err).Style(s.Font(macPlanetFont), s.FontSize(12), s.TextColor(pal.danger))
 		}
-	}) {
+	}, func() {
 		if err := a.backend.ConfigurePlausibleAt(m.siteID, strings.TrimSpace(m.plausibleDomain), strings.TrimSpace(m.plausibleToken), strings.TrimSpace(m.plausibleScriptID), strings.TrimSpace(m.plausibleServer)); err != nil {
 			m.err = err.Error()
 		} else {
@@ -49,25 +57,29 @@ func (a *App) viewPlausibleConfigSheet(c *ui.Context, pal macPalette, m *integra
 			m.msg = a.t("int.srv.savedPlausible")
 			m.plausibleModalOpen = false
 		}
-	}
+	})
 }
 
-func (a *App) viewFilebaseConfigSheet(c *ui.Context, pal macPalette, m *integrationsModalState) {
-	if macSheet(c, &m.filebaseModalOpen, macSheetProps{
+func (a *App) viewFilebaseConfigSheet(pal macPalette, m *integrationsModalState) {
+	a.macSheet(&m.filebaseModalOpen, macSheetProps{
 		Title:        a.t("int.srv.filebaseModal"),
 		Width:        460,
 		PrimaryText:  a.t("int.srv.saveFilebase"),
 		CancelText:   a.t("common.cancel"),
 		CloseTooltip: a.t("common.close"),
 	}, pal, func() {
-		macInsetCard(c, pal, func() {
-			macField(c, a.t("int.srv.filebasePinName"), "", pal, func() { ui.TextInput(c.Key("srv-fb-name"), &m.filebaseBucket).AlignSelf(ui.Stretch) })
-			macField(c, "Filebase Token", "", pal, func() { ui.TextInput(c.Key("srv-fb-tok"), &m.filebaseToken).Password().AlignSelf(ui.Stretch) })
+		macInsetCard(pal, func() {
+			macField(a.t("int.srv.filebasePinName"), "", pal, func() {
+				a.bindText(&m.filebaseBucket).input().Key("srv-fb-name").Style(s.AlignSelf(s.Stretch))
+			})
+			macField("Filebase Token", "", pal, func() {
+				a.bindText(&m.filebaseToken).input().Password(true).Key("srv-fb-tok").Style(s.AlignSelf(s.Stretch))
+			})
 		})
 		if m.err != "" {
-			ui.Text(c, m.err).Font(macPlanetFont).FontSize(12).TextColor(pal.danger)
+			ui.Text(m.err).Style(s.Font(macPlanetFont), s.FontSize(12), s.TextColor(pal.danger))
 		}
-	}) {
+	}, func() {
 		if err := a.backend.ConfigureService(m.siteID, "filebase", strings.TrimSpace(m.filebaseBucket), strings.TrimSpace(m.filebaseToken)); err != nil {
 			m.err = err.Error()
 		} else {
@@ -76,10 +88,10 @@ func (a *App) viewFilebaseConfigSheet(c *ui.Context, pal macPalette, m *integrat
 			m.msg = a.t("int.srv.savedFilebase")
 			m.filebaseModalOpen = false
 		}
-	}
+	})
 }
 
-func (a *App) kinpinStatusLabel(status string) (string, ui.Color) {
+func (a *App) kinpinStatusLabel(status string) (string, s.Color) {
 	pal := a.pal
 	switch strings.ToLower(strings.TrimSpace(status)) {
 	case "pending":
@@ -97,14 +109,14 @@ func (a *App) kinpinStatusLabel(status string) (string, ui.Color) {
 	}
 }
 
-func (a *App) viewKinPinServiceCard(c *ui.Context, pal macPalette, m *integrationsModalState) {
+func (a *App) viewKinPinServiceCard(pal macPalette, m *integrationsModalState) {
 	if !m.kinpinConfigured {
-		if settingsEmptyState(c, "srv-kp-empty-add", lucide.Upload(), a.t("int.srv.kinpinEmpty"), a.t("common.add"), pal) {
+		settingsEmptyState("srv-kp-empty-add", lucide.Upload(), a.t("int.srv.kinpinEmpty"), a.t("common.add"), pal).OnClick(a.action(func() {
 			m.err = ""
 			m.kinpinTestMsg = ""
 			m.kinpinTestErr = ""
 			m.kinpinModalOpen = true
-		}
+		}))
 		return
 	}
 	dotColor := pal.green
@@ -112,15 +124,15 @@ func (a *App) viewKinPinServiceCard(c *ui.Context, pal macPalette, m *integratio
 	if m.kinpinStatus != nil {
 		statusLabel, dotColor = a.kinpinStatusLabel(m.kinpinStatus.Status)
 	}
-	macInsetCard(c, pal, func() {
-		ui.Row(c).AlignItems(ui.Center).Justify(ui.SpaceBetween).Gap(12).AlignSelf(ui.Stretch).Children(func() {
-			ui.Column(c).Gap(3).Grow(1).MinWidth(0).Children(func() {
-				ui.Row(c).AlignItems(ui.Center).Gap(6).Wrap().Children(func() {
-					ui.Box(c).Size(7, 7).Radius(4).Background(dotColor).Shrink(0)
-					ui.Text(c, "KinPin").Font(macPlanetFont).FontSize(13).FontWeight(600).TextColor(pal.prefsInk)
+	macInsetCard(pal, func() {
+		ui.Row().Style(s.Align(s.Center), s.Justify(s.SpaceBetween), s.Gap(12), s.AlignSelf(s.Stretch)).Children(func() {
+			ui.Column().Style(s.Gap(3), s.Grow(1), s.MinWidth(0)).Children(func() {
+				ui.Row().Style(s.Align(s.Center), s.Gap(6), s.Wrap(true)).Children(func() {
+					ui.Box().Style(s.Width(7), s.Height(7), s.Radius(4), s.Background(dotColor), s.NoShrink(true))
+					ui.Text("KinPin").Style(s.Font(macPlanetFont), s.FontSize(13), s.FontWeight(600), s.TextColor(pal.prefsInk))
 					if statusLabel != "" {
-						ui.Box(c).Padding(1, 7, 1, 7).Radius(99).Background(dotColor.Alpha(0.14)).Children(func() {
-							ui.Text(c, statusLabel).Font(macPlanetFont).FontSize(11).FontWeight(500).TextColor(dotColor).NoWrap()
+						ui.Box().Style(s.Padding(1, 7, 1, 7), s.Radius(99), s.Background(dotColor.Alpha(0.14))).Children(func() {
+							ui.Text(statusLabel).Style(s.Font(macPlanetFont), s.FontSize(11), s.FontWeight(500), s.TextColor(dotColor), s.NoWrap(true))
 						})
 					}
 				})
@@ -133,11 +145,11 @@ func (a *App) viewKinPinServiceCard(c *ui.Context, pal macPalette, m *integratio
 					}
 				}
 				if meta != "" {
-					ui.Text(c, meta).Font(macPlanetFont).FontSize(11.5).TextColor(pal.prefsMuted).MaxLines(1).Ellipsis("…")
+					ui.Text(meta).Style(s.Font(macPlanetFont), s.FontSize(11.5), s.TextColor(pal.prefsMuted), s.MaxLines(1), s.Ellipsis("…"))
 				}
 			})
-			ui.Row(c).Gap(6).Shrink(0).Children(func() {
-				if macSecondaryButton(c, "srv-kp-sync", a.t("int.srv.reqKinPinSync"), pal) {
+			ui.Row().Style(s.Gap(6), s.NoShrink(true)).Children(func() {
+				macSecondaryButton("srv-kp-sync", a.t("int.srv.reqKinPinSync"), pal).OnClick(a.action(func() {
 					if st, err := a.backend.RequestKinPinSync(m.siteID); err != nil {
 						m.err = err.Error()
 					} else {
@@ -149,8 +161,8 @@ func (a *App) viewKinPinServiceCard(c *ui.Context, pal macPalette, m *integratio
 						m.err = ""
 						m.msg = a.t("int.srv.reqKinPinDone")
 					}
-				}
-				if macSecondaryButton(c, "srv-kp-status", a.t("int.srv.refreshKinPin"), pal) {
+				}))
+				macSecondaryButton("srv-kp-status", a.t("int.srv.refreshKinPin"), pal).OnClick(a.action(func() {
 					if st, err := a.backend.KinPinStatus(m.siteID); err != nil {
 						m.err = err.Error()
 					} else {
@@ -161,46 +173,45 @@ func (a *App) viewKinPinServiceCard(c *ui.Context, pal macPalette, m *integratio
 						}
 						m.err = ""
 					}
-				}
-				if macSecondaryButton(c, "srv-kp-edit", a.t("common.edit"), pal) {
+				}))
+				macSecondaryButton("srv-kp-edit", a.t("common.edit"), pal).OnClick(a.action(func() {
 					m.err = ""
 					m.kinpinTestMsg = ""
 					m.kinpinTestErr = ""
 					m.kinpinModalOpen = true
-				}
+				}))
 			})
 		})
-
 		if st := m.kinpinStatus; st != nil {
-			prefsHairlineH(c, pal)
-			ui.Column(c).Gap(6).AlignSelf(ui.Stretch).Children(func() {
+			prefsHairlineH(pal)
+			ui.Column().Style(s.Gap(6), s.AlignSelf(s.Stretch)).Children(func() {
 				if st.URL != "" {
 					if st.Current != nil {
-						a.viewAddressRow(c, "srv-kp-url", a.t("int.srv.kinpinHostedURL"), st.URL, true, pal)
+						a.viewAddressRow("srv-kp-url", a.t("int.srv.kinpinHostedURL"), st.URL, true, pal)
 					} else {
-						ui.Text(c, a.t("int.srv.kinpinWaitingFirst")).Font(macPlanetFont).FontSize(11.5).TextColor(pal.prefsMuted)
+						ui.Text(a.t("int.srv.kinpinWaitingFirst")).Style(s.Font(macPlanetFont), s.FontSize(11.5), s.TextColor(pal.prefsMuted))
 					}
 				}
 				if st.Current != nil {
 					if st.Current.URL != "" {
-						a.viewAddressRow(c, "srv-kp-cur-url", a.t("int.srv.kinpinCurrentURL"), st.Current.URL, true, pal)
+						a.viewAddressRow("srv-kp-cur-url", a.t("int.srv.kinpinCurrentURL"), st.Current.URL, true, pal)
 					}
 					if site := a.findSiteByID(m.siteID); site != nil && site.LastPublishedCID != "" {
 						if services.KinPinSiteMatchesCID(*st, site.LastPublishedCID) {
-							ui.Text(c, a.t("int.srv.kinpinMatched")).Font(macPlanetFont).FontSize(11.5).TextColor(pal.green)
+							ui.Text(a.t("int.srv.kinpinMatched")).Style(s.Font(macPlanetFont), s.FontSize(11.5), s.TextColor(pal.green))
 						} else {
-							ui.Text(c, a.t("int.srv.kinpinPendingMatch")).Font(macPlanetFont).FontSize(11.5).TextColor(pal.amber)
+							ui.Text(a.t("int.srv.kinpinPendingMatch")).Style(s.Font(macPlanetFont), s.FontSize(11.5), s.TextColor(pal.amber))
 						}
 					}
 				}
 				if st.Observed != "" && (st.Current == nil || st.Observed != st.Current.Path) {
-					ui.Text(c, a.tf("int.srv.kinpinObserved", st.Observed)).Font(macPlanetFont).FontSize(11.5).TextColor(pal.prefsMuted).MaxLines(1).Ellipsis("…")
+					ui.Text(a.tf("int.srv.kinpinObserved", st.Observed)).Style(s.Font(macPlanetFont), s.FontSize(11.5), s.TextColor(pal.prefsMuted), s.MaxLines(1), s.Ellipsis("…"))
 				}
 				if st.LastError != "" {
-					ui.Text(c, st.LastError).Font(macPlanetFont).FontSize(11.5).TextColor(pal.danger)
+					ui.Text(st.LastError).Style(s.Font(macPlanetFont), s.FontSize(11.5), s.TextColor(pal.danger))
 				}
 				if len(st.Snapshots) > 1 {
-					ui.Text(c, a.tf("int.srv.kinpinSnapshots", len(st.Snapshots))).Font(macPlanetFont).FontSize(11.5).FontWeight(500).TextColor(pal.prefsSecondary)
+					ui.Text(a.tf("int.srv.kinpinSnapshots", len(st.Snapshots))).Style(s.Font(macPlanetFont), s.FontSize(11.5), s.FontWeight(500), s.TextColor(pal.prefsSecondary))
 					start := len(st.Snapshots) - 3
 					if start < 0 {
 						start = 0
@@ -211,50 +222,50 @@ func (a *App) viewKinPinServiceCard(c *ui.Context, pal macPalette, m *integratio
 						if snap.VerifiedAt != "" {
 							label = snap.ID + " · " + snap.VerifiedAt
 						}
-						a.viewAddressRow(c, fmt.Sprintf("srv-kp-snap-%d", i), label, snap.URL, true, pal)
+						a.viewAddressRow(fmt.Sprintf("srv-kp-snap-%d", i), label, snap.URL, true, pal)
 					}
 				}
 			})
 		} else if m.kinpinLastURL != "" {
-			prefsHairlineH(c, pal)
-			ui.Text(c, m.kinpinLastURL).Font(macPlanetFont).FontSize(11.5).TextColor(pal.prefsMuted).MaxLines(1).Ellipsis("…")
+			prefsHairlineH(pal)
+			ui.Text(m.kinpinLastURL).Style(s.Font(macPlanetFont), s.FontSize(11.5), s.TextColor(pal.prefsMuted), s.MaxLines(1), s.Ellipsis("…"))
 		}
 	})
 }
 
-func (a *App) viewKinPinConfigSheet(c *ui.Context, pal macPalette, m *integrationsModalState) {
+func (a *App) viewKinPinConfigSheet(pal macPalette, m *integrationsModalState) {
 	tokenPlaceholder := ""
 	if m.kinpinConfigured {
 		tokenPlaceholder = a.t("int.srv.kinpinTokenKeep")
 	}
-	if macSheet(c, &m.kinpinModalOpen, macSheetProps{
+	a.macSheet(&m.kinpinModalOpen, macSheetProps{
 		Title:        a.t("int.srv.kinpinModal"),
 		Width:        480,
 		PrimaryText:  a.t("int.srv.saveKinPin"),
 		CancelText:   a.t("common.cancel"),
 		CloseTooltip: a.t("common.close"),
 	}, pal, func() {
-		macInsetCard(c, pal, func() {
-			ui.Row(c).Gap(12).AlignSelf(ui.Stretch).Children(func() {
-				ui.Box(c).Grow(1).MinWidth(0).Children(func() {
-					macField(c, a.t("int.srv.kinpinServer"), "", pal, func() {
-						ui.TextInput(c.Key("srv-kp-srv"), &m.kinpinServer).Placeholder(services.DefaultKinPinBaseURL).AutoFocus().AlignSelf(ui.Stretch)
+		macInsetCard(pal, func() {
+			ui.Row().Style(s.Gap(12), s.AlignSelf(s.Stretch)).Children(func() {
+				ui.Box().Style(s.Grow(1), s.MinWidth(0)).Children(func() {
+					macField(a.t("int.srv.kinpinServer"), "", pal, func() {
+						a.bindText(&m.kinpinServer).input().Placeholder(services.DefaultKinPinBaseURL).Key("srv-kp-srv").AutoFocus().Style(s.AlignSelf(s.Stretch))
 					})
 				})
-				ui.Box(c).Grow(1).MinWidth(0).Children(func() {
-					macField(c, a.t("int.srv.kinpinSlug"), "", pal, func() {
-						ui.TextInput(c.Key("srv-kp-slug"), &m.kinpinSlug).Placeholder("puremix").AlignSelf(ui.Stretch)
+				ui.Box().Style(s.Grow(1), s.MinWidth(0)).Children(func() {
+					macField(a.t("int.srv.kinpinSlug"), "", pal, func() {
+						a.bindText(&m.kinpinSlug).input().Placeholder("puremix").Key("srv-kp-slug").Style(s.AlignSelf(s.Stretch))
 					})
 				})
 			})
-			macField(c, a.t("int.srv.kinpinToken"), "", pal, func() {
-				ui.TextInput(c.Key("srv-kp-tok"), &m.kinpinToken).Placeholder(tokenPlaceholder).Password().AlignSelf(ui.Stretch)
+			macField(a.t("int.srv.kinpinToken"), "", pal, func() {
+				a.bindText(&m.kinpinToken).input().Placeholder(tokenPlaceholder).Password(true).Key("srv-kp-tok").Style(s.AlignSelf(s.Stretch))
 			})
-			macField(c, a.t("int.srv.kinpinSource"), "", pal, func() {
-				ui.TextInput(c.Key("srv-kp-src"), &m.kinpinSource).Placeholder(a.t("int.srv.kinpinSourceHint")).AlignSelf(ui.Stretch)
+			macField(a.t("int.srv.kinpinSource"), "", pal, func() {
+				a.bindText(&m.kinpinSource).input().Placeholder(a.t("int.srv.kinpinSourceHint")).Key("srv-kp-src").Style(s.AlignSelf(s.Stretch))
 			})
-			ui.Row(c).Gap(8).AlignItems(ui.Center).AlignSelf(ui.Stretch).Children(func() {
-				if macSecondaryButton(c, "srv-kp-test", a.t("int.srv.testKinPin"), pal) {
+			ui.Row().Style(s.Gap(8), s.Align(s.Center), s.AlignSelf(s.Stretch)).Children(func() {
+				macSecondaryButton("srv-kp-test", a.t("int.srv.testKinPin"), pal).OnClick(a.action(func() {
 					if err := a.backend.TestKinPinConnection(m.siteID, strings.TrimSpace(m.kinpinServer), strings.TrimSpace(m.kinpinToken)); err != nil {
 						m.kinpinTestErr = err.Error()
 						m.kinpinTestMsg = ""
@@ -262,9 +273,9 @@ func (a *App) viewKinPinConfigSheet(c *ui.Context, pal macPalette, m *integratio
 						m.kinpinTestErr = ""
 						m.kinpinTestMsg = a.t("int.srv.testKinPinOk")
 					}
-				}
+				}))
 				if m.kinpinConfigured {
-					if macSecondaryButton(c, "srv-kp-disable", a.t("int.srv.disableKinPin"), pal) {
+					macSecondaryButton("srv-kp-disable", a.t("int.srv.disableKinPin"), pal).OnClick(a.action(func() {
 						if err := a.backend.DisableKinPin(m.siteID); err != nil {
 							m.err = err.Error()
 						} else {
@@ -278,20 +289,20 @@ func (a *App) viewKinPinConfigSheet(c *ui.Context, pal macPalette, m *integratio
 							m.msg = a.t("int.srv.disabledKinPin")
 							m.kinpinModalOpen = false
 						}
-					}
+					}))
 				}
 			})
 			if m.kinpinTestMsg != "" {
-				ui.Text(c, m.kinpinTestMsg).Font(macPlanetFont).FontSize(12).TextColor(pal.green)
+				ui.Text(m.kinpinTestMsg).Style(s.Font(macPlanetFont), s.FontSize(12), s.TextColor(pal.green))
 			}
 			if m.kinpinTestErr != "" {
-				ui.Text(c, m.kinpinTestErr).Font(macPlanetFont).FontSize(12).TextColor(pal.danger)
+				ui.Text(m.kinpinTestErr).Style(s.Font(macPlanetFont), s.FontSize(12), s.TextColor(pal.danger))
 			}
 		})
 		if m.err != "" {
-			ui.Text(c, m.err).Font(macPlanetFont).FontSize(12).TextColor(pal.danger)
+			ui.Text(m.err).Style(s.Font(macPlanetFont), s.FontSize(12), s.TextColor(pal.danger))
 		}
-	}) {
+	}, func() {
 		server := strings.TrimSpace(m.kinpinServer)
 		slug := strings.ToLower(strings.TrimSpace(m.kinpinSlug))
 		source := strings.TrimSpace(m.kinpinSource)
@@ -310,24 +321,26 @@ func (a *App) viewKinPinConfigSheet(c *ui.Context, pal macPalette, m *integratio
 			m.msg = a.t("int.srv.savedKinPin")
 			m.kinpinModalOpen = false
 		}
-	}
+	})
 }
 
-func (a *App) viewPinnableConfigSheet(c *ui.Context, pal macPalette, m *integrationsModalState) {
-	if macSheet(c, &m.pinnableModalOpen, macSheetProps{
+func (a *App) viewPinnableConfigSheet(pal macPalette, m *integrationsModalState) {
+	a.macSheet(&m.pinnableModalOpen, macSheetProps{
 		Title:        a.t("int.srv.pinnableModal"),
 		Width:        460,
 		PrimaryText:  a.t("int.srv.savePinnable"),
 		CancelText:   a.t("common.cancel"),
 		CloseTooltip: a.t("common.close"),
 	}, pal, func() {
-		macInsetCard(c, pal, func() {
-			macField(c, "Pinnable Endpoint", "", pal, func() { ui.TextInput(c.Key("srv-pin-ep"), &m.pinnableEndpoint).AlignSelf(ui.Stretch) })
+		macInsetCard(pal, func() {
+			macField("Pinnable Endpoint", "", pal, func() {
+				a.bindText(&m.pinnableEndpoint).input().Key("srv-pin-ep").Style(s.AlignSelf(s.Stretch))
+			})
 		})
 		if m.err != "" {
-			ui.Text(c, m.err).Font(macPlanetFont).FontSize(12).TextColor(pal.danger)
+			ui.Text(m.err).Style(s.Font(macPlanetFont), s.FontSize(12), s.TextColor(pal.danger))
 		}
-	}) {
+	}, func() {
 		if err := a.backend.ConfigurePinnable(m.siteID, strings.TrimSpace(m.pinnableEndpoint)); err != nil {
 			m.err = err.Error()
 		} else {
@@ -336,5 +349,5 @@ func (a *App) viewPinnableConfigSheet(c *ui.Context, pal macPalette, m *integrat
 			m.msg = a.t("int.srv.savedPinnable")
 			m.pinnableModalOpen = false
 		}
-	}
+	})
 }

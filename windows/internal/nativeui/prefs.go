@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
+
 	"windows/internal/publicgateway"
 	"windows/internal/store"
 	"windows/resources"

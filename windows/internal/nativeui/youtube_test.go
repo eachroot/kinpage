@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
+
 	"windows/internal/feeds"
 	"windows/internal/store"
 )
@@ -34,6 +35,7 @@ func TestNativeUIYouTubeVideoCardRendersAndOpensBrowser(t *testing.T) {
 	tt := ui.NewTester(app.View, 1280, 820)
 	tt.Frame()
 	app.selectSite("s1")
+	app.Refresh()
 	tt.Frame()
 
 	if !tt.HasText("#YouTube") || !tt.HasText("youtu.be/dQw4w9WgXcQ") || !tt.HasText("YouTube API Demo") {

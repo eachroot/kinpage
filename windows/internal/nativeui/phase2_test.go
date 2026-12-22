@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
+
 	"windows/internal/store"
 )
 
@@ -29,6 +30,7 @@ func TestNativeUIPhase2OpenIPFSResourceExternalReloadAndRebuild(t *testing.T) {
 
 	// 1. Open IPFS Resource sheet resolves CID and calls openExternal.
 	app.openIPFSResourceModal()
+	app.Refresh()
 	tt.Frame()
 	app.openIPFSResInput = "planetable.eth"
 	if err := tt.Click("在本地网关打开"); err != nil {
@@ -45,6 +47,7 @@ func TestNativeUIPhase2OpenIPFSResourceExternalReloadAndRebuild(t *testing.T) {
 	// 2. External change flag triggers automatic reload on next frame.
 	fb.sites = append(fb.sites, store.Site{ID: "s2", Name: "Externally Added", Created: time.Now()})
 	app.MarkDirtyExternal()
+	app.Refresh()
 	tt.Frame()
 	if len(app.sites) != 2 {
 		t.Fatalf("expected 2 sites after external dirty reload, got %d", len(app.sites))

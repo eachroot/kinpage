@@ -3,7 +3,9 @@ package nativeui
 import (
 	"strings"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+
 	"windows/internal/lucide"
 )
 
@@ -246,7 +248,6 @@ func (a *App) matchSettingsSearch(query string, items []settingsSearchItem) []se
 }
 
 func (a *App) viewSettingsSearchResults(
-	c *ui.Context,
 	scopeKey string,
 	query string,
 	matches []settingsSearchItem,
@@ -255,25 +256,24 @@ func (a *App) viewSettingsSearchResults(
 	onPickSuggestion func(string),
 ) {
 	pal := a.pal
-	ui.Column(c.Key(scopeKey + "-search-results")).Gap(10).AlignSelf(ui.Stretch).Children(func() {
-		ui.Text(c, a.tf("settings.search.resultCount", len(matches), strings.TrimSpace(query))).
-			Font(macPlanetFont).FontSize(12).TextColor(pal.prefsMuted)
-
+	ui.Column().Key(scopeKey+"-search-results").Style(style.Gap(10), style.AlignSelf(style.Stretch)).Children(func() {
+		ui.Text(a.tf("settings.search.resultCount", len(matches), strings.TrimSpace(query))).
+			Style(style.Font(macPlanetFont), style.FontSize(12), style.TextColor(pal.prefsMuted))
 		if len(matches) == 0 {
-			macInsetCard(c, pal, func() {
-				ui.Column(c).AlignSelf(ui.Stretch).AlignItems(ui.Center).PaddingY(18).Gap(10).Children(func() {
-					ui.Icon(c, lucide.Search()).Size(20, 20).TextColor(pal.prefsMuted)
-					ui.Text(c, a.t("settings.search.emptyTitle")).
-						Font(macPlanetFont).FontSize(13.5).FontWeight(600).TextColor(pal.prefsInk)
-					ui.Text(c, a.t("settings.search.emptyHint")).
-						Font(macPlanetFont).FontSize(12).TextColor(pal.prefsMuted)
+			macInsetCard(pal, func() {
+				ui.Column().Style(style.AlignSelf(style.Stretch), style.Align(style.Center), style.Padding(18, 0, 18, 0), style.Gap(10)).Children(func() {
+					ui.Icon(lucide.Search()).Style(style.Width(20), style.Height(20), style.TextColor(pal.prefsMuted))
+					ui.Text(a.t("settings.search.emptyTitle")).
+						Style(style.Font(macPlanetFont), style.FontSize(13.5), style.FontWeight(600), style.TextColor(pal.prefsInk))
+					ui.Text(a.t("settings.search.emptyHint")).
+						Style(style.Font(macPlanetFont), style.FontSize(12), style.TextColor(pal.prefsMuted))
 					if len(suggestions) > 0 {
-						ui.Row(c).Gap(6).Wrap().AlignItems(ui.Center).Children(func() {
+						ui.Row().Style(style.Gap(6), style.Wrap(true), style.Align(style.Center)).Children(func() {
 							for i, sug := range suggestions {
 								s := sug
-								if macSecondaryButton(c, scopeKey+"-sug-"+s+string(rune('0'+i)), s, pal) {
+								macSecondaryButton(scopeKey+"-sug-"+s+string(rune('0'+i)), s, pal).OnClick(a.action(func() {
 									onPickSuggestion(s)
-								}
+								}))
 							}
 						})
 					}
@@ -281,80 +281,70 @@ func (a *App) viewSettingsSearchResults(
 			})
 			return
 		}
-
-		macInsetCard(c, pal, func() {
+		macInsetCard(pal, func() {
 			for i, item := range matches {
 				it := item
 				if i > 0 {
-					prefsHairlineH(c, pal)
+					prefsHairlineH(pal)
 				}
 				title := a.t(it.titleKey)
 				crumb := a.t(it.groupKey) + " · " + a.t(it.tabKey)
-				row := ui.ButtonBase(c.Key(scopeKey+"-sr-"+it.targetID)).Label(title+" ("+crumb+")").
-					AlignSelf(ui.Stretch).Padding(8, 10, 8, 10).Radius(8).
-					Cursor(ui.CursorPointer).Transition(rowHoverTransition)
-				if row.Hovered() {
-					row.Background(pal.hover)
-				}
+				row := ui.ButtonBase().Key(scopeKey+"-sr-"+it.targetID).Label(title+" ("+crumb+")").
+					Style(style.AlignSelf(style.Stretch), style.Padding(8, 10, 8, 10), style.Radius(8), style.Cursor(style.CursorPointer)).Style(rowHoverTransition)
+				row.Style(style.Hover(style.Background(pal.hover)))
 				row.Children(func() {
-					ui.Row(c).AlignSelf(ui.Stretch).AlignItems(ui.Center).Justify(ui.SpaceBetween).Gap(12).Children(func() {
-						ui.Column(c).Gap(2).Grow(1).MinWidth(0).Children(func() {
-							ui.Row(c).AlignItems(ui.Center).Gap(8).Wrap().Children(func() {
-								ui.Text(c, title).Font(macPlanetFont).FontSize(13).FontWeight(600).TextColor(pal.prefsInk)
-								ui.Box(c).Padding(1, 6, 1, 6).Radius(4).Background(pal.hover).Children(func() {
-									ui.Text(c, crumb).Font(macPlanetFont).FontSize(10.5).TextColor(pal.prefsMuted).NoWrap()
+					ui.Row().Style(style.AlignSelf(style.Stretch), style.Align(style.Center), style.Justify(style.SpaceBetween), style.Gap(12)).Children(func() {
+						ui.Column().Style(style.Gap(2), style.Grow(1), style.MinWidth(0)).Children(func() {
+							ui.Row().Style(style.Align(style.Center), style.Gap(8), style.Wrap(true)).Children(func() {
+								ui.Text(title).Style(style.Font(macPlanetFont), style.FontSize(13), style.FontWeight(600), style.TextColor(pal.prefsInk))
+								ui.Box().Style(style.Padding(1, 6, 1, 6), style.Radius(4), style.Background(pal.hover)).Children(func() {
+									ui.Text(crumb).Style(style.Font(macPlanetFont), style.FontSize(10.5), style.TextColor(pal.prefsMuted), style.NoWrap(true))
 								})
 							})
 							if summary := a.t(it.summaryKey); summary != "" {
-								ui.Text(c, summary).Font(macPlanetFont).FontSize(11.5).TextColor(pal.prefsSecondary).MaxLines(2).Ellipsis("…")
+								ui.Text(summary).Style(style.Font(macPlanetFont), style.FontSize(11.5), style.TextColor(pal.prefsSecondary), style.MaxLines(2), style.Ellipsis("…"))
 							}
 						})
-						ui.Icon(c, lucide.ChevronRight()).Size(14, 14).TextColor(pal.prefsMuted).Shrink(0)
+						ui.Icon(lucide.ChevronRight()).Style(style.Width(14), style.Height(14), style.TextColor(pal.prefsMuted), style.NoShrink(true))
 					})
 				})
-				if row.Clicked() {
+				row.OnClick(a.action(func() {
 					onSelect(it)
-				}
+				}))
 			}
 		})
 	})
 }
 
-func macSettingsReturnButton(c *ui.Context, key, label string, pal macPalette) bool {
-	btn := ui.ButtonBase(c.Key(key)).Label(label).
-		AlignSelf(ui.Stretch).Padding(5, 8, 5, 8).Radius(6).
-		Background(pal.hover).Border(0.5, pal.prefsCardBorder).
-		Cursor(ui.CursorPointer).Transition(rowHoverTransition)
-	if btn.Hovered() {
-		btn.Background(pal.active)
-	}
+func macSettingsReturnButton(key, label string, pal macPalette) ui.Element {
+	btn := ui.ButtonBase().Key(key).Label(label).
+		Style(style.AlignSelf(style.Stretch), style.Padding(5, 8, 5, 8), style.Radius(6), style.Background(pal.hover), style.BorderWidth(0.5), style.BorderColor(pal.prefsCardBorder), style.Cursor(style.CursorPointer)).Style(rowHoverTransition)
+	btn.Style(style.Hover(style.Background(pal.active)))
 	btn.Children(func() {
-		ui.Row(c).AlignItems(ui.Center).Gap(6).Children(func() {
-			ui.Icon(c, lucide.ArrowLeft()).Size(12.5, 12.5).TextColor(pal.prefsInk)
-			ui.Text(c, label).Font(macPlanetFont).FontSize(12).FontWeight(500).TextColor(pal.prefsInk).NoWrap()
+		ui.Row().Style(style.Align(style.Center), style.Gap(6)).Children(func() {
+			ui.Icon(lucide.ArrowLeft()).Style(style.Width(12.5), style.Height(12.5), style.TextColor(pal.prefsInk))
+			ui.Text(label).Style(style.Font(macPlanetFont), style.FontSize(12), style.FontWeight(500), style.TextColor(pal.prefsInk), style.NoWrap(true))
 		})
 	})
-	return btn.Clicked()
+	return btn
 }
 
-func macHighlightCard(c *ui.Context, pal macPalette, highlighted bool, fn func()) {
-	card := ui.Column(c).Gap(12).Padding(16, 18, 16, 18).Radius(10).
-		Background(pal.prefsCard).
-		Shadow(0, 1, 3, 0, pal.prefsCardShadow).
-		AlignSelf(ui.Stretch)
+func macHighlightCard(pal macPalette, highlighted bool, fn func()) {
+	border := pal.prefsCardBorder
+	shadows := []style.BoxShadow{{Y: 1, Blur: 3, Color: pal.prefsCardShadow}}
 	if highlighted {
-		card.Border(0.5, pal.accent).Shadow(0, 0, 0, 2, pal.accent.Alpha(0.18))
-	} else {
-		card.Border(0.5, pal.prefsCardBorder)
+		border = pal.accent
+		shadows = append(shadows, style.BoxShadow{Spread: 2, Color: pal.accent.Alpha(0.18)})
 	}
-	card.Children(fn)
+	ui.Column().Style(
+		style.Gap(12), style.Padding(16, 18, 16, 18), style.Radius(10), style.Background(pal.prefsCard),
+		style.Shadow(shadows), style.AlignSelf(style.Stretch), style.BorderWidth(0.5), style.BorderColor(border),
+	).Children(fn)
 }
 
-func settingsPrerequisiteNote(c *ui.Context, pal macPalette, message string) {
-	ui.Row(c).AlignSelf(ui.Stretch).AlignItems(ui.Center).Gap(8).
-		Padding(8, 12, 8, 12).Radius(8).
-		Background(pal.hover).Border(0.5, pal.prefsCardBorder).Children(func() {
-		ui.Icon(c, lucide.Info()).Size(13.5, 13.5).TextColor(pal.prefsMuted).Shrink(0)
-		ui.Text(c, message).Font(macPlanetFont).FontSize(11.5).TextColor(pal.prefsSecondary).Grow(1).MinWidth(0)
+func settingsPrerequisiteNote(pal macPalette, message string) {
+	ui.Row().Style(style.AlignSelf(style.Stretch), style.Align(style.Center), style.Gap(8), style.Padding(8, 12, 8, 12), style.Radius(8), style.Background(pal.hover), style.BorderWidth(0.5), style.BorderColor(pal.prefsCardBorder)).Children(func() {
+		ui.Icon(lucide.Info()).Style(style.Width(13.5), style.Height(13.5), style.TextColor(pal.prefsMuted), style.NoShrink(true))
+		ui.Text(message).Style(style.Font(macPlanetFont), style.FontSize(11.5), style.TextColor(pal.prefsSecondary), style.Grow(1), style.MinWidth(0))
 	})
 }

@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
+
 	"windows/internal/store"
 )
 
@@ -46,6 +47,7 @@ func TestNativeUIDashboardHeroDraftSiteFilterAndCompose(t *testing.T) {
 		t.Fatalf("failed to return to overview: %v", err)
 	}
 	app.articleFilterSiteID = "s2"
+	app.Refresh()
 	tt.Frame()
 	if err := tt.Click("周末咖啡  ·  生活随笔"); err != nil {
 		t.Fatalf("expected filtered article to be clickable: %v", err)
@@ -119,8 +121,8 @@ func TestDashboardBadgesWallHideAndPersistence(t *testing.T) {
 		t.Fatal("expected active days badge to be rendered on dashboard")
 	}
 	cx, cy := badgeRect.X+badgeRect.W/2, badgeRect.Y+badgeRect.H/2
-	tt.Press(cx, cy)
-	tt.Move(cx+80, cy+12)
+	tt.Press(ui.Point{X: cx, Y: cy}, 0)
+	tt.MoveTo(ui.Point{X: cx + 80, Y: cy + 12})
 	if app.badgeDragOffsets["active_days"] == nil || app.badgeDragOffsets["active_days"].X <= 10 {
 		t.Fatalf("expected live drag offset to follow pointer, got %+v", app.badgeDragOffsets["active_days"])
 	}
@@ -135,9 +137,9 @@ func TestDashboardBadgesWallHideAndPersistence(t *testing.T) {
 	}
 
 	// Complete drag and drop: persists position without falsely opening Achievement Wall.
-	tt.Press(cx, cy)
-	tt.Move(cx+90, cy+10)
-	tt.Release(cx+90, cy+10)
+	tt.Press(ui.Point{X: cx, Y: cy}, 0)
+	tt.MoveTo(ui.Point{X: cx + 90, Y: cy + 10})
+	tt.Release(ui.Point{X: cx + 90, Y: cy + 10})
 	tt.Frame()
 	if app.badgeWallOpen {
 		t.Fatal("dropping a dragged badge must not open the achievement wall")
@@ -171,9 +173,9 @@ func TestDashboardBadgesWallHideAndPersistence(t *testing.T) {
 	tt.Advance(600 * time.Millisecond)
 	badgeRect2, _ := tt.Find("累计写作天数")
 	cx2, cy2 := badgeRect2.X+badgeRect2.W/2, badgeRect2.Y+badgeRect2.H/2
-	tt.Press(cx2, cy2)
-	tt.Move(cx2+70, cy2+6)
-	tt.Release(cx2+70, cy2+6)
+	tt.Press(ui.Point{X: cx2, Y: cy2}, 0)
+	tt.MoveTo(ui.Point{X: cx2 + 70, Y: cy2 + 6})
+	tt.Release(ui.Point{X: cx2 + 70, Y: cy2 + 6})
 	tt.Frame()
 	persistedPos := app.badgePositions["active_days"]
 
@@ -240,6 +242,7 @@ func TestBadgeShowcaseCloseClearsHiddenTitleBar(t *testing.T) {
 	tt := ui.NewTester(app.View, 1280, 820)
 	tt.SetTitleBar(ui.TitleBar{Height: 44, Right: 138})
 	app.badgeWallOpen = true
+	app.Refresh()
 	tt.Frame()
 
 	rect, ok := tt.Find("关闭详情")

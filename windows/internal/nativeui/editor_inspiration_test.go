@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
+
 	"windows/internal/store"
 )
 
@@ -109,7 +110,7 @@ func TestEditorInspirationAnimatesOnTheEditingSideOfSplit(t *testing.T) {
 	if !hasBody {
 		t.Fatal("the editing pane should be available again")
 	}
-	tester.ClickAt(body.X+12, body.Y+16)
+	tester.ClickAt(ui.Point{X: body.X + 12, Y: body.Y + 16})
 	tester.Type("雨停了。")
 	if _, found := tester.Find("摘一颗苹果"); found || app.editorBuffer.String() != "雨停了。" {
 		t.Fatal("clicking into the draft and typing should close the tree and edit the body")

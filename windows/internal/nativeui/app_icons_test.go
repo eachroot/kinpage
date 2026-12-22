@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/egoist/mygo/ui"
+
 	"windows/resources"
 )
 
@@ -42,6 +43,7 @@ func TestAppIconSettingsPersistSelectionAndSyncShortcut(t *testing.T) {
 		}
 	}
 	app.toolsModal.search = "desktop icon"
+	app.Refresh()
 	tt.Frame()
 	if err := tt.Click("App Icon (General · General)"); err != nil {
 		t.Fatalf("open app icon setting from search: %v", err)

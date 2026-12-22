@@ -3,20 +3,44 @@ package nativeui
 import (
 	"strings"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
 // View renders the entire native Planet window.
-func (a *App) View(c *ui.Context) {
+func (a *App) View() {
+	c := ui.Current()
+	a.revision = ui.NewSignal(uint64(0))
+	a.editorFocus = ui.NewSignal("")
+	ui.OnCleanup(func() { a.revision = nil })
+	c.SetThemes(macTheme(false), macTheme(true))
+	applied := ui.NewSignal(windowState{})
+	ui.Watch(func() windowState {
+		return windowState{
+			revision: a.revision.Get(), dark: c.Theme().Dark, size: c.Size().Get(),
+			bar: c.TitleBar().Get(), preferences: c.Preferences(), locale: c.Locale(),
+		}
+	}, func(state, _ windowState) {
+		applied.Set(state)
+		if a.editorInspiration.phase.Peek() != inspirationClosed &&
+			(!a.editing || a.mode != viewSite || a.editorBuffer.Version() != a.editorInspiration.bufferVersion) {
+			a.editorInspiration.phase.Set(inspirationClosed)
+		}
+	})
+	ui.DynamicOn(applied.Get, func(state windowState) { a.renderWindow(state.dark) })
+	a.viewStatusToasts()
+}
+
+func (a *App) renderWindow(dark bool) {
 	a.markdownFrame++
-	a.pal = applyMacPlanetTheme(c)
+	a.pal = paletteFor(dark)
 	if a.loadingInitial {
-		ui.Column(c).Fill().Background(a.pal.canvas).Center().Children(func() {
-			ui.Text(c, a.t("workspace.loading")).Font(macPlanetFont).TextColor(a.pal.muted)
+		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Background(a.pal.canvas), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
+			ui.Text(a.t("workspace.loading")).Style(s.Font(macPlanetFont), s.TextColor(a.pal.muted))
 		})
 		return
 	}
-	a.editorState.Theme = paperEditorTheme(c, a.pal)
+	a.editorState.Theme = paperEditorTheme(a.pal)
 	if !a.loaded || a.externalDirty.Swap(false) {
 		a.Reload()
 	}
@@ -29,124 +53,120 @@ func (a *App) View(c *ui.Context) {
 	a.refreshIPFSStatusIfDirty()
 	a.refreshPublicationJobs()
 	a.finishUpdateOperation()
-	if a.editorInspiration.phase != inspirationClosed &&
-		(!a.editing || a.mode != viewSite || a.editorBuffer.Version() != a.editorInspiration.bufferVersion) {
-		a.editorInspiration.phase = inspirationClosed
-	}
-
 	if !a.anyModalOpen() {
-		if a.editing && c.Shortcut(ui.Ctrl, ui.KeyS) {
-			a.saveCurrentDraft()
+		if a.editing {
+			a.shortcut(ui.Ctrl, ui.KeyS, func() { a.saveCurrentDraft() })
 		}
-		if c.Shortcut(ui.Ctrl, ui.KeyK) {
+		a.shortcut(ui.Ctrl, ui.KeyK, func() {
 			a.openGlobalSearch()
-		}
-		if c.Shortcut(ui.Ctrl, ui.KeyO) {
+		})
+		a.shortcut(ui.Ctrl, ui.KeyO, func() {
 			a.openIPFSResourceModal()
-		}
-		if c.Shortcut(ui.Ctrl, ui.KeyN) {
+		})
+		a.shortcut(ui.Ctrl, ui.KeyN, func() {
 			a.guardUnsaved(func() { a.startNewDraft(a.selectedSiteID) })
-		}
-		if c.Shortcut(ui.Ctrl, ui.KeyD) {
+		})
+		a.shortcut(ui.Ctrl, ui.KeyD, func() {
 			a.openQuickPost()
-		}
-		if c.Shortcut(ui.Ctrl, ui.KeyComma) {
+		})
+		a.shortcut(ui.Ctrl, ui.KeyComma, func() {
 			a.openToolsModal(toolsTabGeneral)
+		})
+		if a.mode == viewSite && !a.editing {
+			a.shortcut(ui.Ctrl, ui.KeyE, func() {
+				if art := a.currentArticle(); art != nil {
+					a.openArticleForEdit(*art)
+				}
+			})
 		}
-		if a.mode == viewSite && !a.editing && c.Shortcut(ui.Ctrl, ui.KeyE) {
-			if art := a.currentArticle(); art != nil {
-				a.openArticleForEdit(*art)
-			}
+		if a.mode != viewOverview {
+			a.shortcut(ui.Ctrl, ui.KeyF, func() {
+				a.listSearchOpen = !a.listSearchOpen
+				if !a.listSearchOpen {
+					a.postSearchQuery = ""
+					a.subSearchQuery = ""
+				}
+			})
 		}
-		if a.mode != viewOverview && c.Shortcut(ui.Ctrl, ui.KeyF) {
-			a.listSearchOpen = !a.listSearchOpen
-			if !a.listSearchOpen {
+		if a.listSearchOpen {
+			a.shortcut(0, ui.KeyEscape, func() {
+				a.listSearchOpen = false
 				a.postSearchQuery = ""
 				a.subSearchQuery = ""
-			}
-		}
-		if a.listSearchOpen && c.Shortcut(0, ui.KeyEscape) {
-			a.listSearchOpen = false
-			a.postSearchQuery = ""
-			a.subSearchQuery = ""
+			})
 		}
 	}
-
 	pal := a.pal
 	// Full-height 3-column macOS NavigationView split geometry:
 	// Column 1 (Sidebar, resizable) | Column 2 (ArticleList) | Column 3 (Article/Editor/Dashboard).
 	renderMain := func() {
-		ui.Column(c).Fill().MinWidth(0).Background(pal.canvas).Children(func() {
+		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.MinWidth(0), s.Background(pal.canvas)).Children(func() {
 			switch a.mode {
 			case viewPlugin:
-				a.viewPluginWorkspace(c)
+				a.viewPluginWorkspace()
 			case viewToday, viewUnread, viewStarred, viewSubscription:
-				a.viewSubscriptionWorkspace(c)
+				a.viewSubscriptionWorkspace()
 			case viewSite:
 				if a.currentSite() != nil {
-					a.viewSiteWorkspace(c)
+					a.viewSiteWorkspace()
 				} else {
-					a.viewDashboardPane(c)
+					a.viewDashboardPane()
 				}
 			default:
-				a.viewDashboardPane(c)
+				a.viewDashboardPane()
 			}
 		})
 	}
-	ui.Row(c).Fill().Background(pal.canvas).Children(func() {
-		a.viewNavRail(c)
-		ui.Box(c).Width(0.5).AlignSelf(ui.Stretch).Background(pal.line).Shrink(0)
-		ui.Box(c).Grow(1).MinWidth(0).AlignSelf(ui.Stretch).Children(func() {
+	ui.Row().Style(s.Width(s.Fill), s.Height(s.Fill), s.Background(pal.canvas)).Children(func() {
+		a.viewNavRail()
+		ui.Box().Style(s.Width(0.5), s.AlignSelf(s.Stretch), s.Background(pal.line), s.NoShrink(true))
+		ui.Box().Style(s.Grow(1), s.MinWidth(0), s.AlignSelf(s.Stretch)).Children(func() {
 			if a.sidebarCollapsed {
 				renderMain()
 			} else {
 				if a.sidebarWidth < 220 {
 					a.sidebarWidth = 228
 				}
-				ui.Split(c.Key("sidebar-split"), &a.sidebarWidth,
-					func() { a.viewSidebar(c) },
+				a.sidebarSize = bindValue(&a.sidebarWidth, a.scheduleLayoutPrefsSave)
+				ui.Split(a.sidebarSize,
+					func() { a.viewSidebar() },
 					renderMain,
-				).SplitReset(228).Fill().Background(pal.canvas)
+				).Reset(228).Key("sidebar-split").Style(s.Width(s.Fill), s.Height(s.Fill), s.Background(pal.canvas))
 			}
 		})
 	})
-
-	a.viewCreateSiteModal(c)
-	a.viewComposePickerModal(c)
-	a.viewBadgeWallModal(c)
-	a.viewYearReviewModal(c)
-	a.viewArticleSettingsModal(c)
-	a.viewMoveArticleSheet(c)
-	a.viewQuickPostModal(c)
-	a.viewDeleteArticleDialog(c)
-	a.viewFollowModal(c)
-	a.viewEditSubscriptionModal(c)
-	a.viewUnfollowDialog(c)
-	a.viewGlobalSearchModal(c)
-	a.viewRelatedArticlesModal(c)
-	a.viewSiteSettingsModal(c)
-	a.viewPublishModal(c)
-	a.viewOfflineModal(c)
-	a.viewOpenIPFSResourceSheet(c)
-	a.viewFoldersModal(c)
-	a.viewRemovedSitesModal(c)
-	a.viewToolsModal(c)
+	a.viewCreateSiteModal()
+	a.viewComposePickerModal()
+	a.viewBadgeWallModal()
+	a.viewYearReviewModal()
+	a.viewArticleSettingsModal()
+	a.viewMoveArticleSheet()
+	a.viewQuickPostModal()
+	a.viewDeleteArticleDialog()
+	a.viewFollowModal()
+	a.viewEditSubscriptionModal()
+	a.viewUnfollowDialog()
+	a.viewGlobalSearchModal()
+	a.viewRelatedArticlesModal()
+	a.viewSiteSettingsModal()
+	a.viewPublishModal()
+	a.viewOfflineModal()
+	a.viewOpenIPFSResourceSheet()
+	a.viewFoldersModal()
+	a.viewRemovedSitesModal()
+	a.viewToolsModal()
 	for _, plugin := range a.plugins {
 		if a.pluginEnabled(plugin) && plugin.dialogs != nil {
-			plugin.dialogs(c)
+			plugin.dialogs()
 		}
 	}
-	a.viewTemplatePreviewSheet(c)
-	a.viewUnsavedDialog(c)
-
+	a.viewTemplatePreviewSheet()
+	a.viewUnsavedDialog()
 	// Release embedded subscription WebView when leaving subscription mode or returning to Reader View.
 	inSubMode := a.mode == viewToday || a.mode == viewUnread || a.mode == viewStarred || a.mode == viewSubscription
 	if (!inSubMode || !a.subShowWebView) && a.subWebView != nil {
 		a.destroySubWebView()
 	}
-
-	a.viewStatusToasts(c)
-
 	a.scheduleLayoutPrefsSave()
 	for key, doc := range a.markdownDocuments {
 		if doc.frame != a.markdownFrame {
@@ -155,26 +175,26 @@ func (a *App) View(c *ui.Context) {
 	}
 }
 
-func (a *App) viewDashboardPane(c *ui.Context) {
-	a.viewDashboardToolbar(c)
-	a.viewDashboard(c)
+func (a *App) viewDashboardPane() {
+	a.viewDashboardToolbar()
+	a.viewDashboard()
 }
 
-func (a *App) viewCreateSiteModal(c *ui.Context) {
+func (a *App) viewCreateSiteModal() {
 	pal := a.pal
-	if macSheet(c, &a.createSiteOpen, macSheetProps{
+	a.macSheet(&a.createSiteOpen, macSheetProps{
 		Title:        a.t("dialog.createSite.title"),
 		Width:        440,
 		PrimaryText:  a.t("common.create"),
 		CancelText:   a.t("common.cancel"),
 		CloseTooltip: a.t("common.close"),
 	}, pal, func() {
-		ui.TextInput(c.Key("modal-site-name"), &a.newSiteName).Placeholder(a.t("dialog.createSite.namePlaceholder")).Label(a.t("dialog.createSite.nameLabel")).AutoFocus().AlignSelf(ui.Stretch)
-		ui.TextArea(c.Key("modal-site-about"), &a.newSiteAbout).Placeholder(a.t("dialog.createSite.aboutPlaceholder")).Label(a.t("dialog.createSite.aboutLabel")).Lines(2, 4).AlignSelf(ui.Stretch)
+		a.bindText(&a.newSiteName).input().Placeholder(a.t("dialog.createSite.namePlaceholder")).Key("modal-site-name").Label(a.t("dialog.createSite.nameLabel")).AutoFocus().Style(s.AlignSelf(s.Stretch))
+		a.bindText(&a.newSiteAbout).area().Placeholder(a.t("dialog.createSite.aboutPlaceholder")).Lines(2, 4).Key("modal-site-about").Label(a.t("dialog.createSite.aboutLabel")).Style(s.AlignSelf(s.Stretch))
 		if a.createSiteError != "" {
-			ui.Text(c, a.createSiteError).Font(macPlanetFont).FontSize(12).TextColor(pal.danger)
+			ui.Text(a.createSiteError).Style(s.Font(macPlanetFont), s.FontSize(12), s.TextColor(pal.danger))
 		}
-	}) {
+	}, func() {
 		name := strings.TrimSpace(a.newSiteName)
 		if name == "" {
 			a.createSiteError = a.t("dialog.createSite.nameRequired")
@@ -190,5 +210,5 @@ func (a *App) viewCreateSiteModal(c *ui.Context) {
 		a.Reload()
 		a.selectSite(site.ID)
 		a.setStatus(a.tf("status.siteCreated", site.Name))
-	}
+	})
 }

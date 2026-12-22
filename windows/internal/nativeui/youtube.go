@@ -4,100 +4,82 @@ import (
 	"fmt"
 	"strings"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+
 	"windows/internal/lucide"
 	"windows/internal/preview"
 )
 
-func (a *App) viewYouTubeCard(c *ui.Context, key string, seg preview.YouTubeSegment, pal macPalette) {
+func (a *App) viewYouTubeCard(key string, seg preview.YouTubeSegment, pal macPalette) {
 	if a.imgLoader == nil {
 		a.imgLoader = newImageLoader()
 	}
 	thumbURL := fmt.Sprintf("https://i.ytimg.com/vi/%s/hqdefault.jpg", seg.VideoID)
 	thumb := a.imgLoader.PeekAsync(thumbURL, a.invalidateWindow)
-
 	title := strings.TrimSpace(seg.Title)
 	if title == "" {
 		title = a.t("reader.youtubeVideo")
 	}
 	shortLink := "youtu.be/" + seg.VideoID
 	ariaLabel := title + " · " + shortLink
-
-	card := ui.ButtonBase(c.Key(key+"-yt")).Label(ariaLabel).
-		AlignSelf(ui.Stretch).Justify(ui.Start).AlignItems(ui.Stretch).
-		Radius(10).Background(pal.prefsCard).
-		Border(0.5, pal.prefsCardBorder).Shadow(0, 2, 8, 0, pal.prefsCardShadow).
-		Clip().Cursor(ui.CursorPointer).Tooltip(seg.WatchURL).
-		Transition(motionMicroTransition)
-
-	hovered := card.Hovered() || card.FocusVisible()
-	if card.Pressed() {
-		card.Border(0.5, pal.accent.Alpha(0.75))
-	} else if hovered {
-		card.Border(0.5, pal.accent.Alpha(0.55))
-	}
-
+	card := ui.ButtonBase().Key(key+"-yt").Label(ariaLabel).
+		Style(s.AlignSelf(s.Stretch), s.Justify(s.Start), s.Align(s.Stretch), s.Radius(10), s.Background(pal.prefsCard), s.BorderWidth(0.5), s.BorderColor(pal.prefsCardBorder), s.Shadow(s.BoxShadow{X: 0, Y: 2, Blur: 8, Spread: 0, Color: pal.prefsCardShadow}), s.Overflow(s.Clip), s.Cursor(s.CursorPointer)).Tooltip(seg.WatchURL).Style(motionMicroTransition)
+	highlight := highlighted(card)
+	hover := s.BorderColor(pal.accent.Alpha(0.55))
+	card.Style(s.Hover(hover), s.FocusVisible(hover), s.Pressed(s.BorderColor(pal.accent.Alpha(0.75))))
 	card.Children(func() {
-		ui.Column(c).Grow(1).AlignSelf(ui.Stretch).Children(func() {
-			// Non-interactive #YouTube video badge strip above the preview stage.
-			ui.Row(c).AlignSelf(ui.Stretch).AlignItems(ui.Center).Justify(ui.SpaceBetween).
-				Padding(7, 12, 7, 12).Background(pal.prefsCard).Children(func() {
-				ui.Row(c).AlignItems(ui.Center).Gap(6).Children(func() {
-					ui.Box(c).Size(6, 6).Radius(3).Background(ui.Hex("#ff3b30")).Shrink(0)
-					ui.Text(c, "#YouTube").Font(macPlanetFont).FontSize(11.5).FontWeight(600).
-						TextColor(pal.prefsMuted).NoWrap()
+		ui.Dynamic(func() {
+			hovered := highlight()
+			ui.Column().Style(s.Grow(1), s.AlignSelf(s.Stretch)).Children(func() {
+				// Non-interactive #YouTube video badge strip above the preview stage.
+				ui.Row().Style(s.AlignSelf(s.Stretch), s.Align(s.Center), s.Justify(s.SpaceBetween), s.Padding(7, 12, 7, 12), s.Background(pal.prefsCard)).Children(func() {
+					ui.Row().Style(s.Align(s.Center), s.Gap(6)).Children(func() {
+						ui.Box().Style(s.Width(6), s.Height(6), s.Radius(3), s.Background(s.Hex("#ff3b30")), s.NoShrink(true))
+						ui.Text("#YouTube").Style(s.Font(macPlanetFont), s.FontSize(11.5), s.FontWeight(600), s.TextColor(pal.prefsMuted), s.NoWrap(true))
+					})
+					ui.Text(a.t("reader.youtubeVideo")).Style(s.Font(macPlanetFont), s.FontSize(11), s.TextColor(pal.prefsMuted), s.NoWrap(true))
 				})
-				ui.Text(c, a.t("reader.youtubeVideo")).Font(macPlanetFont).FontSize(11).
-					TextColor(pal.prefsMuted).NoWrap()
-			})
-			prefsHairlineH(c, pal)
-
-			// 16:9 widescreen preview stage with async thumbnail and centered play cue.
-			ui.Box(c).AlignSelf(ui.Stretch).Height(248).Background(ui.Hex("#141519")).Center().Clip().Children(func() {
-				if thumb != nil {
-					ui.Image(c, thumb).Absolute().Fill().Fit(ui.Cover)
-					// Subtle scrim so the play button remains legible over bright frames.
-					scrimAlpha := float32(0.24)
-					if hovered {
-						scrimAlpha = 0.14
+				prefsHairlineH(pal)
+				// 16:9 widescreen preview stage with async thumbnail and centered play cue.
+				ui.Box().Style(s.AlignSelf(s.Stretch), s.Height(248), s.Background(s.Hex("#141519")), s.Align(s.Center), s.Justify(s.Center), s.Overflow(s.Clip)).Children(func() {
+					if thumb != nil {
+						ui.Image(func() ui.ImageSource { return thumb }).Fit(ui.Cover).Style(s.Position(s.Absolute), s.Width(s.Fill), s.Height(s.Fill))
+						// Subtle scrim so the play button remains legible over bright frames.
+						scrimAlpha := float32(0.24)
+						if hovered {
+							scrimAlpha = 0.14
+						}
+						ui.Box().Style(s.Position(s.Absolute), s.Width(s.Fill), s.Height(s.Fill), s.Background(s.RGBA(0, 0, 0, scrimAlpha)))
 					}
-					ui.Box(c).Absolute().Fill().Background(ui.RGBA(0, 0, 0, scrimAlpha))
-				}
-
-				// Centered play button.
-				playBg := ui.RGBA(0, 0, 0, 0.62)
-				if hovered {
-					playBg = pal.accent.Alpha(0.92)
-				}
-				ui.Box(c).Size(54, 54).Radius(27).Background(playBg).
-					Border(0.5, ui.RGBA(255, 255, 255, 0.28)).Center().Children(func() {
-					ui.Icon(c, lucide.Play()).Size(22, 22).TextColor(ui.Hex("#ffffff")).Translate(1.5, 0)
+					// Centered play button.
+					playBg := s.RGBA(0, 0, 0, 0.62)
+					if hovered {
+						playBg = pal.accent.Alpha(0.92)
+					}
+					ui.Box().Style(s.Width(54), s.Height(54), s.Radius(27), s.Background(playBg), s.BorderWidth(0.5), s.BorderColor(s.RGBA(255, 255, 255, 0.28)), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
+						ui.Icon(lucide.Play()).Style(s.Width(22), s.Height(22), s.TextColor(s.Hex("#ffffff"))).Style(s.Translate(1.5, 0))
+					})
 				})
-			})
-
-			// Footer strip with title, short link, and external playback cue.
-			ui.Row(c).AlignSelf(ui.Stretch).AlignItems(ui.Center).Justify(ui.SpaceBetween).
-				Padding(10, 14, 10, 14).Gap(12).Background(pal.prefsCard).Children(func() {
-				ui.Column(c).Grow(1).MinWidth(0).Gap(2).Children(func() {
-					ui.Text(c, title).Font(macPlanetFont).FontSize(13).FontWeight(600).
-						TextColor(pal.prefsInk).MaxLines(1).Ellipsis("…")
-					ui.Text(c, shortLink).Font(macPlanetFont).FontSize(11.5).
-						TextColor(pal.prefsMuted).MaxLines(1).Ellipsis("…")
-				})
-				openColor := pal.secondary
-				if hovered {
-					openColor = pal.accent
-				}
-				ui.Row(c).AlignItems(ui.Center).Gap(5).Shrink(0).Children(func() {
-					ui.Text(c, a.t("reader.openVideo")).Font(macPlanetFont).FontSize(12).FontWeight(500).
-						TextColor(openColor).NoWrap()
-					ui.Icon(c, lucide.ExternalLink()).Size(13, 13).TextColor(openColor)
+				// Footer strip with title, short link, and external playback cue.
+				ui.Row().Style(s.AlignSelf(s.Stretch), s.Align(s.Center), s.Justify(s.SpaceBetween), s.Padding(10, 14, 10, 14), s.Gap(12), s.Background(pal.prefsCard)).Children(func() {
+					ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(2)).Children(func() {
+						ui.Text(title).Style(s.Font(macPlanetFont), s.FontSize(13), s.FontWeight(600), s.TextColor(pal.prefsInk), s.MaxLines(1), s.Ellipsis("…"))
+						ui.Text(shortLink).Style(s.Font(macPlanetFont), s.FontSize(11.5), s.TextColor(pal.prefsMuted), s.MaxLines(1), s.Ellipsis("…"))
+					})
+					openColor := pal.secondary
+					if hovered {
+						openColor = pal.accent
+					}
+					ui.Row().Style(s.Align(s.Center), s.Gap(5), s.NoShrink(true)).Children(func() {
+						ui.Text(a.t("reader.openVideo")).Style(s.Font(macPlanetFont), s.FontSize(12), s.FontWeight(500), s.TextColor(openColor), s.NoWrap(true))
+						ui.Icon(lucide.ExternalLink()).Style(s.Width(13), s.Height(13), s.TextColor(openColor))
+					})
 				})
 			})
 		})
 	})
-
-	if card.Clicked() {
-		a.openSiteURL(c, seg.WatchURL)
-	}
+	card.OnClick(a.action(func() {
+		a.openSiteURL(seg.WatchURL)
+	}))
 }

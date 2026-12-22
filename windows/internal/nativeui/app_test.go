@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
+
 	"windows/internal/applog"
 	"windows/internal/feeds"
 	"windows/internal/ipfs"
@@ -1104,6 +1105,7 @@ func TestNativeUIDashboardAndEditorFlow(t *testing.T) {
 		t.Fatalf("failed to toggle metadata panel: %v", err)
 	}
 	app.newTagInput = "Go Native"
+	app.Refresh()
 	tt.Frame()
 	if err := tt.Click("+ 标签"); err != nil {
 		t.Fatalf("failed to add tag: %v", err)
@@ -1134,6 +1136,7 @@ func TestNativeUIDashboardAndEditorFlow(t *testing.T) {
 
 	// Modify title and save draft with tags.
 	app.editorTitle = "更新后的标题"
+	app.Refresh()
 	tt.Frame()
 	if err := tt.Click("保存草稿"); err != nil {
 		t.Fatalf("failed to click save draft: %v", err)
@@ -1180,6 +1183,7 @@ func TestNativeUIUnsavedGuardAndArticleActions(t *testing.T) {
 	}
 	app.quickPostTitle = "快讯"
 	app.quickPostContent = "刚刚发布"
+	app.Refresh()
 	tt.Frame()
 	if err := tt.Click("立即发布"); err != nil {
 		t.Fatalf("failed to submit quick post: %v", err)
@@ -1216,6 +1220,7 @@ func TestNativeUIUnsavedGuardAndArticleActions(t *testing.T) {
 	app.articleSettingsSlug = "quick-news"
 	app.articleSettingsInNav = true
 	app.articleSettingsWeight = "10"
+	app.Refresh()
 	tt.Frame()
 	if err := tt.Click("保存设置"); err != nil {
 		t.Fatalf("failed to save article settings: %v", err)
@@ -1229,6 +1234,7 @@ func TestNativeUIUnsavedGuardAndArticleActions(t *testing.T) {
 		t.Fatalf("failed to enter editor: %v", err)
 	}
 	app.editorTitle = "未保存的修改"
+	app.Refresh()
 	tt.Frame()
 	if err := tt.Click("写作台"); err != nil {
 		t.Fatalf("failed to click overview: %v", err)
@@ -1258,6 +1264,7 @@ func TestNativeUIEmptyStateAndCreateSite(t *testing.T) {
 	}
 
 	app.newSiteName = "测试新站点"
+	app.Refresh()
 	tt.Frame()
 	if err := tt.Click("创建"); err != nil {
 		t.Fatalf("failed to submit create site modal: %v", err)
@@ -1291,6 +1298,7 @@ func TestNativeUIUnifiedTitleBarToggles(t *testing.T) {
 		t.Fatal("expected global search modal to open from titlebar")
 	}
 	app.searchModalOpen = false
+	app.Refresh()
 	tt.Frame()
 
 	// Collapse and expand sidebar via the unified titlebar toggle.
@@ -1309,6 +1317,7 @@ func TestNativeUIUnifiedTitleBarToggles(t *testing.T) {
 
 	// Switch to site mode and toggle posts list via the unified titlebar.
 	app.selectSite("s1")
+	app.Refresh()
 	tt.Frame()
 	if err := tt.Click("切换文章列表"); err != nil {
 		t.Fatalf("failed to toggle posts list: %v", err)
@@ -1329,6 +1338,7 @@ func TestNativeUIUnifiedTitleBarToggles(t *testing.T) {
 		t.Fatalf("failed to start first draft: %v", err)
 	}
 	app.editorTitle = "第一篇草稿"
+	app.Refresh()
 	tt.Frame()
 	if err := tt.Click("保存草稿"); err != nil {
 		t.Fatalf("failed to save first draft: %v", err)
@@ -1343,6 +1353,7 @@ func TestNativeUIUnifiedTitleBarToggles(t *testing.T) {
 		t.Fatal("expected site settings modal to open from editor view")
 	}
 	app.siteSettings.open = false
+	app.Refresh()
 	tt.Frame()
 
 	// Start a second new draft directly after saving the first draft.

@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
+
 	"windows/internal/store"
 )
 
@@ -25,6 +26,7 @@ func TestWritingCalendarPluginLeavesWritingStatsAvailable(t *testing.T) {
 	if err := app.setPluginEnabled(writingCalendarPluginID, false); err != nil {
 		t.Fatal(err)
 	}
+	app.Refresh()
 	tt.Frame()
 	if _, found := tt.Find("换一版"); found {
 		t.Fatal("the calendar shuffle action remained visible after disabling")

@@ -8,6 +8,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
+
 	"windows/internal/preview"
 	"windows/internal/store"
 )
@@ -80,6 +81,7 @@ func TestArticleReaderRendersFlowchartAndEditorCustomSlug(t *testing.T) {
 	app.editorTitle = "带自定义路径的新文章"
 	app.editorSlug = "Custom-Slug-2026"
 	app.editorMetaOpen = true
+	app.Refresh()
 	tt.Frame()
 	if dir := os.Getenv("PLANET_SNAPSHOT_DIR"); dir != "" {
 		savePNG(t, dir, "editor-draft-slug.png", tt)

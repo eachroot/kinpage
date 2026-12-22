@@ -1,7 +1,9 @@
 package nativeui
 
 import (
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+
 	"windows/internal/lucide"
 )
 
@@ -10,39 +12,33 @@ const navRailWidth float32 = 48
 // viewNavRail renders the fixed leftmost vertical icon rail (Activity Bar),
 // keeping core workspace navigation, quick tools, IPFS node status, and Global
 // Settings always one click away—even when the sidebar drawer is collapsed.
-func (a *App) viewNavRail(c *ui.Context) {
+func (a *App) viewNavRail() {
 	pal := a.pal
 	railBg := pal.prefsSidebar
 	if pal.dark {
 		railBg = pal.prefsSidebar
 	}
-
 	railBtn := func(key string, icon *ui.SVG, label, tip string, active bool) ui.Element {
 		if tip == "" {
 			tip = label
 		}
-		btn := ui.ButtonBase(c.Key(key)).Label(label).
-			Size(34, 34).Radius(8).Center().
-			Cursor(ui.CursorPointer).Tooltip(tip).
-			Transition(rowHoverTransition)
+		btn := ui.ButtonBase().Key(key).Label(label).
+			Style(s.Width(34), s.Height(34), s.Radius(8), s.Align(s.Center), s.Justify(s.Center), s.Cursor(s.CursorPointer)).Tooltip(tip).Style(rowHoverTransition)
 		fg := pal.secondary
 		switch {
 		case active:
 			if pal.dark {
-				btn.Background(ui.RGBA(255, 255, 255, 0.12))
+				btn.Style(s.Background(s.RGBA(255, 255, 255, 0.12)))
 			} else {
-				btn.Background(ui.RGBA(15, 23, 42, 0.08))
+				btn.Style(s.Background(s.RGBA(15, 23, 42, 0.08)))
 			}
 			fg = pal.ink
-		case btn.Pressed():
-			btn.Background(pal.active)
-			fg = pal.ink
-		case btn.Hovered() || btn.FocusVisible():
-			btn.Background(pal.hover)
-			fg = pal.ink
+		default:
+			btn.Style(interactiveBackground(pal))
 		}
+		btn.Style(s.TextColor(fg), s.Hover(s.TextColor(pal.ink)), s.FocusVisible(s.TextColor(pal.ink)), s.Pressed(s.TextColor(pal.ink)))
 		btn.Children(func() {
-			ui.Icon(c, icon).Size(17, 17).TextColor(fg)
+			ui.Icon(icon).Style(s.Width(17), s.Height(17))
 		})
 		return btn
 	}
@@ -54,95 +50,78 @@ func (a *App) viewNavRail(c *ui.Context) {
 			title := a.t(plugin.title)
 			active := a.mode == viewPlugin && a.activePlugin == plugin.id ||
 				plugin.modalOpen != nil && plugin.modalOpen()
-			if railBtn("rail-plugin-"+plugin.id, plugin.icon(), title, title, active).Clicked() {
+			railBtn("rail-plugin-"+plugin.id, plugin.icon(), title, title, active).OnClick(a.action(func() {
 				a.openPlugin(plugin.id)
-			}
+			}))
 		}
 	}
-
-	rail := ui.Column(c.Key("nav-rail")).Width(navRailWidth).Shrink(0).AlignSelf(ui.Stretch).
-		Background(railBg).AlignItems(ui.Center).Padding(8, 0, 10, 0).Gap(6)
+	rail := ui.Column().Key("nav-rail").Style(s.Width(navRailWidth), s.NoShrink(true), s.AlignSelf(s.Stretch), s.Background(railBg), s.Align(s.Center), s.Padding(8, 0, 10, 0), s.Gap(6))
 	rail.Children(func() {
 		// Top primary navigation & quick tools.
 		homeActive := a.mode == viewOverview && !a.toolsModal.open && !a.publicationHistory.open
-		if railBtn("rail-home", lucide.House(), a.t("nav.overview"), a.t("nav.overview"), homeActive).Clicked() {
+		railBtn("rail-home", lucide.House(), a.t("nav.overview"), a.t("nav.overview"), homeActive).OnClick(a.action(func() {
 			a.guardUnsaved(func() {
 				a.mode = viewOverview
 				a.editing = false
 				a.clearStatus()
 				a.Reload()
 			})
-		}
-
+		}))
 		viewPluginButtons(pluginRailWorkspace)
-
-		if railBtn("rail-write", lucide.SquarePen(), a.t("toolbar.writePost"), a.t("toolbar.writePost"), a.editing).Clicked() {
+		railBtn("rail-write", lucide.SquarePen(), a.t("toolbar.writePost"), a.t("toolbar.writePost"), a.editing).OnClick(a.action(func() {
 			if a.mode == viewSite && a.selectedSiteID != "" {
 				siteID := a.selectedSiteID
 				a.guardUnsaved(func() { a.startNewDraft(siteID) })
 			} else {
 				a.guardUnsaved(func() { a.handleDashboardCompose() })
 			}
-		}
-
-		if railBtn("rail-quick-post", lucide.MessageSquarePlus(), a.t("toolbar.quickPost"), a.t("toolbar.quickPost"), a.quickPostOpen).Clicked() {
+		}))
+		railBtn("rail-quick-post", lucide.MessageSquarePlus(), a.t("toolbar.quickPost"), a.t("toolbar.quickPost"), a.quickPostOpen).OnClick(a.action(func() {
 			if a.mode == viewSite && a.selectedSiteID != "" {
 				a.openQuickPostForSite(a.selectedSiteID)
 			} else {
 				a.openQuickPost()
 			}
-		}
-
-		if railBtn("rail-search", lucide.Search(), a.t("toolbar.searchPosts"), a.t("toolbar.searchPosts"), a.searchModalOpen).Clicked() {
+		}))
+		railBtn("rail-search", lucide.Search(), a.t("toolbar.searchPosts"), a.t("toolbar.searchPosts"), a.searchModalOpen).OnClick(a.action(func() {
 			a.openGlobalSearch()
-		}
-
+		}))
 		// Publish Tasks button with live accent dot when a publication is active.
 		_, _, _, _, pubActive := a.activePublishSummary()
-		pubBtn := ui.ButtonBase(c.Key("rail-publish-tasks")).Label(a.t("publish.tasks")).
-			Size(34, 34).Radius(8).Center().
-			Cursor(ui.CursorPointer).Tooltip(a.t("publish.tasks")).
-			Transition(rowHoverTransition)
+		pubBtn := ui.ButtonBase().Key("rail-publish-tasks").Label(a.t("publish.tasks")).
+			Style(s.Width(34), s.Height(34), s.Radius(8), s.Align(s.Center), s.Justify(s.Center), s.Cursor(s.CursorPointer)).Tooltip(a.t("publish.tasks")).Style(rowHoverTransition)
 		pubFg := pal.secondary
 		switch {
 		case a.publicationHistory.open:
 			if pal.dark {
-				pubBtn.Background(ui.RGBA(255, 255, 255, 0.12))
+				pubBtn.Style(s.Background(s.RGBA(255, 255, 255, 0.12)))
 			} else {
-				pubBtn.Background(ui.RGBA(15, 23, 42, 0.08))
+				pubBtn.Style(s.Background(s.RGBA(15, 23, 42, 0.08)))
 			}
 			pubFg = pal.ink
-		case pubBtn.Pressed():
-			pubBtn.Background(pal.active)
-			pubFg = pal.ink
-		case pubBtn.Hovered() || pubBtn.FocusVisible():
-			pubBtn.Background(pal.hover)
-			pubFg = pal.ink
+		default:
+			pubBtn.Style(interactiveBackground(pal))
 		}
+		pubBtn.Style(s.TextColor(pubFg), s.Hover(s.TextColor(pal.ink)), s.FocusVisible(s.TextColor(pal.ink)), s.Pressed(s.TextColor(pal.ink)))
 		pubBtn.Children(func() {
-			ui.Box(c).Size(20, 20).Center().Children(func() {
-				ui.Icon(c, lucide.ListTodo()).Size(17, 17).TextColor(pubFg)
+			ui.Box().Style(s.Width(20), s.Height(20), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
+				ui.Icon(lucide.ListTodo()).Style(s.Width(17), s.Height(17))
 				if pubActive {
-					ui.Box(c).Absolute().Top(0).Right(0).Size(6, 6).Radius(3).Background(pal.accent)
+					ui.Box().Style(s.Position(s.Absolute), s.Top(0), s.Right(0), s.Width(6), s.Height(6), s.Radius(3), s.Background(pal.accent))
 				}
 			})
 		})
-		if pubBtn.Clicked() {
+		pubBtn.OnClick(a.action(func() {
 			a.openPlugin(publishTasksPluginID)
-		}
-
-		ui.Box(c).Width(20).Height(0.5).MarginY(2).Background(pal.line)
-
+		}))
+		ui.Box().Style(s.Width(20), s.Height(0.5), s.Margin(2, 0, 2, 0), s.Background(pal.line))
 		viewPluginButtons(pluginRailTools)
-
 		trashActive := a.toolsModal.open && a.toolsModal.tab == toolsTabTrash
-		if railBtn("rail-trash", lucide.Trash2(), a.t("menu.trash"), a.t("menu.trash"), trashActive).Clicked() {
+		railBtn("rail-trash", lucide.Trash2(), a.t("menu.trash"), a.t("menu.trash"), trashActive).OnClick(a.action(func() {
 			a.openToolsModal(toolsTabTrash)
-		}
-
+		}))
 		// Flexible draggable spacer separating top nav from bottom utilities.
-		ui.Box(c).Grow(1).MinHeight(12).AlignSelf(ui.Stretch).DragWindow()
-
+		ui.Box().Style(s.Grow(1), s.MinHeight(12), s.AlignSelf(s.Stretch)).DragWindow()
 		// Bottom utility group: IPFS status popover + Global Settings.
 		dotColor := pal.green
 		ipfsLabel := a.t("ipfs.online")
@@ -163,101 +142,90 @@ func (a *App) viewNavRail(c *ui.Context) {
 			dotColor = pal.danger
 			ipfsLabel = a.t("ipfs.offline")
 		}
-
-		ipfsBtn := ui.ButtonBase(c.Key("sys-ipfs")).Label(a.t("ipfs.node")).
-			Size(34, 34).Radius(8).Center().
-			Cursor(ui.CursorPointer).Tooltip(ipfsLabel + " · " + a.t("ipfs.viewStatus")).
-			Transition(rowHoverTransition)
+		ipfsBtn := ui.ButtonBase().Key("sys-ipfs").Label(a.t("ipfs.node")).
+			Style(s.Width(34), s.Height(34), s.Radius(8), s.Align(s.Center), s.Justify(s.Center), s.Cursor(s.CursorPointer)).Tooltip(ipfsLabel + " · " + a.t("ipfs.viewStatus")).Style(rowHoverTransition)
 		ipfsFg := pal.secondary
 		if a.ipfsModal.open {
-			ipfsBtn.Background(pal.active)
+			ipfsBtn.Style(s.Background(pal.active))
 			ipfsFg = pal.ink
-		} else if ipfsBtn.Hovered() || ipfsBtn.FocusVisible() {
-			ipfsBtn.Background(pal.hover)
-			ipfsFg = pal.ink
+		} else {
+			ipfsBtn.Style(s.Hover(s.Background(pal.hover)), s.FocusVisible(s.Background(pal.hover)))
 		}
+		ipfsBtn.Style(s.TextColor(ipfsFg), s.Hover(s.TextColor(pal.ink)), s.FocusVisible(s.TextColor(pal.ink)))
 		ipfsBtn.Children(func() {
-			ui.Box(c).Size(20, 20).Center().Children(func() {
-				ui.Icon(c, lucide.Globe()).Size(17, 17).TextColor(ipfsFg)
-				ui.Box(c).Absolute().Bottom(0).Right(0).Size(7, 7).Radius(3.5).
-					Background(dotColor).Border(1.5, railBg)
+			ui.Box().Style(s.Width(20), s.Height(20), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
+				ui.Icon(lucide.Globe()).Style(s.Width(17), s.Height(17))
+				ui.Box().Style(s.Position(s.Absolute), s.Bottom(0), s.Right(0), s.Width(7), s.Height(7), s.Radius(3.5), s.Background(dotColor), s.BorderWidth(1.5), s.BorderColor(railBg))
 			})
 		})
-		if ipfsBtn.Clicked() {
+		ipfsBtn.OnClick(a.action(func() {
 			a.settingsPopoverOpen = false
 			a.ipfsModal.open = !a.ipfsModal.open
 			if a.ipfsModal.open {
 				a.refreshIPFSModal()
 			}
-		}
-
+		}))
 		settingsPlugin, pluginTab := a.pluginForSettingsTab(a.toolsModal.tab)
 		settingsActive := a.settingsPopoverOpen || (a.toolsModal.open && a.toolsModal.tab != toolsTabTrash &&
 			(!pluginTab || settingsPlugin.rail == pluginRailHidden))
 		settingsBtn := railBtn("sidebar-open-settings", lucide.Settings(), a.t("nav.settings"), a.t("nav.appSettings"), settingsActive)
-		if settingsBtn.Clicked() {
+		settingsBtn.OnClick(a.action(func() {
 			a.ipfsModal.open = false
 			a.settingsPopoverOpen = !a.settingsPopoverOpen
-		}
+		}))
 	})
-	ui.PopoverBase(c, rail, &a.ipfsModal.open, func(panel ui.Element) {
-		panel.AttachTo(rail, ui.AnchorBottomLeft, ui.AnchorBottomRight).Margin(0, 0, 0, 1).
-			Padding(6).Radius(10).Background(pal.prefsCard).Border(0.5, pal.prefsCardBorder).
-			Shadow(0, 10, 28, 0, pal.shadowColor).
-			Children(func() {
-				a.viewIPFSPopoverContent(c)
-			})
-	})
-	ui.PopoverBase(c, rail, &a.settingsPopoverOpen, func(panel ui.Element) {
-		panel.AttachTo(rail, ui.AnchorBottomLeft, ui.AnchorBottomRight).Margin(0, 0, 0, 1).
-			Padding(6).Radius(10).Background(pal.prefsCard).Border(0.5, pal.prefsCardBorder).
-			Shadow(0, 10, 28, 0, pal.shadowColor).
-			Children(func() {
-				a.viewRailSettingsPopoverContent(c)
-			})
-	})
+	// Keep both popovers flush with the rail divider.
+	railPopover := func(open *bool, content func()) {
+		ui.PopoverBase(rail, bindValue(open, a.Refresh), func(panel ui.Element) {
+			panel.Style(
+				s.Padding(6), s.Radius(10), s.Background(pal.prefsCard),
+				s.BorderWidth(0.5), s.BorderColor(pal.prefsCardBorder),
+				s.Shadow(s.BoxShadow{Y: 10, Blur: 28, Color: pal.shadowColor}),
+			).Children(content)
+		}, ui.Placement{Side: ui.SideRight, Align: s.End, Offset: -1})
+	}
+	railPopover(&a.ipfsModal.open, a.viewIPFSPopoverContent)
+	railPopover(&a.settingsPopoverOpen, a.viewRailSettingsPopoverContent)
 }
 
-func (a *App) viewRailSettingsPopoverContent(c *ui.Context) {
+func (a *App) viewRailSettingsPopoverContent() {
 	pal := a.pal
 	popRow := func(key string, icon *ui.SVG, label, shortcut string, onClick func()) {
-		row := interactiveRow(c, key, label, ui.Transparent, pal.hover, pal.active).
-			MinHeight(30).Radius(6).Padding(4, 10, 4, 10).
+		row := interactiveRow(key, label, s.Transparent, pal.hover, pal.active).
+			Style(s.MinHeight(30), s.Radius(6), s.Padding(4, 10, 4, 10)).
 			Children(func() {
-				ui.Row(c).AlignItems(ui.Center).Gap(8).Grow(1).MinWidth(0).Children(func() {
+				ui.Row().Style(s.Align(s.Center), s.Gap(8), s.Grow(1), s.MinWidth(0)).Children(func() {
 					if icon != nil {
-						ui.Icon(c, icon).Size(14, 14).TextColor(pal.secondary).Shrink(0)
+						ui.Icon(icon).Style(s.Width(14), s.Height(14), s.TextColor(pal.secondary), s.NoShrink(true))
 					}
-					ui.Text(c, label).Font(macPlanetFont).FontSize(12.5).TextColor(pal.ink).Grow(1).NoWrap()
+					ui.Text(label).Style(s.Font(macPlanetFont), s.FontSize(12.5), s.TextColor(pal.ink), s.Grow(1), s.NoWrap(true))
 					if shortcut != "" {
-						ui.Text(c, shortcut).Font(macPlanetFont).FontSize(11).TextColor(pal.muted).NoWrap().Shrink(0)
+						ui.Text(shortcut).Style(s.Font(macPlanetFont), s.FontSize(11), s.TextColor(pal.muted), s.NoWrap(true), s.NoShrink(true))
 					}
 				})
 			})
-		if row.Clicked() {
+		row.OnClick(a.action(func() {
 			a.settingsPopoverOpen = false
 			onClick()
-		}
+		}))
 	}
-
-	ui.Column(c).Width(200).Padding(2).Gap(4).Children(func() {
+	ui.Column().Style(s.Width(200), s.Padding(2), s.Gap(4)).Children(func() {
 		// Common setting 1: Inline language switcher.
-		ui.Column(c).Padding(4, 6, 4, 6).Gap(6).AlignSelf(ui.Stretch).Children(func() {
-			ui.Row(c).AlignItems(ui.Center).Gap(6).Children(func() {
-				ui.Icon(c, lucide.Globe()).Size(13, 13).TextColor(pal.muted).Shrink(0)
-				ui.Text(c, a.t("menu.language")).Font(macPlanetFont).FontSize(11.5).FontWeight(500).TextColor(pal.muted)
+		ui.Column().Style(s.Padding(4, 6, 4, 6), s.Gap(6), s.AlignSelf(s.Stretch)).Children(func() {
+			ui.Row().Style(s.Align(s.Center), s.Gap(6)).Children(func() {
+				ui.Icon(lucide.Globe()).Style(s.Width(13), s.Height(13), s.TextColor(pal.muted), s.NoShrink(true))
+				ui.Text(a.t("menu.language")).Style(s.Font(macPlanetFont), s.FontSize(11.5), s.FontWeight(500), s.TextColor(pal.muted))
 			})
 			locales := SupportedLocales()
-			trackBg := ui.RGBA(15, 23, 42, 0.055)
-			pillBg := ui.Hex("#ffffff")
-			pillShadow := ui.RGBA(15, 23, 42, 0.08)
+			trackBg := s.RGBA(15, 23, 42, 0.055)
+			pillBg := s.Hex("#ffffff")
+			pillShadow := s.RGBA(15, 23, 42, 0.08)
 			if pal.dark {
-				trackBg = ui.RGBA(255, 255, 255, 0.06)
-				pillBg = ui.RGBA(255, 255, 255, 0.14)
-				pillShadow = ui.RGBA(0, 0, 0, 0.24)
+				trackBg = s.RGBA(255, 255, 255, 0.06)
+				pillBg = s.RGBA(255, 255, 255, 0.14)
+				pillShadow = s.RGBA(0, 0, 0, 0.24)
 			}
-			ui.Row(c.Key("rail-locale-seg")).AlignSelf(ui.Stretch).Padding(2).Radius(7).
-				Background(trackBg).Gap(2).AlignItems(ui.Center).Children(func() {
+			ui.Row().Key("rail-locale-seg").Style(s.AlignSelf(s.Stretch), s.Padding(2), s.Radius(7), s.Background(trackBg), s.Gap(2), s.Align(s.Center)).Children(func() {
 				for _, loc := range locales {
 					label := LocaleDisplayName(loc)
 					active := a.Locale() == loc
@@ -265,48 +233,45 @@ func (a *App) viewRailSettingsPopoverContent(c *ui.Context) {
 					if active {
 						fg = pal.prefsInk
 					}
-					btn := ui.ButtonBase(c.Key("rail-locale-"+string(loc))).Label(label).
-						Grow(1).MinWidth(0).Height(24).Padding(0, 3, 0, 3).Radius(5).
-						Center().Cursor(ui.CursorPointer).Transition(rowHoverTransition)
+					btn := ui.ButtonBase().Key("rail-locale-"+string(loc)).Label(label).
+						Style(s.Grow(1), s.MinWidth(0), s.Height(24), s.Padding(0, 3, 0, 3), s.Radius(5), s.Align(s.Center), s.Justify(s.Center), s.Cursor(s.CursorPointer)).Style(rowHoverTransition)
 					if active {
-						btn.Background(pillBg).Shadow(0, 1, 2, 0, pillShadow)
-					} else if btn.Hovered() || btn.FocusVisible() {
-						btn.Background(pal.hover)
+						btn.Style(s.Background(pillBg)).Style(s.Shadow(s.BoxShadow{X: 0, Y: 1, Blur: 2, Spread: 0, Color: pillShadow}))
+					} else {
+						btn.Style(s.Hover(s.Background(pal.hover)), s.FocusVisible(s.Background(pal.hover)))
 					}
 					btn.Children(func() {
-						txt := ui.Text(c, label).Font(macPlanetFont).FontSize(11).TextColor(fg).NoWrap()
+						txt := ui.Text(label).Style(s.Font(macPlanetFont), s.FontSize(11), s.TextColor(fg), s.NoWrap(true))
 						if active {
-							txt.FontWeight(600)
+							txt.Style(s.FontWeight(600))
 						}
 					})
-					if btn.Clicked() && !active {
-						a.SetLocale(loc)
-						a.setStatus(a.tf("status.languageSwitched", label))
-					}
+					btn.OnClick(a.action(func() {
+						if !active {
+							a.SetLocale(loc)
+							a.setStatus(a.tf("status.languageSwitched", label))
+						}
+					}))
 				}
 			})
 		})
-
 		// Common setting 2: Prevent system sleep toggle.
 		if a.backend != nil {
 			preventSleep := a.backend.PreventSleep()
-			prev := preventSleep
-			ui.Box(c).Padding(4, 6, 4, 6).AlignSelf(ui.Stretch).Children(func() {
-				ui.Checkbox(c.Key("rail-prevent-sleep"), &preventSleep, a.t("menu.preventSleep"))
+
+			ui.Box().Style(s.Padding(4, 6, 4, 6), s.AlignSelf(s.Stretch)).Children(func() {
+				ui.Checkbox(bindValue(&preventSleep, a.action(func() {
+					if err := a.backend.SetPreventSleep(preventSleep); err != nil {
+						a.setError(a.tf("status.preventSleepErr", err.Error()))
+					} else if preventSleep {
+						a.setStatus(a.t("status.preventSleepOn"))
+					} else {
+						a.setStatus(a.t("status.preventSleepOff"))
+					}
+				})), a.t("menu.preventSleep")).Key("rail-prevent-sleep")
 			})
-			if preventSleep != prev {
-				if err := a.backend.SetPreventSleep(preventSleep); err != nil {
-					a.setError(a.tf("status.preventSleepErr", err.Error()))
-				} else if preventSleep {
-					a.setStatus(a.t("status.preventSleepOn"))
-				} else {
-					a.setStatus(a.t("status.preventSleepOff"))
-				}
-			}
 		}
-
-		ui.Box(c).PaddingY(2).AlignSelf(ui.Stretch).Children(func() { hairlineH(c, pal) })
-
+		ui.Box().Style(s.Padding(2, 0, 2, 0), s.AlignSelf(s.Stretch)).Children(func() { hairlineH(pal) })
 		popRow("rail-refresh-data", lucide.RefreshCw(), a.t("menu.refreshData"), "", func() {
 			a.Reload()
 			a.setStatus(a.t("status.dataRefreshed"))
@@ -314,9 +279,7 @@ func (a *App) viewRailSettingsPopoverContent(c *ui.Context) {
 		popRow("rail-check-updates", lucide.Download(), a.t("update.check"), "", func() {
 			a.openToolsModal(toolsTabGeneral)
 		})
-
-		ui.Box(c).PaddingY(2).AlignSelf(ui.Stretch).Children(func() { hairlineH(c, pal) })
-
+		ui.Box().Style(s.Padding(2, 0, 2, 0), s.AlignSelf(s.Stretch)).Children(func() { hairlineH(pal) })
 		popRow("rail-more-settings", lucide.Settings(), a.t("menu.moreSettings"), "Ctrl+,", func() {
 			a.openToolsModal(toolsTabGeneral)
 		})

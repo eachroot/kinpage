@@ -5,7 +5,9 @@ import (
 	"strings"
 	"time"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+
 	"windows/internal/lucide"
 	"windows/internal/publicgateway"
 	"windows/internal/store"
@@ -13,24 +15,27 @@ import (
 
 const macTopBarHeight float32 = 44
 
-func (a *App) topBarHeight(c *ui.Context) float32 {
-	bar := c.TitleBar()
+func (a *App) topBarHeight() float32 {
+	c := ui.Current()
+	bar := c.TitleBar().Peek()
 	if bar.Height > macTopBarHeight {
 		return bar.Height
 	}
 	return macTopBarHeight
 }
 
-func (a *App) topBarRightPad(c *ui.Context) float32 {
-	bar := c.TitleBar()
+func (a *App) topBarRightPad() float32 {
+	c := ui.Current()
+	bar := c.TitleBar().Peek()
 	if bar.Right > 0 {
 		return bar.Right + 10
 	}
 	return 14
 }
 
-func (a *App) topBarLeftPad(c *ui.Context) float32 {
-	bar := c.TitleBar()
+func (a *App) topBarLeftPad() float32 {
+	c := ui.Current()
+	bar := c.TitleBar().Peek()
 	if bar.Left > 0 {
 		return bar.Left + 10
 	}
@@ -39,45 +44,40 @@ func (a *App) topBarLeftPad(c *ui.Context) float32 {
 
 // viewSidebarHeader renders the 44px top bar integrated seamlessly into Column 1 (Sidebar):
 // Brand icon + title on left, Sidebar collapse toggle on right.
-func (a *App) viewSidebarHeader(c *ui.Context) {
+func (a *App) viewSidebarHeader() {
 	pal := a.pal
-	h := a.topBarHeight(c)
+	h := a.topBarHeight()
 	leftPad := float32(12)
-
-	ui.Row(c).Height(h).Shrink(0).AlignSelf(ui.Stretch).AlignItems(ui.Center).Justify(ui.SpaceBetween).
-		Background(pal.sidebar).Padding(0, 8, 0, leftPad).DragWindow().Children(func() {
-		ui.Row(c).AlignItems(ui.Center).Gap(7).Children(func() {
-			ui.Box(c).Size(22, 22).Center().Shrink(0).Children(func() {
-				ui.Icon(c, iconPlanet).Size(17, 17).TextColor(pal.ink)
+	ui.Row().Style(s.Height(h), s.NoShrink(true), s.AlignSelf(s.Stretch), s.Align(s.Center), s.Justify(s.SpaceBetween), s.Background(pal.sidebar), s.Padding(0, 8, 0, leftPad)).DragWindow().Children(func() {
+		ui.Row().Style(s.Align(s.Center), s.Gap(7)).Children(func() {
+			ui.Box().Style(s.Width(22), s.Height(22), s.Align(s.Center), s.Justify(s.Center), s.NoShrink(true)).Children(func() {
+				ui.Icon(iconPlanet).Style(s.Width(17), s.Height(17), s.TextColor(pal.ink))
 			})
-			ui.Text(c, "KinPage").Font(macPlanetFont).FontSize(14).FontWeight(600).TextColor(pal.ink).NoWrap()
+			ui.Text("KinPage").Style(s.Font(macPlanetFont), s.FontSize(14), s.FontWeight(600), s.TextColor(pal.ink), s.NoWrap(true))
 		})
-		if toolbarIconBtn(c, "tb-toggle-sidebar", lucide.PanelLeftClose(), a.t("nav.collapseSidebar")).Clicked() {
+		toolbarIconBtn("tb-toggle-sidebar", lucide.PanelLeftClose(), a.t("nav.collapseSidebar")).OnClick(a.action(func() {
 			a.sidebarCollapsed = true
-		}
+		}))
 	})
 }
 
 // viewListPaneHeader renders the 44px top bar integrated into Column 2 (ArticleListView),
 // matching macOS navigationTitle + navigationSubtitle + filter menu icon.
-func (a *App) viewListPaneHeader(c *ui.Context, title, subtitle string, isSubMode bool) {
+func (a *App) viewListPaneHeader(title, subtitle string, isSubMode bool) {
 	pal := a.pal
-	h := a.topBarHeight(c)
+	h := a.topBarHeight()
 	leftPad := float32(14)
 	if a.sidebarCollapsed {
-		leftPad = a.topBarLeftPad(c)
+		leftPad = a.topBarLeftPad()
 	}
-
-	ui.Row(c).Height(h).Shrink(0).AlignSelf(ui.Stretch).AlignItems(ui.Center).Gap(8).
-		Background(pal.canvas).Padding(0, 10, 0, leftPad).DragWindow().Children(func() {
+	ui.Row().Style(s.Height(h), s.NoShrink(true), s.AlignSelf(s.Stretch), s.Align(s.Center), s.Gap(8), s.Background(pal.canvas), s.Padding(0, 10, 0, leftPad)).DragWindow().Children(func() {
 		if a.sidebarCollapsed {
-			if toolbarIconBtn(c, "tb-expand-sidebar", lucide.PanelLeftOpen(), a.t("nav.expandSidebar")).Clicked() {
+			toolbarIconBtn("tb-expand-sidebar", lucide.PanelLeftOpen(), a.t("nav.expandSidebar")).OnClick(a.action(func() {
 				a.sidebarCollapsed = false
-			}
+			}))
 		}
-		ui.Row(c).AlignItems(ui.Center).Gap(8).Grow(1).MinWidth(0).Children(func() {
-			ui.Text(c, title).Font(macPlanetFont).FontSize(15).FontWeight(600).LetterSpacing(-0.01).
-				TextColor(pal.ink).MaxLines(1).Ellipsis("…").Tooltip(title)
+		ui.Row().Style(s.Align(s.Center), s.Gap(8), s.Grow(1), s.MinWidth(0)).Children(func() {
+			ui.Text(title).Style(s.Font(macPlanetFont), s.FontSize(15), s.FontWeight(600), s.LetterSpacing(-0.01), s.TextColor(pal.ink), s.MaxLines(1), s.Ellipsis("…")).Tooltip(title)
 			if subtitle != "" {
 				pillBg := pal.subtle
 				pillBorder := pal.line
@@ -87,63 +87,59 @@ func (a *App) viewListPaneHeader(c *ui.Context, title, subtitle string, isSubMod
 					pillBorder = pal.accent.Alpha(0.28)
 					pillFg = pal.accent
 				}
-				ui.Box(c).Height(20).Padding(0, 7, 0, 7).Radius(10).
-					Background(pillBg).Border(0.5, pillBorder).
-					Center().Shrink(0).Tooltip(subtitle).Children(func() {
-					ui.Text(c, subtitle).Font(macPlanetFont).FontSize(11).FontWeight(500).
-						FontFeatures("tnum").TextColor(pillFg).NoWrap()
+				ui.Box().Style(s.Height(20), s.Padding(0, 7, 0, 7), s.Radius(10), s.Background(pillBg), s.BorderWidth(0.5), s.BorderColor(pillBorder), s.Align(s.Center), s.Justify(s.Center), s.NoShrink(true)).Tooltip(subtitle).Children(func() {
+					ui.Text(subtitle).Style(s.Font(macPlanetFont), s.FontSize(11), s.FontWeight(500), s.FontFeatures("tnum"), s.TextColor(pillFg), s.NoWrap(true))
 				})
 			}
 		})
-
 		filterColor := pal.secondary
 		if a.listFilter != listFilterAll {
 			filterColor = pal.accent
 		}
-		toolbarIconBtnColored(c, "list-filter-menu", lucide.ListFilter(), filterColor, a.t("filter.tooltip"), pal).Menu(func(m *ui.Menu) {
-			if m.Item(a.t("common.all")).Radio(a.listFilter == listFilterAll && a.starTypeFilter < 0).Chosen() {
+		toolbarIconBtnColored("list-filter-menu", lucide.ListFilter(), filterColor, a.t("filter.tooltip"), pal).Menu(func(m *ui.Menu) {
+			m.Item(a.t("common.all")).Radio(a.listFilter == listFilterAll && a.starTypeFilter < 0).OnClick(a.action(func() {
 				a.listFilter = listFilterAll
 				a.starTypeFilter = -1
-			}
+			}))
 			if isSubMode {
-				if m.Item(a.t("filter.unread")).Radio(a.listFilter == listFilterUnread).Chosen() {
+				m.Item(a.t("filter.unread")).Radio(a.listFilter == listFilterUnread).OnClick(a.action(func() {
 					a.listFilter = listFilterUnread
 					a.starTypeFilter = -1
-				}
-				if m.Item(a.t("filter.starred")).Radio(a.listFilter == listFilterStarred && a.starTypeFilter < 0).Chosen() {
+				}))
+				m.Item(a.t("filter.starred")).Radio(a.listFilter == listFilterStarred && a.starTypeFilter < 0).OnClick(a.action(func() {
 					a.listFilter = listFilterStarred
 					a.starTypeFilter = -1
-				}
+				}))
 			} else {
-				if m.Item(a.t("filter.pages")).Radio(a.listFilter == listFilterPages).Chosen() {
+				m.Item(a.t("filter.pages")).Radio(a.listFilter == listFilterPages).OnClick(a.action(func() {
 					a.listFilter = listFilterPages
 					a.starTypeFilter = -1
-				}
-				if m.Item(a.t("filter.nav")).Radio(a.listFilter == listFilterNav).Chosen() {
+				}))
+				m.Item(a.t("filter.nav")).Radio(a.listFilter == listFilterNav).OnClick(a.action(func() {
 					a.listFilter = listFilterNav
 					a.starTypeFilter = -1
-				}
+				}))
 				m.Separator()
-				if m.Item(a.t("filter.pinned")).Radio(a.listFilter == listFilterPinned).Chosen() {
+				m.Item(a.t("filter.pinned")).Radio(a.listFilter == listFilterPinned).OnClick(a.action(func() {
 					a.listFilter = listFilterPinned
 					a.starTypeFilter = -1
-				}
-				if m.Item(a.t("filter.starred")).Radio(a.listFilter == listFilterStarred && a.starTypeFilter < 0).Chosen() {
+				}))
+				m.Item(a.t("filter.starred")).Radio(a.listFilter == listFilterStarred && a.starTypeFilter < 0).OnClick(a.action(func() {
 					a.listFilter = listFilterStarred
 					a.starTypeFilter = -1
-				}
+				}))
 			}
 			m.Submenu(a.t("star.byType"), func(sm *ui.Menu) {
-				if sm.Item(a.t("star.all")).Radio(a.listFilter == listFilterStarred && a.starTypeFilter < 0).Chosen() {
+				sm.Item(a.t("star.all")).Radio(a.listFilter == listFilterStarred && a.starTypeFilter < 0).OnClick(a.action(func() {
 					a.listFilter = listFilterStarred
 					a.starTypeFilter = -1
-				}
+				}))
 				sm.Separator()
 				for _, opt := range allStarTypes {
-					if sm.Item(a.t(opt.key)).Radio(a.listFilter == listFilterStarred && a.starTypeFilter == opt.id).Chosen() {
+					sm.Item(a.t(opt.key)).Radio(a.listFilter == listFilterStarred && a.starTypeFilter == opt.id).OnClick(a.action(func() {
 						a.listFilter = listFilterStarred
 						a.starTypeFilter = opt.id
-					}
+					}))
 				}
 			})
 			m.Separator()
@@ -151,38 +147,30 @@ func (a *App) viewListPaneHeader(c *ui.Context, title, subtitle string, isSubMod
 			if a.listSearchOpen {
 				searchLabel = a.t("filter.hideSearch")
 			}
-			if m.Item(searchLabel).Shortcut(ui.Ctrl, ui.KeyF).Chosen() {
+			m.Item(searchLabel).Shortcut(ui.Ctrl, ui.KeyF).OnClick(a.action(func() {
 				a.listSearchOpen = !a.listSearchOpen
 				if !a.listSearchOpen {
 					a.postSearchQuery = ""
 					a.subSearchQuery = ""
 				}
-			}
+			}))
 		})
 	})
-	hairlineH(c, pal)
+	hairlineH(pal)
 }
 
-func toolbarLabeledBtn(c *ui.Context, key string, icon *ui.SVG, label, tip string, pal macPalette) ui.Element {
+func toolbarLabeledBtn(key string, icon *ui.SVG, label, tip string, pal macPalette) ui.Element {
 	if tip == "" {
 		tip = label
 	}
-	btn := ui.ButtonBase(c.Key(key)).Label(label).Height(26).Padding(0, 8, 0, 7).Radius(6).
-		Center().Cursor(ui.CursorPointer).Tooltip(tip).Transition(rowHoverTransition)
-	fg := pal.secondary
-	if btn.Pressed() {
-		btn.Background(pal.active)
-		fg = pal.ink
-	} else if btn.Hovered() || btn.FocusVisible() {
-		btn.Background(pal.hover)
-		fg = pal.ink
-	}
+	btn := ui.ButtonBase().Key(key).Label(label).Style(s.Height(26), s.Padding(0, 8, 0, 7), s.Radius(6), s.Align(s.Center), s.Justify(s.Center), s.Cursor(s.CursorPointer)).Tooltip(tip).Style(rowHoverTransition)
+	btn.Style(interactiveBackground(pal), s.TextColor(pal.secondary), s.Hover(s.TextColor(pal.ink)), s.Pressed(s.TextColor(pal.ink)), s.FocusVisible(s.TextColor(pal.ink)))
 	btn.Children(func() {
-		ui.Row(c).AlignItems(ui.Center).Gap(5).Children(func() {
+		ui.Row().Style(s.Align(s.Center), s.Gap(5)).Children(func() {
 			if icon != nil {
-				ui.Icon(c, icon).Size(13.5, 13.5).TextColor(fg).Shrink(0)
+				ui.Icon(icon).Style(s.Width(13.5), s.Height(13.5), s.NoShrink(true))
 			}
-			ui.Text(c, label).Font(macPlanetFont).FontSize(12).FontWeight(500).TextColor(fg).NoWrap()
+			ui.Text(label).Style(s.Font(macPlanetFont), s.FontSize(12), s.FontWeight(500), s.NoWrap(true))
 		})
 	})
 	return btn
@@ -190,44 +178,42 @@ func toolbarLabeledBtn(c *ui.Context, key string, icon *ui.SVG, label, tip strin
 
 // viewDetailToolbar renders the 44px top bar integrated into Column 3
 // (ArticleView / Editor / Dashboard), matching macOS ArticleView.toolbar.
-func (a *App) viewDetailToolbar(c *ui.Context, showBottomBorder bool) {
+func (a *App) viewDetailToolbar(fields *editorFields) {
 	pal := a.pal
-	h := a.topBarHeight(c)
-	rightPad := a.topBarRightPad(c)
+	h := a.topBarHeight()
+	rightPad := a.topBarRightPad()
 	leftPad := float32(10)
 	if a.sidebarCollapsed && (a.mode == viewOverview || a.postsCollapsed) {
-		leftPad = a.topBarLeftPad(c)
+		leftPad = a.topBarLeftPad()
 	}
 
-	stickyTitle, readProgress := a.activeReadingProgress()
-	ui.Row(c).Height(h).Shrink(0).AlignSelf(ui.Stretch).AlignItems(ui.Center).Justify(ui.SpaceBetween).Gap(8).
-		Background(pal.canvas).Padding(0, rightPad, 0, leftPad).DragWindow().Children(func() {
+	ui.Row().Style(s.Height(h), s.NoShrink(true), s.AlignSelf(s.Stretch), s.Align(s.Center), s.Justify(s.SpaceBetween), s.Gap(8), s.Background(pal.canvas), s.Padding(0, rightPad, 0, leftPad)).DragWindow().Children(func() {
 		// Leading group: macOS toolbarPlanetView (always accessible in site/subscription mode).
-		ui.Row(c).AlignItems(ui.Center).Gap(2).Shrink(0).Children(func() {
+		ui.Row().Style(s.Align(s.Center), s.Gap(2), s.NoShrink(true)).Children(func() {
 			if a.sidebarCollapsed && (a.mode == viewOverview || a.postsCollapsed) {
-				if toolbarIconBtn(c, "tb-expand-sidebar", lucide.PanelLeftOpen(), a.t("nav.expandSidebar")).Clicked() {
+				toolbarIconBtn("tb-expand-sidebar", lucide.PanelLeftOpen(), a.t("nav.expandSidebar")).OnClick(a.action(func() {
 					a.sidebarCollapsed = false
-				}
+				}))
 			}
 			if a.mode != viewOverview {
-				if toolbarIconBtn(c, "tb-toggle-posts", lucide.PanelLeft(), a.t("nav.togglePosts")).Clicked() {
+				toolbarIconBtn("tb-toggle-posts", lucide.PanelLeft(), a.t("nav.togglePosts")).OnClick(a.action(func() {
 					a.postsCollapsed = !a.postsCollapsed
-				}
+				}))
 			}
-			a.viewPublishHistoryButton(c, "tb-publish-tasks")
+			a.viewPublishHistoryButton("tb-publish-tasks")
 			if a.mode == viewSite {
 				if site := a.currentSite(); site != nil {
 					siteID := site.ID
-					ui.Box(c).Width(1).Height(16).MarginX(4).Background(pal.line)
-					if toolbarLabeledBtn(c, "site-new-post", lucide.SquarePen(), a.t("toolbar.writePost"), a.t("toolbar.writePost"), pal).Clicked() {
+					ui.Box().Style(s.Width(1), s.Height(16), s.Margin(0, 4, 0, 4), s.Background(pal.line))
+					toolbarLabeledBtn("site-new-post", lucide.SquarePen(), a.t("toolbar.writePost"), a.t("toolbar.writePost"), pal).OnClick(a.action(func() {
 						a.guardUnsaved(func() { a.startNewDraft(siteID) })
-					}
-					if toolbarLabeledBtn(c, "tb-quick-post", lucide.MessageSquarePlus(), a.t("toolbar.quickPost"), a.t("toolbar.quickPost"), pal).Clicked() {
+					}))
+					toolbarLabeledBtn("tb-quick-post", lucide.MessageSquarePlus(), a.t("toolbar.quickPost"), a.t("toolbar.quickPost"), pal).OnClick(a.action(func() {
 						a.openQuickPostForSite(siteID)
-					}
-					if toolbarLabeledBtn(c, "site-settings", lucide.Settings2(), a.t("toolbar.siteSettings"), a.t("toolbar.siteSettings"), pal).Clicked() {
+					}))
+					toolbarLabeledBtn("site-settings", lucide.Settings2(), a.t("toolbar.siteSettings"), a.t("toolbar.siteSettings"), pal).OnClick(a.action(func() {
 						a.openSiteSettings(*site)
-					}
+					}))
 					if !a.editing {
 						label := a.t("toolbar.publishSite")
 						active, queued, stageLabel := a.sitePublishStatus(siteID)
@@ -240,16 +226,18 @@ func (a *App) viewDetailToolbar(c *ui.Context, showBottomBorder bool) {
 							if queued && !active {
 								shortLabel = a.t("publish.badge.queued")
 							}
-							ui.ButtonBase(c.Key("site-publish")).Label(label).
-								Height(26).Padding(0, 8, 0, 7).Radius(6).Center().Tooltip(label).Disabled(true).
+							ui.ButtonBase().Key("site-publish").Label(label).
+								Style(s.Height(26), s.Padding(0, 8, 0, 7), s.Radius(6), s.Align(s.Center), s.Justify(s.Center)).Tooltip(label).Disabled(true).
 								Children(func() {
-									ui.Row(c).AlignItems(ui.Center).Gap(5).Children(func() {
-										spinningLoaderIcon(c, "site-publish-spin", 13.5, pal.accent)
-										ui.Text(c, shortLabel).Font(macPlanetFont).FontSize(12).FontWeight(500).TextColor(pal.accent).NoWrap()
+									ui.Row().Style(s.Align(s.Center), s.Gap(5)).Children(func() {
+										spinningLoaderIcon("site-publish-spin", 13.5, pal.accent)
+										ui.Text(shortLabel).Style(s.Font(macPlanetFont), s.FontSize(12), s.FontWeight(500), s.TextColor(pal.accent), s.NoWrap(true))
 									})
 								})
-						} else if toolbarLabeledBtn(c, "site-publish", lucide.Upload(), label, label, pal).Clicked() {
-							a.triggerPublishSite(*site)
+						} else {
+							toolbarLabeledBtn("site-publish", lucide.Upload(), label, label, pal).OnClick(a.action(func() {
+								a.triggerPublishSite(*site)
+							}))
 						}
 					}
 				}
@@ -257,45 +245,44 @@ func (a *App) viewDetailToolbar(c *ui.Context, showBottomBorder bool) {
 			if a.mode == viewSubscription {
 				if sub := a.currentSubscription(); sub != nil {
 					subURL := sub.URL
-					ui.Box(c).Width(1).Height(16).MarginX(4).Background(pal.line)
-					if toolbarIconBtn(c, "sub-refresh", lucide.RefreshCw(), a.t("toolbar.refreshSub")).Clicked() {
+					ui.Box().Style(s.Width(1), s.Height(16), s.Margin(0, 4, 0, 4), s.Background(pal.line))
+					toolbarIconBtn("sub-refresh", lucide.RefreshCw(), a.t("toolbar.refreshSub")).OnClick(a.action(func() {
 						a.refreshSubscription(subURL)
-					}
-					toolbarIconBtn(c, "sub-more", lucide.Info(), a.t("toolbar.subActions")).Menu(func(m *ui.Menu) {
-						if m.Item(a.t("menu.subMarkAllRead")).Chosen() {
+					}))
+					toolbarIconBtn("sub-more", lucide.Info(), a.t("toolbar.subActions")).Menu(func(m *ui.Menu) {
+						m.Item(a.t("menu.subMarkAllRead")).OnClick(a.action(func() {
 							if err := a.backend.MarkSubscriptionRead(subURL); err != nil {
 								a.setError(a.tf("status.markReadErr", err.Error()))
 							} else {
 								a.Reload()
 								a.setStatus(a.t("status.markedAllRead"))
 							}
-						}
-						if m.Item(a.t("menu.subEdit")).Chosen() {
+						}))
+						m.Item(a.t("menu.subEdit")).OnClick(a.action(func() {
 							a.editSubOldURL = sub.URL
 							a.editSubNewURL = sub.URL
 							a.editSubTitle = sub.CustomTitle
 							a.editSubErr = ""
 							a.editSubOpen = true
-						}
+						}))
 						m.Separator()
-						if m.Item(a.t("menu.subUnfollow")).Danger().Chosen() {
+						m.Item(a.t("menu.subUnfollow")).Danger().OnClick(a.action(func() {
 							a.unfollowURL = sub.URL
 							a.unfollowTitle = subscriptionTitle(*sub)
 							a.unfollowOpen = true
-						}
+						}))
 					})
 				}
 			}
 		})
-
 		// Flexible draggable middle area with global publish status capsule (while
 		// publishing), TTS marquee (while speaking), sticky article title (when
 		// scrolled), or subtle context title.
-		ui.Row(c).Grow(1).MinWidth(12).Height(h).AlignItems(ui.Center).Justify(ui.Center).Gap(8).PaddingX(4).Clip().DragWindow().Children(func() {
-			if a.viewPublishStatusPill(c) {
+		ui.Row().Style(s.Grow(1), s.MinWidth(12), s.Height(h), s.Align(s.Center), s.Justify(s.Center), s.Gap(8), s.Padding(0, 4, 0, 4), s.Overflow(s.Clip)).DragWindow().Children(func() {
+			if a.viewPublishStatusPill() {
 				if a.pluginEnabledByID(articleSpeechPluginID) && a.speaker != nil && a.speaker.Speaking() {
 					if speakingTitle := a.activeSpeakingTitle(); speakingTitle != "" {
-						a.viewTTSMarqueePill(c, speakingTitle)
+						a.viewTTSMarqueePill(speakingTitle)
 					}
 				} else if a.ttsTitle != "" {
 					a.ttsTitle = ""
@@ -304,66 +291,56 @@ func (a *App) viewDetailToolbar(c *ui.Context, showBottomBorder bool) {
 			}
 			if a.pluginEnabledByID(articleSpeechPluginID) && a.speaker != nil && a.speaker.Speaking() {
 				if speakingTitle := a.activeSpeakingTitle(); speakingTitle != "" {
-					a.viewTTSMarqueePill(c, speakingTitle)
+					a.viewTTSMarqueePill(speakingTitle)
 					return
 				}
 			} else if a.ttsTitle != "" {
 				a.ttsTitle = ""
 			}
-			if stickyTitle != "" {
-				ui.Text(c.Key("tb-sticky-title"), stickyTitle).Font(macPlanetFont).FontSize(13).FontWeight(600).
-					TextColor(pal.ink).MaxLines(1).Ellipsis("…").
-					Transition(stickyTitleTransition)
-				return
-			}
-			ctxTitle := ""
-			if a.mode == viewSite {
-				if site := a.currentSite(); site != nil {
-					ctxTitle = a.fallbackTitle(site.Name)
+			ui.DynamicOn(func() string { title, _ := a.activeReadingProgress(); return title }, func(stickyTitle string) {
+				if stickyTitle != "" {
+					ui.Text(stickyTitle).Key("tb-sticky-title").Style(s.Font(macPlanetFont), s.FontSize(13), s.FontWeight(600), s.TextColor(pal.ink), s.MaxLines(1), s.Ellipsis("…")).Style(stickyTitleTransition)
+					return
 				}
-			} else if cur, ok := a.currentSubItem(); ok {
-				ctxTitle = cur.subTitle
-			}
-			if ctxTitle != "" {
-				ui.Text(c.Key("tb-ctx-title"), ctxTitle).Font(macPlanetFont).FontSize(13).FontWeight(500).
-					TextColor(pal.secondary).MaxLines(1).Ellipsis("…")
-			}
+				ctxTitle := ""
+				if a.mode == viewSite {
+					if site := a.currentSite(); site != nil {
+						ctxTitle = a.fallbackTitle(site.Name)
+					}
+				} else if cur, ok := a.currentSubItem(); ok {
+					ctxTitle = cur.subTitle
+				}
+				if ctxTitle != "" {
+					ui.Text(ctxTitle).Key("tb-ctx-title").Style(s.Font(macPlanetFont), s.FontSize(13), s.FontWeight(500), s.TextColor(pal.secondary), s.MaxLines(1), s.Ellipsis("…"))
+				}
+			})
 		})
-
 		// Trailing group: document/mode actions + global search & share.
-		ui.Row(c).AlignItems(ui.Center).Gap(4).Shrink(0).Children(func() {
-			a.viewDetailToolbarActions(c)
+		ui.Row().Style(s.Align(s.Center), s.Gap(4), s.NoShrink(true)).Children(func() {
+			if fields != nil {
+				ui.DynamicOn(func() bool {
+					a.editorState.Version()
+					return fields.title.Get() != a.savedTitle || strings.TrimSpace(fields.slug.Get()) != strings.TrimSpace(a.savedSlug) || a.editorTagsDirty || a.editorBuffer.Modified()
+				}, func(_ bool) { a.viewDetailToolbarActions() })
+			} else {
+				a.viewDetailToolbarActions()
+			}
 			if a.mode != viewOverview {
-				ui.Box(c).Width(1).Height(16).MarginX(2).Background(pal.line)
-				if toolbarIconBtn(c, "tb-search", lucide.Search(), a.t("toolbar.searchPosts")).Clicked() {
+				ui.Box().Style(s.Width(1), s.Height(16), s.Margin(0, 2, 0, 2), s.Background(pal.line))
+				toolbarIconBtn("tb-search", lucide.Search(), a.t("toolbar.searchPosts")).OnClick(a.action(func() {
 					a.openGlobalSearch()
-				}
+				}))
 			}
 		})
 	})
-
-	if showBottomBorder {
-		if readProgress > 0 {
-			ui.Box(c).Height(1.5).AlignSelf(ui.Stretch).Background(pal.line).Children(func() {
-				ui.Row(c).Fill().Children(func() {
-					ui.Box(c).Grow(readProgress).Height(1.5).Background(pal.ink.Alpha(0.58))
-					if rem := 1 - readProgress; rem > 0.001 {
-						ui.Box(c).Grow(rem).Height(1.5)
-					}
-				})
-			})
-		} else {
-			hairlineH(c, pal)
-		}
-	}
+	ui.Show(func() bool { _, p := a.activeReadingProgress(); return p > 0 }, func() {
+		ui.Row().Style(s.Height(1.5), s.NoShrink(true), s.AlignSelf(s.Stretch), s.Background(pal.line)).Children(func() {
+			ui.Box().Style(s.Width(func() s.Length { _, p := a.activeReadingProgress(); return s.Percent(100 * p) }), s.Height(1.5), s.Background(pal.ink.Alpha(0.58)))
+		})
+	}, func() { hairlineH(pal) })
 }
 
-var stickyTitleTransition = ui.ElementTransition{
-	Duration:     180 * time.Millisecond,
-	ExitDuration: 140 * time.Millisecond,
-	Enter:        &ui.Motion{Opacity: 0, Y: 5},
-	Exit:         &ui.Motion{Opacity: 0, Y: -4},
-}
+var stickyTitleTransition = s.Of(ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 180 * time.Millisecond}, ExitDuration: 140 * time.Millisecond}), s.Enter(s.Translate(0, 5), s.Opacity(0)), s.Exit(s.Translate(0, -4), s.Opacity(0)))
 
 func (a *App) activeReadingProgress() (stickyTitle string, progress float32) {
 	const stickyThreshold float32 = 72
@@ -372,22 +349,22 @@ func (a *App) activeReadingProgress() (stickyTitle string, progress float32) {
 		if art == nil {
 			return "", 0
 		}
-		if a.readerScroll.Y > stickyThreshold {
+		if a.readerScroll.Y() > stickyThreshold {
 			stickyTitle = a.fallbackTitle(art.Title)
 		}
-		if a.readerScroll.MaxY > 0 && a.readerScroll.Y > 0 {
-			progress = a.readerScroll.Y / a.readerScroll.MaxY
+		if a.readerScroll.MaxY() > 0 && a.readerScroll.Y() > 0 {
+			progress = a.readerScroll.Y() / a.readerScroll.MaxY()
 		}
 	} else if (a.mode == viewToday || a.mode == viewUnread || a.mode == viewStarred || a.mode == viewSubscription) && !a.subShowWebView {
 		cur, ok := a.currentSubItem()
 		if !ok {
 			return "", 0
 		}
-		if a.subReaderScroll.Y > stickyThreshold {
+		if a.subReaderScroll.Y() > stickyThreshold {
 			stickyTitle = a.fallbackTitle(cur.item.Title)
 		}
-		if a.subReaderScroll.MaxY > 0 && a.subReaderScroll.Y > 0 {
-			progress = a.subReaderScroll.Y / a.subReaderScroll.MaxY
+		if a.subReaderScroll.MaxY() > 0 && a.subReaderScroll.Y() > 0 {
+			progress = a.subReaderScroll.Y() / a.subReaderScroll.MaxY()
 		}
 	}
 	if progress < 0 {
@@ -410,50 +387,50 @@ func (a *App) activeSpeakingTitle() string {
 	return ""
 }
 
-func spinningLoaderIcon(c *ui.Context, key string, size float32, color ui.Color) ui.Element {
-	icon := ui.Icon(c.Key(key), lucide.LoaderCircle()).Size(size, size).TextColor(color).Shrink(0)
-	if !c.Preferences().ReduceMotion {
-		angle := icon.Loop("spin", 900*time.Millisecond, ui.Linear) * 360
-		icon.Rotate(angle)
+func spinningLoaderIcon(key string, size float32, color s.Color) ui.Element {
+	c := ui.Current()
+	icon := ui.Icon(lucide.LoaderCircle()).Key(key).Style(s.Width(size), s.Height(size), s.TextColor(color), s.NoShrink(true))
+	if !ui.Untrack(c.Preferences).ReduceMotion {
+		spin := ui.Loop(900*time.Millisecond, ui.Linear)
+		icon.Style(s.Rotate(func() float32 { return spin.Get() * 360 }))
 	}
 	return icon
 }
 
 // viewWaveText renders a restrained per-character traveling wave for ongoing
 // status text, automatically degrading to static text when Reduce Motion is on.
-func viewWaveText(c *ui.Context, host ui.Element, text string, pal macPalette) {
-	if c.Preferences().ReduceMotion {
-		ui.Text(c, text).Font(macPlanetFont).FontSize(12).FontWeight(500).
-			TextColor(pal.secondary).MaxWidth(180).MaxLines(1).Ellipsis("…")
+func viewWaveText(text string, pal macPalette) {
+	c := ui.Current()
+	if ui.Untrack(c.Preferences).ReduceMotion {
+		ui.Text(text).Style(s.Font(macPlanetFont), s.FontSize(12), s.FontWeight(500), s.TextColor(pal.secondary), s.MaxWidth(180), s.MaxLines(1), s.Ellipsis("…"))
 		return
 	}
-	progress := float64(host.Loop("publish-wave", 2000*time.Millisecond, ui.Linear))
+	loop := ui.Loop(2000*time.Millisecond, ui.Linear)
 	runes := []rune(text)
 	const (
 		stagger = 0.045
 		window  = 0.26
 		liftPx  = 2.2
 	)
-	ui.Row(c).AlignItems(ui.Center).PaddingY(3).MaxWidth(180).Children(func() {
+	ui.Row().Style(s.Align(s.Center), s.Padding(3, 0, 3, 0), s.MaxWidth(180)).Children(func() {
 		for i, r := range runes {
 			if r == ' ' {
-				ui.Box(c).Width(3.5).Shrink(0)
+				ui.Box().Style(s.Width(3.5), s.NoShrink(true))
 				continue
 			}
-			phase := math.Mod(progress-float64(i)*stagger+4.0, 1.0)
-			dy := float32(0)
-			alpha := float32(0.80)
-			if phase < window {
-				wave := math.Sin((phase / window) * math.Pi)
-				dy = float32(-liftPx * wave)
-				alpha = float32(0.80 + 0.20*wave)
-			}
-			ch := ui.Text(c, string(r)).Font(macPlanetFont).FontSize(12).FontWeight(500).
-				TextColor(pal.secondary).NoWrap().Shrink(0)
-			if dy != 0 {
-				ch.Translate(0, dy)
-			}
-			ch.Opacity(alpha)
+			ch := ui.Text(string(r)).Style(s.Font(macPlanetFont), s.FontSize(12), s.FontWeight(500), s.TextColor(pal.secondary), s.NoWrap(true), s.NoShrink(true))
+			ch.Style(s.Dynamic(func() s.Attr {
+				progress := float64(loop.Get())
+				phase := math.Mod(progress-float64(i)*stagger+4.0, 1.0)
+				dy := float32(0)
+				alpha := float32(0.80)
+				if phase < window {
+					wave := math.Sin((phase / window) * math.Pi)
+					dy = float32(-liftPx * wave)
+					alpha = float32(0.80 + 0.20*wave)
+				}
+				return s.Of(s.Translate(0, dy), s.Opacity(alpha))
+			}))
 		}
 	})
 }
@@ -461,7 +438,7 @@ func viewWaveText(c *ui.Context, host ui.Element, text string, pal macPalette) {
 // viewPublishStatusPill renders a global, non-blocking top-toolbar capsule while
 // any site is publishing asynchronously, showing the site name, live stage with
 // a restrained character-wave motion, and queued count across every view.
-func (a *App) viewPublishStatusPill(c *ui.Context) bool {
+func (a *App) viewPublishStatusPill() bool {
 	siteID, siteName, stageLabel, queued, active := a.activePublishSummary()
 	if !active {
 		return false
@@ -470,40 +447,28 @@ func (a *App) viewPublishStatusPill(c *ui.Context) bool {
 	tip := a.tf("publish.pill.tooltip", siteName, stageLabel)
 	pillBg := pal.pillBg
 	pillBorder := pal.accent.Alpha(0.32)
-
-	pill := ui.ButtonBase(c.Key("tb-publish-status")).Label(tip).
-		Height(26).Padding(0, 10, 0, 10).Radius(13).
-		Background(pillBg).Border(0.5, pillBorder).
-		AlignItems(ui.Center).Cursor(ui.CursorPointer).Tooltip(tip).
-		Transition(stickyTitleTransition)
-	switch {
-	case pill.Pressed():
-		pill.Background(pal.active)
-	case pill.Hovered() || pill.FocusVisible():
-		pill.Background(pal.hover)
-		pill.Border(0.5, pal.accent.Alpha(0.55))
-	}
+	pill := ui.ButtonBase().Key("tb-publish-status").Label(tip).
+		Style(s.Height(26), s.Padding(0, 10, 0, 10), s.Radius(13), s.Background(pillBg), s.BorderWidth(0.5), s.BorderColor(pillBorder), s.Align(s.Center), s.Cursor(s.CursorPointer)).Tooltip(tip).Style(stickyTitleTransition)
+	pill.Style(s.Hover(s.Background(pal.hover), s.BorderWidth(0.5), s.BorderColor(pal.accent.Alpha(0.55))), s.FocusVisible(s.Background(pal.hover), s.BorderWidth(0.5), s.BorderColor(pal.accent.Alpha(0.55))), s.Pressed(s.Background(pal.active)))
 	pill.Children(func() {
-		ui.Row(c).AlignItems(ui.Center).Gap(6).Children(func() {
-			ui.Box(c).Size(6, 6).Radius(3).Background(pal.accent).Shrink(0)
+		ui.Row().Style(s.Align(s.Center), s.Gap(6)).Children(func() {
+			ui.Box().Style(s.Width(6), s.Height(6), s.Radius(3), s.Background(pal.accent), s.NoShrink(true))
 			if !(a.mode == viewSite && a.selectedSiteID == siteID) {
-				ui.Text(c, siteName).Font(macPlanetFont).FontSize(12).FontWeight(600).
-					TextColor(pal.ink).MaxWidth(120).MaxLines(1).Ellipsis("…")
-				ui.Text(c, "·").Font(macPlanetFont).FontSize(12).TextColor(pal.muted).NoWrap().Shrink(0)
+				ui.Text(siteName).Style(s.Font(macPlanetFont), s.FontSize(12), s.FontWeight(600), s.TextColor(pal.ink), s.MaxWidth(120), s.MaxLines(1), s.Ellipsis("…"))
+				ui.Text("·").Style(s.Font(macPlanetFont), s.FontSize(12), s.TextColor(pal.muted), s.NoWrap(true), s.NoShrink(true))
 			}
-			viewWaveText(c, pill, stageLabel, pal)
+			viewWaveText(stageLabel, pal)
 			if queued > 0 {
-				ui.Box(c).PaddingX(5).PaddingY(1).Radius(8).Background(pal.accent.Alpha(0.14)).Center().Shrink(0).Children(func() {
-					ui.Text(c, a.tf("publish.pill.queued", queued)).Font(macPlanetFont).FontSize(10.5).FontWeight(600).
-						TextColor(pal.accent).NoWrap()
+				ui.Box().Style(s.Padding(1, 5, 1, 5), s.Radius(8), s.Background(pal.accent.Alpha(0.14)), s.Align(s.Center), s.Justify(s.Center), s.NoShrink(true)).Children(func() {
+					ui.Text(a.tf("publish.pill.queued", queued)).Style(s.Font(macPlanetFont), s.FontSize(10.5), s.FontWeight(600), s.TextColor(pal.accent), s.NoWrap(true))
 				})
 			}
 		})
 	})
-	if pill.Clicked() {
+	pill.OnClick(a.action(func() {
 		targetID := siteID
 		a.guardUnsaved(func() { a.selectSite(targetID) })
-	}
+	}))
 	return true
 }
 
@@ -511,34 +476,22 @@ func (a *App) viewPublishStatusPill(c *ui.Context) bool {
 // title plays a single eased scroll pass when it exceeds the pill viewport,
 // then rests at the start. Under Reduced Motion, the title remains static and
 // ellipsized with the full title available in the tooltip.
-func (a *App) viewTTSMarqueePill(c *ui.Context, title string) {
+func (a *App) viewTTSMarqueePill(title string) {
+	c := ui.Current()
 	pal := a.pal
-	if a.ttsTitle != title {
-		a.ttsTitle = title
-		a.ttsRun++
-	}
+	a.ttsTitle = title
 	const (
 		viewportW = float32(180)
 		speedPx   = float32(32)
 	)
-	textW, _ := c.MeasureText(0, ui.Span{Text: title, Font: macPlanetFont, Size: 12, Weight: 500})
+	textW := ui.ShapeText(title, s.Of(s.Font(macPlanetFont), s.FontSize(12), s.FontWeight(500)), 0).Width
 	overflow := textW - viewportW
-	reduceMotion := c.Preferences().ReduceMotion
+	reduceMotion := ui.Untrack(c.Preferences).ReduceMotion
 	tip := title + " · " + a.t("toolbar.stopSpeak")
-
-	pill := ui.ButtonBase(c.Key("tb-tts-marquee")).Label(a.t("toolbar.stopSpeak")).
-		Height(24).Padding(0, 10, 0, 8).Radius(12).
-		Background(pal.pillBg).Border(0.5, pal.prefsCardBorder).
-		AlignItems(ui.Center).Cursor(ui.CursorPointer).Tooltip(tip).
-		Transition(motionMicroTransition)
-	switch {
-	case pill.Pressed():
-		pill.Background(pal.active)
-	case pill.Hovered():
-		pill.Background(pal.hover)
-	}
-
-	offsetX := float32(0)
+	pill := ui.ButtonBase().Key("tb-tts-marquee").Label(a.t("toolbar.stopSpeak")).
+		Style(s.Height(24), s.Padding(0, 10, 0, 8), s.Radius(12), s.Background(pal.pillBg), s.BorderWidth(0.5), s.BorderColor(pal.prefsCardBorder), s.Align(s.Center), s.Cursor(s.CursorPointer)).Tooltip(tip).Style(motionMicroTransition)
+	pill.Style(s.Hover(s.Background(pal.hover)), s.Pressed(s.Background(pal.active)))
+	var offsetX s.Attr
 	scrollActive := overflow > 0 && !reduceMotion
 	if scrollActive {
 		scrollDur := time.Duration(float64(overflow) / float64(speedPx) * float64(time.Second))
@@ -552,126 +505,108 @@ func (a *App) viewTTSMarqueePill(c *ui.Context, title string) {
 			tailPause = 1000 * time.Millisecond
 			returnDur = 420 * time.Millisecond
 		)
-		tl := pill.Timeline("tts-marquee", ui.TimelineOptions{Run: a.ttsRun})
-		offsetX = tl.Tween(ui.Tween{From: 0, To: -overflow, Duration: scrollDur, Ease: ui.EaseOut}, ui.AtTime(leadPause))
-		offsetX += tl.Tween(ui.Tween{From: 0, To: overflow, Duration: returnDur, Ease: ui.EaseOut}, ui.AtTime(leadPause+scrollDur+tailPause))
+		tl := ui.NewTimeline(ui.TimelineOptions{})
+		outward := tl.Tween(ui.Tween{From: 0, To: -overflow, Duration: scrollDur, Ease: ui.EaseOut}, ui.AtTime(leadPause))
+		back := tl.Tween(ui.Tween{From: 0, To: overflow, Duration: returnDur, Ease: ui.EaseOut}, ui.AtTime(leadPause+scrollDur+tailPause))
+		offsetX = s.Dynamic(func() s.Attr { return s.Translate(outward.Get()+back.Get(), 0) })
 	}
-
 	pill.Children(func() {
-		ui.Row(c).AlignItems(ui.Center).Gap(6).Children(func() {
-			ui.Icon(c, lucide.Volume2()).Size(12.5, 12.5).TextColor(pal.ink).Shrink(0)
+		ui.Row().Style(s.Align(s.Center), s.Gap(6)).Children(func() {
+			ui.Icon(lucide.Volume2()).Style(s.Width(12.5), s.Height(12.5), s.TextColor(pal.ink), s.NoShrink(true))
 			if scrollActive {
-				ui.Box(c).Width(viewportW).Height(16).Clip().Children(func() {
-					ui.Row(c).AlignItems(ui.Center).Translate(offsetX, 0).Children(func() {
-						ui.Text(c, title).Font(macPlanetFont).FontSize(12).FontWeight(500).TextColor(pal.ink).NoWrap()
+				ui.Box().Style(s.Width(viewportW), s.Height(16), s.Overflow(s.Clip)).Children(func() {
+					ui.Row().Style(s.Align(s.Center)).Style(offsetX).Children(func() {
+						ui.Text(title).Style(s.Font(macPlanetFont), s.FontSize(12), s.FontWeight(500), s.TextColor(pal.ink), s.NoWrap(true))
 					})
 				})
 			} else {
-				ui.Box(c).MaxWidth(viewportW).Height(16).AlignItems(ui.Center).Children(func() {
-					ui.Text(c, title).Font(macPlanetFont).FontSize(12).FontWeight(500).TextColor(pal.ink).MaxLines(1).Ellipsis("…")
+				ui.Box().Style(s.MaxWidth(viewportW), s.Height(16), s.Align(s.Center)).Children(func() {
+					ui.Text(title).Style(s.Font(macPlanetFont), s.FontSize(12), s.FontWeight(500), s.TextColor(pal.ink), s.MaxLines(1), s.Ellipsis("…"))
 				})
 			}
 		})
 	})
-	if pill.Clicked() {
+	pill.OnClick(a.action(func() {
 		a.toggleSpeak("", "")
-	}
+	}))
 }
 
-func (a *App) viewDetailToolbarActions(c *ui.Context) {
+func (a *App) viewDetailToolbarActions() {
 	pal := a.pal
-
 	if a.mode == viewSite {
 		if a.editing {
 			if a.isEditorDirty() {
-				ui.Box(c).Padding(2, 7, 2, 7).Radius(10).Background(pal.amber.Alpha(0.12)).Border(0.5, pal.amber.Alpha(0.32)).Children(func() {
-					ui.Text(c, a.t("toolbar.unsaved")).Font(macPlanetFont).FontSize(11).FontWeight(500).TextColor(pal.amber).NoWrap()
+				ui.Box().Style(s.Padding(2, 7, 2, 7), s.Radius(10), s.Background(pal.amber.Alpha(0.12)), s.BorderWidth(0.5), s.BorderColor(pal.amber.Alpha(0.32))).Children(func() {
+					ui.Text(a.t("toolbar.unsaved")).Style(s.Font(macPlanetFont), s.FontSize(11), s.FontWeight(500), s.TextColor(pal.amber), s.NoWrap(true))
 				})
 			}
-			if toolbarLabeledBtn(c, "editor-save", lucide.Save(), a.t("toolbar.saveDraft"), a.t("toolbar.saveDraft"), pal).Clicked() {
+			toolbarLabeledBtn("editor-save", lucide.Save(), a.t("toolbar.saveDraft"), a.t("toolbar.saveDraft"), pal).OnClick(a.action(func() {
 				a.saveCurrentDraft()
-			}
+			}))
 			if a.activeDraftID != "" {
-				if toolbarIconBtn(c, "editor-delete", lucide.Trash2(), a.t("toolbar.deleteDraft")).Clicked() {
+				toolbarIconBtn("editor-delete", lucide.Trash2(), a.t("toolbar.deleteDraft")).OnClick(a.action(func() {
 					a.deleteCurrentDraft()
-				}
+				}))
 			}
 			if job, ok := a.isCurrentArticlePublishInFlight(); ok {
 				stage := a.publishJobLabel(job)
-				btn := ui.ButtonBase(c.Key("editor-publish-inflight")).Label(stage).
-					Height(26).Padding(0, 10, 0, 8).Radius(6).Center().
-					Background(pal.accent.Alpha(0.12)).Border(0.5, pal.accent.Alpha(0.32)).
-					Cursor(ui.CursorPointer).Tooltip(a.tf("status.articleAlreadyPublishing", stage)).
-					Transition(rowHoverTransition)
-				if btn.Hovered() || btn.FocusVisible() {
-					btn.Background(pal.accent.Alpha(0.18))
-				}
+				btn := ui.ButtonBase().Key("editor-publish-inflight").Label(stage).
+					Style(s.Height(26), s.Padding(0, 10, 0, 8), s.Radius(6), s.Align(s.Center), s.Justify(s.Center), s.Background(pal.accent.Alpha(0.12)), s.BorderWidth(0.5), s.BorderColor(pal.accent.Alpha(0.32)), s.Cursor(s.CursorPointer)).Tooltip(a.tf("status.articleAlreadyPublishing", stage)).Style(rowHoverTransition)
+				btn.Style(s.Hover(s.Background(pal.accent.Alpha(0.18))), s.FocusVisible(s.Background(pal.accent.Alpha(0.18))))
 				btn.Children(func() {
-					ui.Row(c).AlignItems(ui.Center).Gap(5).Children(func() {
-						spinningLoaderIcon(c, "editor-publish-spin", 13, pal.accent)
-						ui.Text(c, stage).Font(macPlanetFont).FontSize(12).FontWeight(500).TextColor(pal.accent).NoWrap()
+					ui.Row().Style(s.Align(s.Center), s.Gap(5)).Children(func() {
+						spinningLoaderIcon("editor-publish-spin", 13, pal.accent)
+						ui.Text(stage).Style(s.Font(macPlanetFont), s.FontSize(12), s.FontWeight(500), s.TextColor(pal.accent), s.NoWrap(true))
 					})
 				})
-				if btn.Clicked() {
+				btn.OnClick(a.action(func() {
 					a.publicationHistory = publishHistoryState{open: true, taskID: job.Task.TaskID}
-				}
+				}))
 				return
 			}
 			publishLabel := a.t("common.publish")
 			if a.publishInProgress(a.selectedSiteID) {
 				publishLabel = a.t("toolbar.queuePublish")
 			}
-			if macPrimaryButtonSmall(c, "editor-publish", publishLabel, pal) {
+			macPrimaryButtonSmall("editor-publish", publishLabel, pal).OnClick(a.action(func() {
 				a.publishCurrentDraft()
-			}
+			}))
 			return
 		}
-
 		if art := a.currentArticle(); art != nil {
-			if toolbarIconBtn(c, "reader-edit", lucide.PencilLine(), a.t("toolbar.editArticle")).Clicked() {
+			toolbarIconBtn("reader-edit", lucide.PencilLine(), a.t("toolbar.editArticle")).OnClick(a.action(func() {
 				a.openArticleForEdit(*art)
-			}
-
+			}))
 			// Compact segmented icon pair for local & remote browser preview.
-			ui.Row(c.Key("reader-open-pair")).Height(28).Radius(6).Padding(1).
-				Background(pal.pillBg).Border(0.5, pal.prefsCardBorder).
-				AlignItems(ui.Center).Clip().Shrink(0).Children(func() {
+			ui.Row().Key("reader-open-pair").Style(s.Height(28), s.Radius(6), s.Padding(1), s.Background(pal.pillBg), s.BorderWidth(0.5), s.BorderColor(pal.prefsCardBorder), s.Align(s.Center), s.Overflow(s.Clip), s.NoShrink(true)).Children(func() {
 				pairBtn := func(key string, icon *ui.SVG, tip string) ui.Element {
-					btn := ui.ButtonBase(c.Key(key)).Label(tip).Size(26, 25).Radius(4.5).
-						Center().Cursor(ui.CursorPointer).Tooltip(tip).Transition(rowHoverTransition)
-					fg := pal.secondary
-					if btn.Pressed() {
-						btn.Background(pal.active)
-						fg = pal.ink
-					} else if btn.Hovered() {
-						btn.Background(pal.hover)
-						fg = pal.ink
-					}
+					btn := ui.ButtonBase().Key(key).Label(tip).Style(s.Width(26), s.Height(25), s.Radius(4.5), s.Align(s.Center), s.Justify(s.Center), s.Cursor(s.CursorPointer)).Tooltip(tip).Style(rowHoverTransition)
+					btn.Style(interactiveBackground(pal), s.TextColor(pal.secondary), s.Hover(s.TextColor(pal.ink)), s.Pressed(s.TextColor(pal.ink)), s.FocusVisible(s.TextColor(pal.ink)))
 					btn.Children(func() {
-						ui.Icon(c, icon).Size(14, 14).TextColor(fg)
+						ui.Icon(icon).Style(s.Width(14), s.Height(14))
 					})
 					return btn
 				}
-				if pairBtn("reader-open-local", lucide.Monitor(), a.t("toolbar.openLocal")).Clicked() {
+				pairBtn("reader-open-local", lucide.Monitor(), a.t("toolbar.openLocal")).OnClick(a.action(func() {
 					if site := a.currentSite(); site != nil {
 						if u := articleLocalGatewayURL(a.resolvedLocalGateway(), *site, *art); u != "" {
-							a.openSiteURL(c, u)
+							a.openSiteURL(u)
 						} else {
 							a.setError(a.t("status.articleLocalUnavailable"))
 						}
 					}
-				}
-				ui.Box(c).Width(0.5).Height(12).Background(pal.prefsCardBorder)
-				if pairBtn("reader-open-remote", lucide.Globe(), a.t("toolbar.openRemote")).Clicked() {
+				}))
+				ui.Box().Style(s.Width(0.5), s.Height(12), s.Background(pal.prefsCardBorder))
+				pairBtn("reader-open-remote", lucide.Globe(), a.t("toolbar.openRemote")).OnClick(a.action(func() {
 					if site := a.currentSite(); site != nil {
 						base := publicgateway.SiteURL(a.PublicGateway(), *site)
 						if u := publicgateway.ArticleURL(base, *art); u != "" {
-							a.openSiteURL(c, u)
+							a.openSiteURL(u)
 						} else {
 							a.setError(a.t("status.articleRemoteUnavailable"))
 						}
 					}
-				}
+				}))
 			})
 			speakLabel := a.t("toolbar.speak")
 			if a.speaker != nil && a.speaker.Speaking() {
@@ -681,30 +616,31 @@ func (a *App) viewDetailToolbarActions(c *ui.Context) {
 			if art.Pinned != nil {
 				pinLabel = a.t("toolbar.unpin")
 			}
-			toolbarIconBtn(c, "reader-more", lucide.Ellipsis(), a.t("toolbar.moreArticleActions")).Menu(func(m *ui.Menu) {
-				if m.Item(pinLabel).Chosen() {
+			toolbarIconBtn("reader-more", lucide.Ellipsis(), a.t("toolbar.moreArticleActions")).Menu(func(m *ui.Menu) {
+				m.Item(pinLabel).OnClick(a.action(func() {
 					a.toggleArticlePinned(*art)
-				}
-				if m.Item(a.t("toolbar.articleSettings")).Chosen() {
+				}))
+				m.Item(a.t("toolbar.articleSettings")).OnClick(a.action(func() {
 					a.openArticleSettings(*art)
-				}
-				if m.Item(a.t("toolbar.relatedArticles")).Chosen() {
+				}))
+				m.Item(a.t("toolbar.relatedArticles")).OnClick(a.action(func() {
 					a.openRelatedArticles(art.SiteID, art.ID, "", "", art.Title)
-				}
-				if a.pluginEnabledByID(articleSpeechPluginID) && m.Item(speakLabel).Chosen() {
-					a.toggleSpeak(art.Title, art.Content)
+				}))
+				if a.pluginEnabledByID(articleSpeechPluginID) {
+					m.Item(speakLabel).OnClick(a.action(func() {
+						a.toggleSpeak(art.Title, art.Content)
+					}))
 				}
 				m.Separator()
-				if m.Item(a.t("menu.artDelete")).Chosen() {
+				m.Item(a.t("menu.artDelete")).OnClick(a.action(func() {
 					a.deleteArticleID = art.ID
 					a.deleteArticleTitle = art.Title
 					a.deleteArticleOpen = true
-				}
+				}))
 			})
 		}
 		return
 	}
-
 	if a.mode == viewToday || a.mode == viewUnread || a.mode == viewStarred || a.mode == viewSubscription {
 		if cur, ok := a.currentSubItem(); ok {
 			subURL, key := cur.subURL, cur.effective
@@ -716,38 +652,36 @@ func (a *App) viewDetailToolbarActions(c *ui.Context) {
 				starColor = pal.yellow
 				starLabel = a.t("toolbar.unstar")
 			}
-			if toolbarIconBtnColored(c, "sub-star", starIcon, starColor, starLabel, pal).Clicked() {
+			toolbarIconBtnColored("sub-star", starIcon, starColor, starLabel, pal).OnClick(a.action(func() {
 				if err := a.setSubscriptionStar(subURL, key, !cur.item.Starred, store.StarTypeDefault); err != nil {
 					a.setError(a.tf("status.starErr", err.Error()))
 				}
-			}
-
+			}))
 			readLabel := a.t("menu.subMarkUnread")
 			readColor := pal.secondary
 			if !cur.item.Read {
 				readLabel = a.t("menu.subMarkRead")
 				readColor = pal.accent
 			}
-			if toolbarIconBtnColored(c, "sub-toggle-read", lucide.CircleDot(), readColor, readLabel, pal).Clicked() {
+			toolbarIconBtnColored("sub-toggle-read", lucide.CircleDot(), readColor, readLabel, pal).OnClick(a.action(func() {
 				if err := a.setSubscriptionRead(subURL, key, !cur.item.Read); err != nil {
 					a.setError(a.tf("status.readStateErr", err.Error()))
 				}
-			}
-
+			}))
 			speakIcon := lucide.Volume2()
 			speakLabel := a.t("toolbar.speak")
 			if a.speaker != nil && a.speaker.Speaking() {
 				speakIcon = lucide.VolumeX()
 				speakLabel = a.t("toolbar.stopSpeak")
 			}
-			if a.pluginEnabledByID(articleSpeechPluginID) && toolbarIconBtn(c, "sub-speak", speakIcon, speakLabel).Clicked() {
-				a.toggleSpeak(cur.item.Title, htmlToReadableMarkdown(subscriptionExcerptSource(cur.item)))
+			if a.pluginEnabledByID(articleSpeechPluginID) {
+				toolbarIconBtn("sub-speak", speakIcon, speakLabel).OnClick(a.action(func() {
+					a.toggleSpeak(cur.item.Title, htmlToReadableMarkdown(subscriptionExcerptSource(cur.item)))
+				}))
 			}
-
-			if toolbarIconBtn(c, "sub-related", lucide.FileText(), a.t("toolbar.relatedArticles")).Clicked() {
+			toolbarIconBtn("sub-related", lucide.FileText(), a.t("toolbar.relatedArticles")).OnClick(a.action(func() {
 				a.openRelatedArticles("", "", subURL, key, cur.item.Title)
-			}
-
+			}))
 			if link := strings.TrimSpace(cur.item.Link); link != "" {
 				webIcon := lucide.Globe()
 				webLabel := a.t("toolbar.viewOriginalWeb")
@@ -757,7 +691,7 @@ func (a *App) viewDetailToolbarActions(c *ui.Context) {
 					webLabel = a.t("toolbar.switchReaderMode")
 					webColor = pal.accent
 				}
-				if toolbarIconBtnColored(c, "sub-toggle-web", webIcon, webColor, webLabel, pal).Clicked() {
+				toolbarIconBtnColored("sub-toggle-web", webIcon, webColor, webLabel, pal).OnClick(a.action(func() {
 					if a.newWebView != nil {
 						a.subShowWebView = !a.subShowWebView
 						if !a.subShowWebView {
@@ -768,17 +702,17 @@ func (a *App) viewDetailToolbarActions(c *ui.Context) {
 							a.setError(a.tf("status.openWebErr", err.Error()))
 						}
 					}
-				}
+				}))
 			}
 		}
 		return
 	}
 
 	// Overview (Dashboard) mode actions: clean macOS icon buttons matching detail toolbar.
-	if toolbarIconBtn(c, "tb-search", lucide.Search(), a.t("toolbar.searchPosts")).Clicked() {
+	toolbarIconBtn("tb-search", lucide.Search(), a.t("toolbar.searchPosts")).OnClick(a.action(func() {
 		a.openGlobalSearch()
-	}
-	if toolbarIconBtn(c, "dash-compose", lucide.SquarePen(), a.t("toolbar.writePost")).Clicked() {
+	}))
+	toolbarIconBtn("dash-compose", lucide.SquarePen(), a.t("toolbar.writePost")).OnClick(a.action(func() {
 		a.handleDashboardCompose()
-	}
+	}))
 }

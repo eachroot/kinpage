@@ -5,8 +5,10 @@ import (
 	"fmt"
 	"strings"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/markdown"
+
 	"windows/internal/lucide"
 	"windows/internal/services"
 )
@@ -84,61 +86,60 @@ func (a *App) probeAIService(baseURL string) {
 	}
 }
 
-func (a *App) viewToolsAI(c *ui.Context) {
+func (a *App) viewToolsAI() {
 	pal := a.pal
 	m := &a.toolsModal
 	configured := strings.TrimSpace(m.aiSavedBaseURL) != "" || strings.TrimSpace(m.aiSavedModel) != ""
-
 	if !configured {
-		if settingsEmptyState(c, "ai-empty-add", lucide.Sparkles(), a.t("settings.ai.emptyDesc"), a.t("tools.ai.configureBtn"), pal) {
+		settingsEmptyState("ai-empty-add", lucide.Sparkles(), a.t("settings.ai.emptyDesc"), a.t("tools.ai.configureBtn"), pal).OnClick(a.action(func() {
 			a.openAIConfigSheet()
-		}
+		}))
 		return
 	}
 
 	// Configured AI summary card (saved config separated from live connection test).
-	macHighlightCard(c, pal, m.highlightID == "global-ai-service", func() {
-		ui.Row(c).AlignItems(ui.Center).Justify(ui.SpaceBetween).Gap(12).AlignSelf(ui.Stretch).Children(func() {
-			ui.Column(c).Gap(3).Grow(1).MinWidth(0).Children(func() {
-				ui.Row(c).AlignItems(ui.Center).Gap(6).Wrap().Children(func() {
-					ui.Box(c).Size(7, 7).Radius(4).Background(pal.green).Shrink(0)
+	macHighlightCard(pal, m.highlightID == "global-ai-service", func() {
+		ui.Row().Style(s.Align(s.Center), s.Justify(s.SpaceBetween), s.Gap(12), s.AlignSelf(s.Stretch)).Children(func() {
+			ui.Column().Style(s.Gap(3), s.Grow(1), s.MinWidth(0)).Children(func() {
+				ui.Row().Style(s.Align(s.Center), s.Gap(6), s.Wrap(true)).Children(func() {
+					ui.Box().Style(s.Width(7), s.Height(7), s.Radius(4), s.Background(pal.green), s.NoShrink(true))
 					title := m.aiSavedModel
 					if title == "" {
 						title = a.t("nav.aiAssistant")
 					}
-					ui.Text(c, title).Font(macPlanetFont).FontSize(13.5).FontWeight(600).TextColor(pal.prefsInk)
-					ui.Box(c).Padding(1, 6, 1, 6).Radius(4).Background(pal.hover).Children(func() {
-						ui.Text(c, a.t("tools.ai.savedTag")).Font(macPlanetFont).FontSize(10.5).TextColor(pal.prefsSecondary).NoWrap()
+					ui.Text(title).Style(s.Font(macPlanetFont), s.FontSize(13.5), s.FontWeight(600), s.TextColor(pal.prefsInk))
+					ui.Box().Style(s.Padding(1, 6, 1, 6), s.Radius(4), s.Background(pal.hover)).Children(func() {
+						ui.Text(a.t("tools.ai.savedTag")).Style(s.Font(macPlanetFont), s.FontSize(10.5), s.TextColor(pal.prefsSecondary), s.NoWrap(true))
 					})
 				})
 				if m.aiSavedBaseURL != "" {
-					ui.Text(c, m.aiSavedBaseURL).Font(macPlanetFont).FontSize(11.5).TextColor(pal.prefsMuted).MaxLines(1).Ellipsis("…")
+					ui.Text(m.aiSavedBaseURL).Style(s.Font(macPlanetFont), s.FontSize(11.5), s.TextColor(pal.prefsMuted), s.MaxLines(1), s.Ellipsis("…"))
 				}
 				if m.aiProbeErr != "" {
-					ui.Text(c, m.aiProbeErr).Font(macPlanetFont).FontSize(11.5).TextColor(pal.danger)
+					ui.Text(m.aiProbeErr).Style(s.Font(macPlanetFont), s.FontSize(11.5), s.TextColor(pal.danger))
 				} else if m.aiProbeMsg != "" {
-					ui.Text(c, m.aiProbeMsg).Font(macPlanetFont).FontSize(11.5).TextColor(pal.prefsSecondary)
+					ui.Text(m.aiProbeMsg).Style(s.Font(macPlanetFont), s.FontSize(11.5), s.TextColor(pal.prefsSecondary))
 				}
 			})
-			ui.Row(c).Gap(6).Shrink(0).Children(func() {
-				if macSecondaryButton(c, "ai-test-conn", a.t("tools.ai.testBtn"), pal) {
+			ui.Row().Style(s.Gap(6), s.NoShrink(true)).Children(func() {
+				macSecondaryButton("ai-test-conn", a.t("tools.ai.testBtn"), pal).OnClick(a.action(func() {
 					a.probeAIService(m.aiSavedBaseURL)
-				}
+				}))
 				if len(m.aiHistory) > 0 {
-					if macSecondaryButton(c, "ai-clear", a.t("tools.ai.clearChat"), pal) {
+					macSecondaryButton("ai-clear", a.t("tools.ai.clearChat"), pal).OnClick(a.action(func() {
 						m.aiHistory = nil
-					}
+					}))
 				}
-				if macSecondaryButton(c, "ai-edit-btn", a.t("common.edit"), pal) {
+				macSecondaryButton("ai-edit-btn", a.t("common.edit"), pal).OnClick(a.action(func() {
 					a.openAIConfigSheet()
-				}
+				}))
 			})
 		})
 	})
 
 	// Conversation card clearly separated from configuration above.
-	macInsetCard(c, pal, func() {
-		ui.Text(c, a.t("tools.ai.chatTitle")).Font(macPlanetFont).FontSize(12.5).FontWeight(600).TextColor(pal.prefsInk)
+	macInsetCard(pal, func() {
+		ui.Text(a.t("tools.ai.chatTitle")).Style(s.Font(macPlanetFont), s.FontSize(12.5), s.FontWeight(600), s.TextColor(pal.prefsInk))
 		for i, msg := range m.aiHistory {
 			roleLabel := a.t("tools.ai.roleUser")
 			bg := pal.prefsCanvas
@@ -146,80 +147,80 @@ func (a *App) viewToolsAI(c *ui.Context) {
 				roleLabel = a.t("nav.aiAssistant")
 				bg = pal.prefsCard
 			}
-			ui.Column(c.Key(fmt.Sprintf("ai-msg-%d", i))).Padding(12).Gap(4).Background(bg).Border(0.5, pal.prefsCardBorder).Radius(8).AlignSelf(ui.Stretch).Children(func() {
-				ui.Text(c, roleLabel).Font(macPlanetFont).FontWeight(600).FontSize(11).TextColor(pal.prefsMuted)
+			ui.Column().Key(fmt.Sprintf("ai-msg-%d", i)).Style(s.Padding(12), s.Gap(4), s.Background(bg), s.BorderWidth(0.5), s.BorderColor(pal.prefsCardBorder), s.Radius(8), s.AlignSelf(s.Stretch)).Children(func() {
+				ui.Text(roleLabel).Style(s.Font(macPlanetFont), s.FontWeight(600), s.FontSize(11), s.TextColor(pal.prefsMuted))
 				if msg.Role == "assistant" {
-					markdown.View(c, msg.Content, &a.markdownOpts)
+					markdown.View(msg.Content, &a.markdownOpts)
 				} else {
-					ui.Text(c, msg.Content).Font(macPlanetFont).FontSize(13).TextColor(pal.prefsInk)
+					ui.Text(msg.Content).Style(s.Font(macPlanetFont), s.FontSize(13), s.TextColor(pal.prefsInk))
 				}
 			})
 		}
-		ui.Row(c).Gap(8).AlignItems(ui.Center).AlignSelf(ui.Stretch).Children(func() {
-			if ui.TextInput(c.Key("ai-prompt"), &m.aiPrompt).Placeholder(a.t("tools.ai.promptPlaceholder")).Grow(1).Submitted() {
+		ui.Row().Style(s.Gap(8), s.Align(s.Center), s.AlignSelf(s.Stretch)).Children(func() {
+			a.bindText(&m.aiPrompt).input().Placeholder(a.t("tools.ai.promptPlaceholder")).OnSubmit(a.action(func() {
 				a.sendAIPrompt()
-			}
-			if macSecondaryButton(c, "ai-send", a.t("tools.ai.sendBtn"), pal) {
+			})).Key("ai-prompt").Style(s.Grow(1))
+			macSecondaryButton("ai-send", a.t("tools.ai.sendBtn"), pal).OnClick(a.action(func() {
 				a.sendAIPrompt()
-			}
+			}))
 		})
 	})
 }
 
-func (a *App) viewToolsAIConfigSheet(c *ui.Context) {
+func (a *App) viewToolsAIConfigSheet() {
 	if !a.toolsModal.open {
 		return
 	}
 	pal := a.pal
 	m := &a.toolsModal
-	if macSheet(c, &m.aiModalOpen, macSheetProps{
+	a.macSheet(&m.aiModalOpen, macSheetProps{
 		Title:        a.t("settings.ai.modalTitle"),
 		Width:        500,
 		PrimaryText:  a.t("tools.ai.saveBtn"),
 		CancelText:   a.t("common.cancel"),
 		CloseTooltip: a.t("common.close"),
 	}, pal, func() {
-		macInsetCard(c, pal, func() {
-			ui.Row(c).Gap(12).AlignSelf(ui.Stretch).Children(func() {
-				ui.Box(c).Grow(1).MinWidth(0).Children(func() {
-					macField(c, "Base URL", "", pal, func() {
-						ui.TextInput(c.Key("ai-url"), &m.aiBaseURL).Placeholder("http://127.0.0.1:11434/v1").AlignSelf(ui.Stretch)
+		macInsetCard(pal, func() {
+			ui.Row().Style(s.Gap(12), s.AlignSelf(s.Stretch)).Children(func() {
+				ui.Box().Style(s.Grow(1), s.MinWidth(0)).Children(func() {
+					macField("Base URL", "", pal, func() {
+						a.bindText(&m.aiBaseURL).input().Placeholder("http://127.0.0.1:11434/v1").Key("ai-url").Style(s.AlignSelf(s.Stretch))
 					})
 				})
-				ui.Box(c).Grow(1).MinWidth(0).Children(func() {
-					macField(c, a.t("tools.ai.modelField"), "", pal, func() {
-						ui.TextInput(c.Key("ai-model"), &m.aiModel).Placeholder("llama3 / qwen2.5").AlignSelf(ui.Stretch)
+				ui.Box().Style(s.Grow(1), s.MinWidth(0)).Children(func() {
+					macField(a.t("tools.ai.modelField"), "", pal, func() {
+						a.bindText(&m.aiModel).input().Placeholder("llama3 / qwen2.5").Key("ai-model").Style(s.AlignSelf(s.Stretch))
 					})
 				})
 			})
-			macField(c, "API Key", "", pal, func() {
-				ui.TextInput(c.Key("ai-tok"), &m.aiToken).Password().Placeholder(a.t("tools.ai.apiKeyPlaceholder")).AlignSelf(ui.Stretch)
+			macField("API Key", "", pal, func() {
+				a.bindText(&m.aiToken).input().Password(true).Placeholder(a.t("tools.ai.apiKeyPlaceholder")).Key("ai-tok").Style(s.AlignSelf(s.Stretch))
 			})
-			ui.Row(c).Gap(8).Wrap().Children(func() {
-				if macSecondaryButton(c, "ai-probe", a.t("tools.ai.probeBtn"), pal) {
+			ui.Row().Style(s.Gap(8), s.Wrap(true)).Children(func() {
+				macSecondaryButton("ai-probe", a.t("tools.ai.probeBtn"), pal).OnClick(a.action(func() {
 					a.probeAIService(m.aiBaseURL)
-				}
+				}))
 			})
 			if len(m.aiProbe.Models) > 0 {
-				ui.Row(c).Gap(6).Wrap().Children(func() {
+				ui.Row().Style(s.Gap(6), s.Wrap(true)).Children(func() {
 					for i, mdl := range m.aiProbe.Models {
 						if i >= 6 {
 							break
 						}
 						name := mdl
-						if macSecondaryButton(c, "ai-mdl-"+name, name, pal) {
+						macSecondaryButton("ai-mdl-"+name, name, pal).OnClick(a.action(func() {
 							m.aiModel = name
-						}
+						}))
 					}
 				})
 			}
 		})
 		if m.err != "" {
-			ui.Text(c, m.err).Font(macPlanetFont).FontSize(12).TextColor(pal.danger)
+			ui.Text(m.err).Style(s.Font(macPlanetFont), s.FontSize(12), s.TextColor(pal.danger))
 		} else if m.aiProbeMsg != "" {
-			ui.Text(c, m.aiProbeMsg).Font(macPlanetFont).FontSize(12).TextColor(pal.prefsSecondary)
+			ui.Text(m.aiProbeMsg).Style(s.Font(macPlanetFont), s.FontSize(12), s.TextColor(pal.prefsSecondary))
 		}
-	}) {
+	}, func() {
 		cfg, err := a.backend.ConfigureAI(strings.TrimSpace(m.aiBaseURL), strings.TrimSpace(m.aiModel), strings.TrimSpace(m.aiToken))
 		if err != nil {
 			m.err = err.Error()
@@ -234,7 +235,7 @@ func (a *App) viewToolsAIConfigSheet(c *ui.Context) {
 		m.err = ""
 		m.msg = a.t("tools.ai.savedMsg")
 		m.aiModalOpen = false
-	}
+	})
 }
 
 func (a *App) sendAIPrompt() {

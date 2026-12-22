@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
+
 	"windows/internal/ideainbox"
 	"windows/internal/store"
 )
@@ -65,6 +66,7 @@ func TestIdeaInboxNativeFlow(t *testing.T) {
 		t.Helper()
 		deadline := time.Now().Add(2 * time.Second)
 		for app.ideaInbox.pending != nil && time.Now().Before(deadline) {
+			app.Refresh()
 			tt.Frame()
 			time.Sleep(time.Millisecond)
 		}
@@ -87,6 +89,7 @@ func TestIdeaInboxNativeFlow(t *testing.T) {
 	}
 	click("记录灵感")
 	app.ideaInbox.captureText = "随时记录的想法"
+	app.Refresh()
 	tt.Frame()
 	click("保存灵感")
 	wait()
@@ -96,6 +99,7 @@ func TestIdeaInboxNativeFlow(t *testing.T) {
 	click("写作台")
 	app.startNewDraft("s1")
 	app.editorTitle = "未保存的文字"
+	app.Refresh()
 	tt.Frame()
 	click("灵感收集箱")
 	click("取消")
@@ -108,6 +112,7 @@ func TestIdeaInboxNativeFlow(t *testing.T) {
 	click("记录灵感")
 	click("文章链接")
 	app.ideaInbox.captureURL = source
+	app.Refresh()
 	tt.Frame()
 	click("抓取文章")
 	wait()

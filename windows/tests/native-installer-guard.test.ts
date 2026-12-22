@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import { resolve } from "node:path";
+import { checkInstaller, latestBeta } from "../scripts/mygo-version";
 
 const script = resolve(import.meta.dir, "../scripts/test-installer-native.ps1");
 const baseEnv = Object.fromEntries(Object.entries(process.env).filter(([name]) => !/^(GITHUB_|RUNNER_|PLANET_NATIVE_INSTALLER_SMOKE$)/i.test(name)));
@@ -28,15 +29,28 @@ test("native installer harness refuses local and insufficient CI markers before 
   }
 });
 
-test("release notice checks match both audited MyGo versions", async () => {
-  const source = (name: string) => Bun.file(resolve(import.meta.dir, "..", name)).text();
-  const [mod, pkg, notices] = await Promise.all([
-    source("go.mod"), source("package.json"), source("scripts/prepare-notices.ps1"),
-  ]);
-  const goPin = mod.match(/^\s*github\.com\/egoist\/mygo (v\d+\.\d+\.\d+)\s*$/m)?.[1];
-  const cliPin = JSON.parse(pkg).devDependencies["mygo-cli"];
-  expect(goPin).toBeDefined();
-  expect(cliPin).toMatch(/^\d+\.\d+\.\d+$/);
-  expect(notices).toContain("$mygoVersion -ne '" + goPin + "'");
-  expect(notices).toContain("$cliPackage.version -ne '" + cliPin + "'");
+test("MyGo probe selects the newest common 1.0 beta in semantic order", () => {
+  const go = ["v1.0.0-beta.10", "v1.0.0-beta.9", "v1.0.0-beta.11", "v1.0.0", "v1.0.0-rc.1", "v1.1.0-beta.5"];
+  const cli = ["1.0.0-beta.9", "1.0.0-beta.10", "1.0.0-beta.12", "1.0.0", "1.0.0-rc.1", "1.1.0-beta.5"];
+  expect(latestBeta(go, cli)).toBe("1.0.0-beta.10");
+  expect(() => latestBeta(go, ["1.0.0"])).toThrow("No common");
+});
+
+test("release notice checks use the installed CLI and the reviewed NSIS template", async () => {
+  const root = resolve(import.meta.dir, "..");
+  const notices = await Bun.file(resolve(root, "scripts/prepare-notices.ps1")).text();
+  expect(notices).toContain("bun scripts/mygo-version.ts check");
+  const result = Bun.spawnSync(["bun", "scripts/mygo-version.ts", "check"], { cwd: root });
+  if (result.exitCode !== 0) throw new Error(result.stderr.toString());
+});
+
+test("another beta can reuse a reviewed hook but mismatches and template changes fail", () => {
+  const template = "a1eaf483de76cee1542221de35ad76a88727e238e8bbb8ebd376d03225922b2d";
+  const cli = "1.0.0-beta.42", go = "v" + cli;
+  checkInstaller(go, cli, cli, go, template);
+  expect(() => checkInstaller(go, "^" + cli, cli, go, template)).toThrow("exact");
+  expect(() => checkInstaller("v0.0.1", cli, cli, go, template)).toThrow("must match");
+  expect(() => checkInstaller(go, cli, "0.0.1", go, template)).toThrow("must match");
+  expect(() => checkInstaller(go, cli, cli, "v0.0.1", template)).toThrow("must match");
+  expect(() => checkInstaller(go, cli, cli, go, "changed")).toThrow("Re-audit");
 });

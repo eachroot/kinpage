@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
+
 	"windows/internal/nostrcomments"
 	"windows/internal/store"
 )
@@ -60,6 +61,7 @@ func TestNativeNostrPluginSiteSettingsAndInbox(t *testing.T) {
 	}
 	app.sites[0].CustomCodeBodyEndEnabled = false
 	app.sites[0].ContentRevision++
+	app.Refresh()
 	tt.Frame()
 	if tt.HasText(app.t("nostr.legacyComments")) {
 		t.Fatal("warning stayed visible after disabling the old script")
@@ -69,6 +71,7 @@ func TestNativeNostrPluginSiteSettingsAndInbox(t *testing.T) {
 	}
 	deadline := time.Now().Add(time.Second)
 	for app.siteSettings.nostrComments.sync != nil && time.Now().Before(deadline) {
+		app.Refresh()
 		tt.Frame()
 		time.Sleep(time.Millisecond)
 	}

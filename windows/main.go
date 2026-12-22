@@ -139,11 +139,12 @@ func main() {
 			Content:        ui.View(nativeApp.View),
 		}
 		win := mygo.NewWindow(opts)
-		nativeApp.SetBackgroundContext(maintenanceCtx, win.Invalidate)
+		invalidate := func() { win.Update(nativeApp.Refresh) }
+		nativeApp.SetBackgroundContext(maintenanceCtx, invalidate)
 		library.ipfsStarted = func() {
 			if maintenanceCtx.Err() == nil {
 				nativeApp.MarkIPFSStatusDirty()
-				win.Invalidate()
+				invalidate()
 			}
 		}
 		maintenance.Go(func() { library.maintainPublished(maintenanceCtx) })
@@ -151,15 +152,15 @@ func main() {
 			if s, err := library.open(); err == nil {
 				s.WatchExternalChanges(maintenanceCtx, 2*time.Second, func() {
 					nativeApp.MarkDirtyExternal()
-					win.Invalidate()
+					invalidate()
 				})
 			}
 		})
 		library.publicationChanged = func() {
 			nativeApp.MarkPublicationJobsDirty()
-			win.Invalidate()
+			invalidate()
 		}
-		remoteReady := library.openRemoteWorkspace(win.Invalidate)
+		remoteReady := library.openRemoteWorkspace(invalidate)
 		nativeApp.RestoreServicePlugins()
 		maintenance.Add(1)
 		go func() { defer maintenance.Done(); library.runPublicationQueue(maintenanceCtx) }()
@@ -173,7 +174,7 @@ func main() {
 			defer maintenance.Done()
 			library.maintainSubscriptions(maintenanceCtx, func() {
 				nativeApp.MarkSubscriptionsDirty()
-				win.Invalidate()
+				invalidate()
 			})
 		}()
 		appIconPNG := nativeApp.AppIcon().PNG()
@@ -291,7 +292,7 @@ func main() {
 						if !nativeApp.SetDesktopPetEnabled(item.IsChecked()) {
 							item.SetChecked(nativeApp.DesktopPetEnabled())
 							showMainWindow()
-							win.Invalidate()
+							invalidate()
 						}
 					},
 				})
@@ -325,7 +326,7 @@ func main() {
 		}
 		nativeApp.SetOnDesktopPetChange(func() {
 			refreshTrayMenu(nativeApp.Locale())
-			win.Invalidate()
+			invalidate()
 		})
 		nativeApp.SetAppIconHandlers(func(icon resources.AppIcon) error {
 			png := icon.PNG()

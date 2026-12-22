@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
+
 	"windows/internal/store"
 )
 
@@ -22,6 +23,7 @@ func TestBug016DeleteArticleMovesToTrashAndRestores(t *testing.T) {
 	app.deleteArticleID = "a1"
 	app.deleteArticleTitle = "含附件文章"
 	app.deleteArticleOpen = true
+	app.Refresh()
 	tt.Frame()
 
 	if !tt.HasText("移入后可在回收站恢复") {
@@ -76,6 +78,7 @@ func TestBug017ArticleListReflectsActualPublishStatus(t *testing.T) {
 	app := New(backend)
 	tt := ui.NewTester(app.View, 1280, 820)
 	app.selectSite("s1")
+	app.Refresh()
 	tt.Frame()
 
 	if !tt.HasText("待发布 (1)") || !tt.HasText("发布中") {
@@ -85,6 +88,7 @@ func TestBug017ArticleListReflectsActualPublishStatus(t *testing.T) {
 	// Mark task failed: article must show failed badge, not published.
 	backend.publishJobs[0].Task.Status = store.PublishFailed
 	app.MarkPublicationJobsDirty()
+	app.Refresh()
 	tt.Frame()
 	if !tt.HasText("发布失败") {
 		t.Fatal("expected failed badge when publish task fails")
@@ -95,6 +99,7 @@ func TestBug017ArticleListReflectsActualPublishStatus(t *testing.T) {
 	backend.publishJobs[0].Task.Status = store.PublishCompleted
 	app.MarkPublicationJobsDirty()
 	app.Reload()
+	app.Refresh()
 	tt.Frame()
 	if tt.HasText("待发布 (1)") {
 		t.Fatal("expected article to leave pending section once its revision is published")
@@ -132,6 +137,7 @@ func TestBug018PreventDuplicatePublishOfUnmodifiedInFlightArticle(t *testing.T) 
 	tt := ui.NewTester(app.View, 1280, 820)
 	app.selectSite("s1")
 	app.openArticleForEdit(backend.articles[0])
+	app.Refresh()
 	tt.Frame()
 
 	// Unmodified article in-flight: calling publishCurrentDraft must not duplicate task or touch Modified.
@@ -149,6 +155,7 @@ func TestBug018PreventDuplicatePublishOfUnmodifiedInFlightArticle(t *testing.T) 
 	// Modifying content allows queueing a new version.
 	app.publicationHistory.open = false
 	app.editorTitle = "进行中的文章（修订版）"
+	app.Refresh()
 	tt.Frame()
 	if !tt.HasText("排队发布") {
 		t.Fatal("expected queue publish label when editing during active publication")
@@ -197,6 +204,7 @@ func TestBug020SiteToolbarQuickPostDefaultsToCurrentSite(t *testing.T) {
 
 	// Switch to site A and click Quick Post in site toolbar.
 	app.selectSite("sA")
+	app.Refresh()
 	tt.Frame()
 	if err := tt.Click("快捷发文"); err != nil {
 		t.Fatalf("click quick post in site A toolbar: %v", err)
@@ -244,6 +252,7 @@ func TestBug022And023ClearSiteToolbarEditorSaveAndGlobalSettingsEntry(t *testing
 	app := New(backend)
 	tt := ui.NewTester(app.View, 1280, 860)
 	app.selectSite("s1")
+	app.Refresh()
 	tt.Frame()
 
 	for _, label := range []string{"写文章", "快捷发文", "站点设置", "发布站点"} {
@@ -267,6 +276,7 @@ func TestBug022And023ClearSiteToolbarEditorSaveAndGlobalSettingsEntry(t *testing
 		t.Fatal("expected More Settings to open full global settings and close popover")
 	}
 	app.toolsModal.open = false
+	app.Refresh()
 	tt.Frame()
 
 	// Open editor and verify distinct Save Draft button.
@@ -274,6 +284,7 @@ func TestBug022And023ClearSiteToolbarEditorSaveAndGlobalSettingsEntry(t *testing
 		t.Fatalf("click write post: %v", err)
 	}
 	app.editorTitle = "草稿测试"
+	app.Refresh()
 	tt.Frame()
 	if !tt.HasText("未保存") || !tt.HasText("保存草稿") {
 		t.Fatal("expected both Unsaved status and explicit Save Draft button in editor")
@@ -297,6 +308,7 @@ func TestBug024BadgeHideScopeIsExplicitAndReversible(t *testing.T) {
 	app := New(backend)
 	tt := ui.NewTester(app.View, 1360, 900)
 	app.badgeWallOpen = true
+	app.Refresh()
 	tt.Frame()
 
 	if !tt.HasText("隐藏写作台全部徽章") || !tt.HasText("关闭详情") {

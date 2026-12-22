@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
+
 	"windows/internal/lucide"
 	"windows/internal/store"
 )
@@ -33,6 +34,7 @@ func TestEditorMetadataTriggerAndDismissal(t *testing.T) {
 	tt := ui.NewTester(app.View, 1360, 860)
 	tt.Frame()
 	app.startNewDraft("s1")
+	app.Refresh()
 	tt.Frame()
 	toggle := func() {
 		t.Helper()
@@ -61,7 +63,7 @@ func TestEditorMetadataTriggerAndDismissal(t *testing.T) {
 	if !app.editorMetaOpen {
 		t.Fatal("could not reopen metadata after Escape")
 	}
-	tt.ClickAt(900, 720)
+	tt.ClickAt(ui.Point{X: 900, Y: 720})
 	if app.editorMetaOpen {
 		t.Fatal("outside click did not close metadata")
 	}
@@ -69,9 +71,11 @@ func TestEditorMetadataTriggerAndDismissal(t *testing.T) {
 
 func TestSearchClearReturnsFocus(t *testing.T) {
 	query := "draft"
-	tt := ui.NewTester(func(c *ui.Context) {
-		applyMacPlanetTheme(c)
-		searchBar(c.Key("filter"), &query, "Search")
+	app := &App{}
+	tt := ui.NewTester(func() {
+		applyMacPlanetTheme()
+
+		searchBar(app.bindText(&query), "Search")
 	}, 320, 60)
 	tt.SetLocale("zh-CN")
 	tt.Frame()
@@ -98,18 +102,19 @@ func TestSearchClearReturnsFocus(t *testing.T) {
 
 func TestToolbarIconHoverAndClick(t *testing.T) {
 	clicks := 0
-	tt := ui.NewTester(func(c *ui.Context) {
-		applyMacPlanetTheme(c)
-		if toolbarIconBtn(c, "settings", lucide.Settings(), "Settings").Clicked() {
+	tt := ui.NewTester(func() {
+		applyMacPlanetTheme()
+
+		toolbarIconBtn("settings", lucide.Settings(), "Settings").OnClick(func() {
 			clicks++
-		}
+		})
 	}, 250, 110)
 	tt.Frame()
 	b, ok := tt.Find("Settings")
 	if !ok || b.W != 28 || b.H != 28 {
 		t.Fatalf("unexpected toolbar target: %+v", b)
 	}
-	tt.Move(b.X+10, b.Y+10)
+	tt.MoveTo(ui.Point{X: b.X + 10, Y: b.Y + 10})
 	// Wait past the tooltip delay. Two tips on one anchor would share a key.
 	tt.Advance(time.Second)
 	if got := tt.Texts(); !slices.Equal(got, []string{"Settings", "Settings"}) {
@@ -125,9 +130,10 @@ func TestToolbarIconHoverAndClick(t *testing.T) {
 
 func TestMarkdownCodeCopyAndDisclosure(t *testing.T) {
 	const src = "package main\n\n// 示例\nfunc main() {}"
-	tt := ui.NewTester(func(c *ui.Context) {
-		applyMacPlanetTheme(c)
-		renderMarkdown(c.Key("preview"), "```go\n"+src+"\n```", nil)
+	tt := ui.NewTester(func() {
+		applyMacPlanetTheme()
+
+		renderMarkdown("```go\n"+src+"\n```", nil)
 	}, 600, 400)
 	tt.SetLocale("en")
 	tt.Frame()
@@ -168,14 +174,14 @@ func TestStatusToastTimersHoverAndDismissal(t *testing.T) {
 	app.setError("Publish failed")
 	tt.Frame()
 	tt.Advance(time.Second)
-	tt.Move(560, 440)
+	tt.MoveTo(ui.Point{X: 560, Y: 440})
 	tt.Advance(7 * time.Second)
 	for _, label := range []string{"Refreshing", "Saved", "Publish failed"} {
 		if !tt.HasText(label) {
 			t.Fatalf("hover did not keep %q visible: %v", label, tt.Texts())
 		}
 	}
-	tt.Move(10, 10)
+	tt.MoveTo(ui.Point{X: 10, Y: 10})
 	tt.Advance(3 * time.Second)
 	if tt.HasText("Refreshing") || tt.HasText("Saved") || !tt.HasText("Publish failed") {
 		t.Fatalf("unexpected timeout order: %v", tt.Texts())

@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
+
 	"windows/internal/store"
 )
 
@@ -31,10 +32,7 @@ func TestReadingStickyTitleAndProgressBar(t *testing.T) {
 	}
 
 	// Simulate scrolling past the heading.
-	app.readerScroll.Y = 240
-	if app.readerScroll.MaxY <= 0 {
-		app.readerScroll.MaxY = 1200
-	}
+	app.readerScroll.ScrollTo(0, 240)
 	tt.Frame()
 	tt.Advance(220 * time.Millisecond)
 	tt.Frame()
@@ -72,7 +70,7 @@ func TestTrophyHoverMiniCardAndStaggeredBadgeWall(t *testing.T) {
 	if !ok {
 		t.Fatalf("expected masthead trophy button %q", app.t("dashboard.badge.wallTitle"))
 	}
-	tt.Move(rect.X+rect.W/2, rect.Y+rect.H/2)
+	tt.MoveTo(ui.Point{X: rect.X + rect.W/2, Y: rect.Y + rect.H/2})
 	tt.Frame()
 	tt.Advance(200 * time.Millisecond)
 	tt.Frame()
@@ -157,7 +155,8 @@ func TestTTSMarqueePillAndDashboardParallax(t *testing.T) {
 
 	// Verify Writing Desk parallax and empty-workspace intro render cleanly.
 	app.mode = viewOverview
-	app.dashboardScroll.Y = 60
+	app.dashboardScroll.ScrollTo(0, 60)
+	app.Refresh()
 	tt.Frame()
 }
 
@@ -199,7 +198,6 @@ func TestYearReviewChapterBarClickNavigatesScroll(t *testing.T) {
 	}
 	app := New(backend)
 	app.yearReviewOpen = true
-	app.yearReviewScroll = ui.ScrollState{Y: 0, MaxY: 400}
 
 	tt := ui.NewTester(app.View, 1360, 860)
 	tt.Frame()
@@ -207,8 +205,8 @@ func TestYearReviewChapterBarClickNavigatesScroll(t *testing.T) {
 		t.Fatalf("click chapter 3 button: %v", err)
 	}
 	tt.Frame()
-	if app.yearReviewScroll.Y <= 0 {
-		t.Fatalf("expected clicking chapter 3 to scroll down, got Y=%.1f", app.yearReviewScroll.Y)
+	if app.yearReviewScroll.Y() <= 0 {
+		t.Fatalf("expected clicking chapter 3 to scroll down, got Y=%.1f", app.yearReviewScroll.Y())
 	}
 }
 
@@ -267,7 +265,7 @@ func TestBadgeShowcaseHoverNav3DSpinAndReduceMotion(t *testing.T) {
 	}
 
 	// Move pointer away to idle corner: prev/next arrows should stay hidden at rest.
-	tt.Move(20, 20)
+	tt.MoveTo(ui.Point{X: 20, Y: 20})
 	tt.Frame()
 	tt.Advance(200 * time.Millisecond)
 	tt.Frame()
@@ -276,7 +274,7 @@ func TestBadgeShowcaseHoverNav3DSpinAndReduceMotion(t *testing.T) {
 	}
 
 	// Hover over the center-left medallion stage: arrows should appear.
-	tt.Move(480, 430)
+	tt.MoveTo(ui.Point{X: 480, Y: 430})
 	tt.Frame()
 	tt.Advance(200 * time.Millisecond)
 	tt.Frame()
@@ -289,8 +287,8 @@ func TestBadgeShowcaseHoverNav3DSpinAndReduceMotion(t *testing.T) {
 	}
 
 	// Drag horizontally on medallion to rotate in 3D, capture mid-spin snapshot.
-	tt.Press(480, 430)
-	tt.Move(545, 415)
+	tt.Press(ui.Point{X: 480, Y: 430}, 0)
+	tt.MoveTo(ui.Point{X: 545, Y: 415})
 	tt.Frame()
 	if app.badgeSpinY == 0 {
 		t.Fatal("expected dragging medallion to update 3D Y rotation")
@@ -299,7 +297,7 @@ func TestBadgeShowcaseHoverNav3DSpinAndReduceMotion(t *testing.T) {
 		_ = os.MkdirAll(dir, 0o755)
 		savePNG(t, dir, "motion-06-badge-showcase-3d-spin.png", tt)
 	}
-	tt.Release(545, 415)
+	tt.Release(ui.Point{X: 545, Y: 415})
 	tt.Frame()
 	if app.badgeSpinDragging {
 		t.Fatal("expected dragging state cleared after pointer release")
@@ -334,10 +332,10 @@ func TestBadgeShowcaseHoverNav3DSpinAndReduceMotion(t *testing.T) {
 	// Under ReduceMotion, dragging does not rotate the badge.
 	tt.SetPreferences(ui.Preferences{ReduceMotion: true})
 	tt.Frame()
-	tt.Press(480, 430)
-	tt.Move(560, 430)
+	tt.Press(ui.Point{X: 480, Y: 430}, 0)
+	tt.MoveTo(ui.Point{X: 560, Y: 430})
 	tt.Frame()
-	tt.Release(560, 430)
+	tt.Release(ui.Point{X: 560, Y: 430})
 	tt.Frame()
 	if app.badgeSpinY != 0 {
 		t.Fatalf("expected 3D spin disabled under ReduceMotion, got Y=%.1f", app.badgeSpinY)

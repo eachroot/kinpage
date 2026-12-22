@@ -5,17 +5,18 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+
 	"windows/internal/feeds"
 	"windows/internal/lucide"
 	"windows/internal/store"
 )
 
 const (
-	activityModeDaily   = 0
-	activityModeWeekly  = 1
-	activityModeMonthly = 2
-
+	activityModeDaily     = 0
+	activityModeWeekly    = 1
+	activityModeMonthly   = 2
 	dashboardFilterDrafts = "__drafts__"
 )
 
@@ -68,23 +69,26 @@ func (a *App) handleDashboardCompose() {
 	}
 }
 
-func (a *App) dashboardInnerWidth(c *ui.Context) float32 {
-	winW, _ := c.Size()
-	if winW <= 0 {
-		return 1000
-	}
-	sideW := float32(0)
-	if !a.sidebarCollapsed {
-		sideW = a.sidebarWidth
-		if sideW < 220 {
-			sideW = 228
+// Track the splitter while dragging, without remounting the rest of the window.
+func (a *App) dashboardInnerWidth() func() float32 {
+	winW := ui.Current().Size().Peek().Width
+	return func() float32 {
+		if winW <= 0 {
+			return 1000
 		}
+		var sideW float32
+		if !a.sidebarCollapsed {
+			sideW = a.sidebarWidth
+			if a.sidebarSize != nil {
+				sideW = a.sidebarSize.Get()
+			}
+			if sideW < 220 {
+				sideW = 228
+			}
+		}
+		// Account for the navigation rail and 36px horizontal padding on each side.
+		return max(420, min(1120, winW-navRailWidth-sideW-72))
 	}
-	inner := winW - navRailWidth - sideW - 72 // 48px rail + 36px left + 36px right horizontal padding
-	if inner < 420 {
-		inner = 420
-	}
-	return inner
 }
 
 func dashboardCardColumns(containerW float32) int {
@@ -109,109 +113,100 @@ func formatWordCount(n int) string {
 	return fmt.Sprintf("%d 字", n)
 }
 
-func letterpressSurfaceColors(pal macPalette) (hoverBg, hoverBorder, topHighlight ui.Color) {
+func letterpressSurfaceColors(pal macPalette) (hoverBg, hoverBorder, topHighlight style.Color) {
 	if pal.dark {
-		return ui.Hex("#282a30"), ui.RGBA(255, 255, 255, 0.13), ui.RGBA(255, 255, 255, 0.065)
+		return style.Hex("#282a30"), style.RGBA(255, 255, 255, 0.13), style.RGBA(255, 255, 255, 0.065)
 	}
-	return ui.Hex("#fafbfd"), ui.RGBA(15, 23, 42, 0.13), ui.RGBA(255, 255, 255, 0.94)
+	return style.Hex("#fafbfd"), style.RGBA(15, 23, 42, 0.13), style.RGBA(255, 255, 255, 0.94)
 }
 
 // viewDashboardToolbar renders a single unified top toolbar seamless with
 // pal.prefsCanvas, preserving window drag + caption button insets while hosting
 // Search, Quick Post, and the sole primary "写文章" CTA.
-func (a *App) viewDashboardToolbar(c *ui.Context) {
+func (a *App) viewDashboardToolbar() {
 	pal := a.pal
-	h := a.topBarHeight(c)
-	rightPad := a.topBarRightPad(c)
+	h := a.topBarHeight()
+	rightPad := a.topBarRightPad()
 	leftPad := float32(16)
 	if a.sidebarCollapsed {
-		leftPad = a.topBarLeftPad(c)
+		leftPad = a.topBarLeftPad()
 	}
-	ui.Column(c).AlignSelf(ui.Stretch).Background(pal.prefsCanvas).Children(func() {
-		ui.Row(c).Height(h).Padding(0, rightPad, 0, leftPad).AlignItems(ui.Center).Justify(ui.SpaceBetween).
-			AlignSelf(ui.Stretch).DragWindow().Children(func() {
-			ui.Row(c).AlignItems(ui.Center).Gap(4).Shrink(0).Children(func() {
+	ui.Column().Style(style.AlignSelf(style.Stretch), style.Background(pal.prefsCanvas)).Children(func() {
+		ui.Row().Style(style.Height(h), style.Padding(0, rightPad, 0, leftPad), style.Align(style.Center), style.Justify(style.SpaceBetween), style.AlignSelf(style.Stretch)).DragWindow().Children(func() {
+			ui.Row().Style(style.Align(style.Center), style.Gap(4), style.NoShrink(true)).Children(func() {
 				if a.sidebarCollapsed {
-					if toolbarIconBtn(c, "tb-expand-sidebar", lucide.PanelLeftOpen(), a.t("nav.expandSidebar")).Clicked() {
+					toolbarIconBtn("tb-expand-sidebar", lucide.PanelLeftOpen(), a.t("nav.expandSidebar")).OnClick(a.action(func() {
 						a.sidebarCollapsed = false
-					}
+					}))
 				}
 			})
-			ui.Row(c).Grow(1).MinWidth(12).Height(h).AlignItems(ui.Center).Justify(ui.Center).PaddingX(8).DragWindow().Children(func() {
-				a.viewPublishStatusPill(c)
+			ui.Row().Style(style.Grow(1), style.MinWidth(12), style.Height(h), style.Align(style.Center), style.Justify(style.Center), style.Padding(0, 8, 0, 8)).DragWindow().Children(func() {
+				a.viewPublishStatusPill()
 			})
-			ui.Row(c).AlignItems(ui.Center).Gap(8).Shrink(0).Children(func() {
-				a.viewPublishHistoryButton(c, "dash-tb-publish-tasks")
-				if toolbarIconBtn(c, "dash-tb-search", lucide.Search(), a.t("toolbar.searchPosts")).Clicked() {
+			ui.Row().Style(style.Align(style.Center), style.Gap(8), style.NoShrink(true)).Children(func() {
+				a.viewPublishHistoryButton("dash-tb-publish-tasks")
+				toolbarIconBtn("dash-tb-search", lucide.Search(), a.t("toolbar.searchPosts")).OnClick(a.action(func() {
 					a.openGlobalSearch()
-				}
+				}))
 				if len(a.sites) > 0 {
-					if macSecondaryButton(c, "dash-hero-quick", a.t("toolbar.quickPost"), pal) {
+					macSecondaryButton("dash-hero-quick", a.t("toolbar.quickPost"), pal).OnClick(a.action(func() {
 						a.openQuickPost()
-					}
+					}))
 				}
 				composeLabel := a.t("toolbar.writePost")
-				btn := ui.ButtonBase(c.Key("dash-hero-compose")).Label(composeLabel).
-					Height(28).PaddingX(14).Radius(6).Background(pal.prefsInk).
-					Center().Cursor(ui.CursorPointer)
-				if btn.Hovered() {
-					btn.Background(pal.prefsInk.Alpha(0.86))
-				}
+				btn := ui.ButtonBase().Key("dash-hero-compose").Label(composeLabel).
+					Style(style.Height(28), style.Padding(0, 14, 0, 14), style.Radius(6), style.Background(pal.prefsInk), style.Align(style.Center), style.Justify(style.Center), style.Cursor(style.CursorPointer))
+				btn.Style(style.Hover(style.Background(pal.prefsInk.Alpha(0.86))))
 				btn.Children(func() {
-					ui.Text(c, composeLabel).Font(macPlanetFont).FontSize(12.5).FontWeight(500).TextColor(pal.prefsCanvas).NoWrap()
+					ui.Text(composeLabel).Style(style.Font(macPlanetFont), style.FontSize(12.5), style.FontWeight(500), style.TextColor(pal.prefsCanvas), style.NoWrap(true))
 				})
-				if btn.Clicked() {
+				btn.OnClick(a.action(func() {
 					a.handleDashboardCompose()
-				}
+				}))
 			})
 		})
-		ui.Box(c).Height(0.5).AlignSelf(ui.Stretch).Background(pal.prefsCardBorder)
+		ui.Box().Style(style.Height(0.5), style.AlignSelf(style.Stretch), style.Background(pal.prefsCardBorder))
 	})
 }
 
-func (a *App) viewDashboard(c *ui.Context) {
+func (a *App) viewDashboard() {
 	pal := a.pal
-	innerW := a.dashboardInnerWidth(c)
-	containerW := min(innerW, float32(1120))
-
-	ui.Scroll(c).TrackScroll(&a.dashboardScroll).Grow(1).MinHeight(0).Background(pal.prefsCanvas).Children(func() {
-		ui.Column(c).AlignSelf(ui.Stretch).AlignItems(ui.Center).PaddingX(36).PaddingY(28).Children(func() {
-			ui.Column(c).Width(containerW).Gap(24).Children(func() {
-				if a.dashboard.SiteCount == 0 {
-					ui.Column(c.Key("dash-onboarding-card")).AlignSelf(ui.Stretch).Padding(40).Radius(12).
-						Background(pal.prefsCard).Border(0.5, pal.prefsCardBorder).
-						Shadow(0, 4, 14, 0, pal.prefsCardShadow).
-						Transition(onboardingIntroTransition).Children(func() {
-						emptyState(c, emptyStateProps{
-							Icon:        lucide.Globe(),
-							Title:       a.t("dashboard.emptyTitle"),
-							Description: a.t("dashboard.emptyDesc"),
-							Action: func() {
-								ui.Row(c).Gap(10).AlignItems(ui.Center).Children(func() {
-									if macPrimaryButton(c, "dash-create-first", a.t("dashboard.createFirstSite"), pal) {
-										a.createSiteOpen = true
-									}
-									if len(a.subscriptions) == 0 {
-										if macSecondaryButton(c, "dash-follow-featured", a.t("dashboard.followFeatured"), pal) {
-											a.followFeaturedPlanets()
+	width := a.dashboardInnerWidth()
+	ui.ScrollView().TrackScroll(a.dashboardScroll).Style(style.Grow(1), style.MinHeight(0), style.Background(pal.prefsCanvas)).Children(func() {
+		ui.Column().Style(style.AlignSelf(style.Stretch), style.Align(style.Center), style.Padding(28, 36, 28, 36)).Children(func() {
+			ui.DynamicOn(width, func(containerW float32) {
+				ui.Column().Style(style.Width(containerW), style.Gap(24)).Children(func() {
+					if a.dashboard.SiteCount == 0 {
+						ui.Column().Key("dash-onboarding-card").Style(style.AlignSelf(style.Stretch), style.Padding(40), style.Radius(12), style.Background(pal.prefsCard), style.BorderWidth(0.5), style.BorderColor(pal.prefsCardBorder), style.Shadow(style.BoxShadow{X: 0, Y: 4, Blur: 14, Spread: 0, Color: pal.prefsCardShadow})).Style(onboardingIntroTransition).Children(func() {
+							emptyState(emptyStateProps{
+								Icon:        lucide.Globe(),
+								Title:       a.t("dashboard.emptyTitle"),
+								Description: a.t("dashboard.emptyDesc"),
+								Action: func() {
+									ui.Row().Style(style.Gap(10), style.Align(style.Center)).Children(func() {
+										macPrimaryButton("dash-create-first", a.t("dashboard.createFirstSite"), pal).OnClick(a.action(func() {
+											a.createSiteOpen = true
+										}))
+										if len(a.subscriptions) == 0 {
+											macSecondaryButton("dash-follow-featured", a.t("dashboard.followFeatured"), pal).OnClick(a.action(func() {
+												a.followFeaturedPlanets()
+											}))
 										}
-									}
-								})
-							},
+									})
+								},
+							})
 						})
-					})
-					return
-				}
-
-				// 1. Borderless Daily Calendar (16 hidden style×position combinations) + original draggable badges & mini-heatmap.
-				if a.pluginEnabledByID(writingCalendarPluginID) {
-					a.viewDashboardCalendar(c, containerW)
-				} else {
-					a.viewCalendarStatsRow(c, time.Now(), a.writingActivityCounts(), containerW, false, false)
-				}
-
-				// 2. Site Filter Shelf + 3:2 Letterpress Magazine Cards (drafts appear first naturally).
-				a.viewDashboardArticles(c, containerW)
+						return
+					}
+					// 1. Borderless Daily Calendar (16 hidden style×position combinations) + original draggable badges & mini-heatmap.
+					if a.pluginEnabledByID(writingCalendarPluginID) {
+						a.viewDashboardCalendar(containerW)
+					} else {
+						a.viewCalendarStatsRow(time.Now(), a.writingActivityCounts(), containerW, func() bool { return false }, false)
+					}
+					// 2. Site Filter Shelf + 3:2 Letterpress Magazine Cards (drafts appear first naturally).
+					a.viewDashboardArticles(containerW)
+				})
 			})
 		})
 	})
@@ -225,93 +220,72 @@ func (a *App) writingActivityCounts() map[string]int {
 	return counts
 }
 
-var onboardingIntroTransition = ui.ElementTransition{
-	Duration: 340 * time.Millisecond,
-	Enter:    &ui.Motion{Opacity: 0, Y: 12, Scale: 0.985},
-}
+var onboardingIntroTransition = style.Of(ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 340 * time.Millisecond}}), style.Enter(style.Translate(0, 12), style.Opacity(0), style.Scale(0.985)))
 
-func (a *App) viewMastheadUtilityRail(c *ui.Context, badgesVisible bool) {
+func (a *App) viewMastheadUtilityRail(badgesVisible bool) {
 	pal := a.pal
 	now := time.Now()
-	rail := ui.Column(c.Key("dash-masthead-rail")).AlignItems(ui.End).Justify(ui.Center).Gap(10).Height(80).Shrink(0)
-	railHovered := rail.Hovered()
+	rail := ui.Column().Key("dash-masthead-rail").Style(style.Align(style.End), style.Justify(style.Center), style.Gap(10), style.Height(80), style.NoShrink(true))
+	railHovered := highlighted(rail)
 	rail.Children(func() {
 		// Top row: Shuffle layout + optional hide badges + Trophy button (Achievement Wall) on one clean baseline.
-		ui.Row(c).AlignItems(ui.Center).Gap(4).Children(func() {
+		ui.Row().Style(style.Align(style.Center), style.Gap(4)).Children(func() {
 			if a.pluginEnabledByID(writingCalendarPluginID) {
-				a.viewCalendarShuffleButton(c, now, railHovered)
+				a.viewCalendarShuffleButton(now, railHovered)
 			}
 			if badgesVisible {
-				hideBtn := ui.ButtonBase(c.Key("dash-badges-hide")).
+				hideBtn := ui.ButtonBase().Key("dash-badges-hide").
 					Label(a.t("dashboard.badge.hide")).
-					Size(22, 22).Radius(6).Center().Cursor(ui.CursorPointer).
-					Tooltip(a.t("dashboard.badge.hideTooltip")).
-					Transition(motionMicroTransition)
-				hideActive := hideBtn.Hovered() || hideBtn.FocusVisible()
-				if hideBtn.Pressed() {
-					hideBtn.Background(pal.active)
-				} else if hideActive {
-					hideBtn.Background(pal.hover)
-				}
-				iconColor := pal.prefsMuted.Alpha(0.55)
-				if railHovered || hideActive {
-					iconColor = pal.prefsInk
+					Style(style.Width(22), style.Height(22), style.Radius(6), style.Align(style.Center), style.Justify(style.Center), style.Cursor(style.CursorPointer)).
+					Tooltip(a.t("dashboard.badge.hideTooltip")).Style(motionMicroTransition)
+				hideActive := highlighted(hideBtn)
+				hideBtn.Style(interactiveBackground(pal))
+				iconColor := func() style.Color {
+					if railHovered() || hideActive() {
+						return pal.prefsInk
+					}
+					return pal.prefsMuted.Alpha(0.55)
 				}
 				hideBtn.Children(func() {
-					ui.Icon(c, lucide.EyeOff()).Size(12.5, 12.5).TextColor(iconColor)
+					ui.Icon(lucide.EyeOff()).Style(style.Width(12.5), style.Height(12.5), style.TextColor(iconColor))
 				})
-				if hideBtn.Clicked() {
+				hideBtn.OnClick(a.action(func() {
 					a.badgesHidden = true
-				}
+				}))
 			}
-
 			badges := a.writingBadges()
 			trophyTier, trophyTitleKey, hasAnyBadge := writingTrophyRank(badges)
-			ui.Box(c.Key("dash-trophy-anchor")).Children(func() {
-				wallBtn := ui.ButtonBase(c.Key("dash-badges-wall")).
-					Bind(&a.badgeWallTrigger).
+			ui.Box().Key("dash-trophy-anchor").Children(func() {
+				wallBtn := ui.ButtonBase().Key("dash-badges-wall").
+					Ref(&a.badgeWallTrigger).
 					Label(a.t("dashboard.badge.wallTitle")).
-					Size(28, 28).Radius(6).Center().Cursor(ui.CursorPointer).
-					Tooltip(a.t(trophyTitleKey) + " · " + a.t("dashboard.badge.wallTooltip")).
-					Transition(motionMicroTransition)
-				trophyActive := wallBtn.Hovered() || wallBtn.FocusVisible()
-				if wallBtn.Pressed() {
-					wallBtn.Background(pal.active)
-				} else if trophyActive {
-					wallBtn.Background(pal.hover)
-				}
+					Style(style.Width(28), style.Height(28), style.Radius(6), style.Align(style.Center), style.Justify(style.Center), style.Cursor(style.CursorPointer)).
+					Tooltip(a.t(trophyTitleKey) + " · " + a.t("dashboard.badge.wallTooltip")).Style(motionMicroTransition)
+				trophyActive := highlighted(wallBtn)
+				wallBtn.Style(interactiveBackground(pal))
 				wallBtn.Children(func() {
 					if bmp := trophyBitmapFor(trophyTier); bmp != nil {
-						img := ui.Image(c, bmp).Size(24, 24)
-						if !hasAnyBadge {
-							img.Grayscale().Opacity(0.50)
-						}
+						ui.Image(bmp).Grayscale(!hasAnyBadge).Style(style.Width(24), style.Height(24)).Style(style.When(!hasAnyBadge, style.Opacity(0.50)))
 					} else {
-						ui.Icon(c, lucide.Trophy()).Size(13.5, 13.5).TextColor(pal.prefsMuted)
+						ui.Icon(lucide.Trophy()).Style(style.Width(13.5), style.Height(13.5), style.TextColor(pal.prefsMuted))
 					}
 				})
-				if wallBtn.Clicked() {
+				wallBtn.OnClick(a.action(func() {
 					a.openBadgeShowcase(-1)
-				}
-				if trophyActive && !a.badgeWallOpen {
-					a.viewTrophyHoverCard(c, badges, trophyTier, trophyTitleKey, hasAnyBadge)
-				}
+				}))
+				ui.Show(func() bool { return trophyActive() && !a.badgeWallOpen }, func() {
+					a.viewTrophyHoverCard(badges, trophyTier, trophyTitleKey, hasAnyBadge)
+				})
 			})
 		})
-
 		// Directly below the Trophy: compact Day / Week / Month heatmap mode switcher.
-		a.viewHeatmapModeSwitcher(c)
+		a.viewHeatmapModeSwitcher()
 	})
 }
 
-var trophyHoverCardTransition = ui.ElementTransition{
-	Duration:     motionOverlayDuration,
-	ExitDuration: motionMicroDuration,
-	Enter:        &ui.Motion{Opacity: 0, X: 6},
-	Exit:         &ui.Motion{Opacity: 0, X: 4},
-}
+var trophyHoverCardTransition = style.Of(ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: motionOverlayDuration}, ExitDuration: motionMicroDuration}), style.Enter(style.Translate(6, 0), style.Opacity(0)), style.Exit(style.Translate(4, 0), style.Opacity(0)))
 
-func (a *App) viewTrophyHoverCard(c *ui.Context, badges []store.WritingBadge, trophyTier, trophyTitleKey string, hasAnyBadge bool) {
+func (a *App) viewTrophyHoverCard(badges []store.WritingBadge, trophyTier, trophyTitleKey string, hasAnyBadge bool) {
 	pal := a.pal
 	unlocked := 0
 	for _, b := range badges {
@@ -323,41 +297,31 @@ func (a *App) viewTrophyHoverCard(c *ui.Context, badges []store.WritingBadge, tr
 	if len(badges) > 0 {
 		progress = float32(unlocked) / float32(len(badges))
 	}
-
-	ui.Column(c.Key("dash-trophy-hover-card")).
-		Absolute().Top(-6).Right(78).ZIndex(50).
-		Width(206).Padding(10, 12, 10, 12).Gap(7).Radius(10).
-		Background(pal.prefsCard).Border(0.5, pal.prefsCardBorder).
-		Shadow(0, 6, 18, 0, pal.prefsCardShadow).
-		Transition(trophyHoverCardTransition).
+	ui.Column().Key("dash-trophy-hover-card").
+		Style(style.Position(style.Absolute), style.Top(-6), style.Right(78), style.ZIndex(50), style.Width(206), style.Padding(10, 12, 10, 12), style.Gap(7), style.Radius(10), style.Background(pal.prefsCard), style.BorderWidth(0.5), style.BorderColor(pal.prefsCardBorder), style.Shadow(style.BoxShadow{X: 0, Y: 6, Blur: 18, Spread: 0, Color: pal.prefsCardShadow})).Style(trophyHoverCardTransition).
 		Children(func() {
-			ui.Row(c).AlignSelf(ui.Stretch).AlignItems(ui.Center).Justify(ui.SpaceBetween).Gap(8).Children(func() {
-				ui.Row(c).AlignItems(ui.Center).Gap(7).MinWidth(0).Children(func() {
+			ui.Row().Style(style.AlignSelf(style.Stretch), style.Align(style.Center), style.Justify(style.SpaceBetween), style.Gap(8)).Children(func() {
+				ui.Row().Style(style.Align(style.Center), style.Gap(7), style.MinWidth(0)).Children(func() {
 					if bmp := trophyBitmapFor(trophyTier); bmp != nil {
-						img := ui.Image(c, bmp).Size(22, 22)
-						if !hasAnyBadge {
-							img.Grayscale().Opacity(0.45)
-						}
+						ui.Image(bmp).Grayscale(!hasAnyBadge).Style(style.Width(22), style.Height(22)).Style(style.When(!hasAnyBadge, style.Opacity(0.45)))
 					}
-					ui.Text(c, a.t(trophyTitleKey)).Font(macPlanetFont).FontSize(12).FontWeight(600).
-						TextColor(pal.prefsInk).NoWrap().Ellipsis("…")
+					ui.Text(a.t(trophyTitleKey)).Style(style.Font(macPlanetFont), style.FontSize(12), style.FontWeight(600), style.TextColor(pal.prefsInk), style.NoWrap(true), style.Ellipsis("…"))
 				})
-				ui.Box(c).Padding(1, 5, 1, 5).Radius(4).Background(pal.hover).Shrink(0).Children(func() {
-					ui.Text(c, fmt.Sprintf("%d/%d", unlocked, len(badges))).
-						Font(macPlanetFont).FontSize(10.5).FontWeight(600).FontFeatures("tnum").
-						TextColor(pal.prefsSecondary).NoWrap()
+				ui.Box().Style(style.Padding(1, 5, 1, 5), style.Radius(4), style.Background(pal.hover), style.NoShrink(true)).Children(func() {
+					ui.Textf("%d/%d", unlocked, len(badges)).
+						Style(style.Font(macPlanetFont), style.FontSize(10.5), style.FontWeight(600), style.FontFeatures("tnum"), style.TextColor(pal.prefsSecondary), style.NoWrap(true))
 				})
 			})
-			ui.Row(c).AlignSelf(ui.Stretch).Height(3).Radius(1.5).Clip().Background(pal.hover).Children(func() {
+			ui.Row().Style(style.AlignSelf(style.Stretch), style.Height(3), style.Radius(1.5), style.Overflow(style.Clip), style.Background(pal.hover)).Children(func() {
 				if progress > 0 {
-					ui.Box(c).Grow(progress).Height(3).Background(pal.prefsInk.Alpha(0.75))
+					ui.Box().Style(style.Grow(progress), style.Height(3), style.Background(pal.prefsInk.Alpha(0.75)))
 				}
 				if rem := 1 - progress; rem > 0.001 {
-					ui.Box(c).Grow(rem).Height(3)
+					ui.Box().Style(style.Grow(rem), style.Height(3))
 				}
 			})
-			ui.Row(c).AlignSelf(ui.Stretch).AlignItems(ui.Center).Justify(ui.SpaceBetween).Gap(6).Children(func() {
-				ui.Row(c).AlignItems(ui.Center).Gap(4).Children(func() {
+			ui.Row().Style(style.AlignSelf(style.Stretch), style.Align(style.Center), style.Justify(style.SpaceBetween), style.Gap(6)).Children(func() {
+				ui.Row().Style(style.Align(style.Center), style.Gap(4)).Children(func() {
 					for _, b := range badges {
 						spec := badgeVisualFor(b.Kind)
 						dot := pal.prefsMuted.Alpha(0.25)
@@ -367,15 +331,15 @@ func (a *App) viewTrophyHoverCard(c *ui.Context, badges []store.WritingBadge, tr
 								dot = spec.darkAccent
 							}
 						}
-						ui.Box(c).Size(6, 6).Radius(3).Background(dot)
+						ui.Box().Style(style.Width(6), style.Height(6), style.Radius(3), style.Background(dot))
 					}
 				})
-				ui.Text(c, a.t("dashboard.badge.wallTitle")).Font(macPlanetFont).FontSize(10.5).TextColor(pal.prefsMuted).NoWrap()
+				ui.Text(a.t("dashboard.badge.wallTitle")).Style(style.Font(macPlanetFont), style.FontSize(10.5), style.TextColor(pal.prefsMuted), style.NoWrap(true))
 			})
 		})
 }
 
-func (a *App) viewHeatmapModeSwitcher(c *ui.Context) {
+func (a *App) viewHeatmapModeSwitcher() {
 	pal := a.pal
 	modes := [...]struct {
 		mode  int
@@ -388,51 +352,50 @@ func (a *App) viewHeatmapModeSwitcher(c *ui.Context) {
 	}
 
 	// Borderless editorial text switcher with a 1.5px ink underline echoing the date numeral rule.
-	ui.Row(c.Key("dash-hm-switcher")).AlignItems(ui.Center).Gap(6).Children(func() {
+	ui.Row().Key("dash-hm-switcher").Style(style.Align(style.Center), style.Gap(6)).Children(func() {
 		for _, m := range modes {
 			active := a.activityMode == m.mode
-			btn := ui.ButtonBase(c.Key("dash-hm-mode-" + m.key)).Label(m.label).
-				Height(22).PaddingX(4).Radius(4).Center().Cursor(ui.CursorPointer).
-				Transition(rowHoverTransition)
+			btn := ui.ButtonBase().Key("dash-hm-mode-"+m.key).Label(m.label).
+				Style(style.Height(22), style.Padding(0, 4, 0, 4), style.Radius(4), style.Align(style.Center), style.Justify(style.Center), style.Cursor(style.CursorPointer)).Style(rowHoverTransition)
 			fg := pal.prefsMuted
 			if active {
 				fg = pal.prefsInk
-			} else if btn.Hovered() || btn.FocusVisible() {
-				fg = pal.prefsSecondary
-				btn.Background(pal.hover)
+			} else {
+				btn.Style(style.Hover(style.Background(pal.hover), style.TextColor(pal.prefsSecondary)), style.FocusVisible(style.Background(pal.hover), style.TextColor(pal.prefsSecondary)))
 			}
+			btn.Style(style.TextColor(fg))
 			btn.Children(func() {
-				ui.Column(c).AlignItems(ui.Center).Gap(2).Children(func() {
-					txt := ui.Text(c, m.label).Font(calendarSerifCNFont).FontSize(11.5).TextColor(fg).NoWrap()
+				ui.Column().Style(style.Align(style.Center), style.Gap(2)).Children(func() {
+					txt := ui.Text(m.label).Style(style.Font(calendarSerifCNFont), style.FontSize(11.5), style.NoWrap(true))
 					if active {
-						txt.FontWeight(600)
+						txt.Style(style.FontWeight(600))
 					}
 					if active {
-						ui.Box(c).Width(12).Height(1.5).Background(pal.prefsInk)
+						ui.Box().Style(style.Width(12), style.Height(1.5), style.Background(pal.prefsInk))
 					} else {
-						ui.Box(c).Width(12).Height(1.5)
+						ui.Box().Style(style.Width(12), style.Height(1.5))
 					}
 				})
 			})
-			if btn.Clicked() {
+			btn.OnClick(a.action(func() {
 				a.activityMode = m.mode
-			}
+			}))
 		}
 	})
 }
 
-func (a *App) viewMiniHeatmap(c *ui.Context, counts map[string]int) {
+func (a *App) viewMiniHeatmap(counts map[string]int) {
 	switch a.activityMode {
 	case activityModeWeekly:
-		a.viewWeeklyHeatmap(c, counts)
+		a.viewWeeklyHeatmap(counts)
 	case activityModeMonthly:
-		a.viewMonthlyHeatmap(c, counts)
+		a.viewMonthlyHeatmap(counts)
 	default:
-		a.viewDailyHeatmap(c, counts)
+		a.viewDailyHeatmap(counts)
 	}
 }
 
-func (a *App) viewDailyHeatmap(c *ui.Context, counts map[string]int) {
+func (a *App) viewDailyHeatmap(counts map[string]int) {
 	pal := a.pal
 	const weeks = 14
 	today := time.Now()
@@ -440,16 +403,14 @@ func (a *App) viewDailyHeatmap(c *ui.Context, counts map[string]int) {
 	endOffset := int(time.Saturday - today.Weekday())
 	endDay := today.AddDate(0, 0, endOffset)
 	startDay := endDay.AddDate(0, 0, -(weeks*7 - 1))
-
-	ui.Row(c).Size(164, 80).AlignItems(ui.Center).Gap(4).Children(func() {
+	ui.Row().Style(style.Width(164), style.Height(80), style.Align(style.Center), style.Gap(4)).Children(func() {
 		for w := range weeks {
-			ui.Column(c.Key(fmt.Sprintf("hm-mw-%d", w))).Gap(4).Children(func() {
+			ui.Column().Key(fmt.Sprintf("hm-mw-%d", w)).Style(style.Gap(4)).Children(func() {
 				for d := range 7 {
 					day := startDay.AddDate(0, 0, w*7+d)
 					key := day.Format("2006-01-02")
 					n := counts[key]
-					ui.Box(c.Key("hm-m-"+key)).Size(8, 8).Radius(4).
-						Background(heatmapColor(n, pal)).
+					ui.Box().Key("hm-m-"+key).Style(style.Width(8), style.Height(8), style.Radius(4), style.Background(heatmapColor(n, pal))).
 						Tooltip(a.tf("dashboard.heatmapTooltip", key, n))
 				}
 			})
@@ -457,7 +418,7 @@ func (a *App) viewDailyHeatmap(c *ui.Context, counts map[string]int) {
 	})
 }
 
-func (a *App) viewWeeklyHeatmap(c *ui.Context, counts map[string]int) {
+func (a *App) viewWeeklyHeatmap(counts map[string]int) {
 	pal := a.pal
 	const (
 		cols  = 13
@@ -469,7 +430,6 @@ func (a *App) viewWeeklyHeatmap(c *ui.Context, counts map[string]int) {
 	endOffset := int(time.Saturday - today.Weekday())
 	endDay := today.AddDate(0, 0, endOffset)
 	startDay := endDay.AddDate(0, 0, -(weeks*7 - 1))
-
 	type weekBucket struct {
 		start time.Time
 		end   time.Time
@@ -489,16 +449,14 @@ func (a *App) viewWeeklyHeatmap(c *ui.Context, counts map[string]int) {
 			maxTotal = sum
 		}
 	}
-
-	ui.Row(c.Key("hm-weekly")).Size(165, 80).Center().Gap(4).Children(func() {
+	ui.Row().Key("hm-weekly").Style(style.Width(165), style.Height(80), style.Align(style.Center), style.Justify(style.Center), style.Gap(4)).Children(func() {
 		for col := range cols {
-			ui.Column(c.Key(fmt.Sprintf("hm-wkc-%d", col))).Gap(4).Children(func() {
+			ui.Column().Key(fmt.Sprintf("hm-wkc-%d", col)).Style(style.Gap(4)).Children(func() {
 				for row := range rows {
 					idx := col*rows + row
 					b := buckets[idx]
 					label := fmt.Sprintf("%d/%d–%d/%d", int(b.start.Month()), b.start.Day(), int(b.end.Month()), b.end.Day())
-					ui.Box(c.Key(fmt.Sprintf("hm-wk-%d", idx))).Size(9, 9).Radius(4.5).
-						Background(heatmapScaleColor(b.total, maxTotal, pal)).
+					ui.Box().Key(fmt.Sprintf("hm-wk-%d", idx)).Style(style.Width(9), style.Height(9), style.Radius(4.5), style.Background(heatmapScaleColor(b.total, maxTotal, pal))).
 						Tooltip(a.tf("dashboard.heatmap.weekTooltip", label, b.total))
 				}
 			})
@@ -506,7 +464,7 @@ func (a *App) viewWeeklyHeatmap(c *ui.Context, counts map[string]int) {
 	})
 }
 
-func (a *App) viewMonthlyHeatmap(c *ui.Context, counts map[string]int) {
+func (a *App) viewMonthlyHeatmap(counts map[string]int) {
 	pal := a.pal
 	const (
 		cols   = 6
@@ -515,14 +473,12 @@ func (a *App) viewMonthlyHeatmap(c *ui.Context, counts map[string]int) {
 	)
 	now := time.Now()
 	firstOfCurMonth := time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, time.Local)
-
 	monthTotals := make(map[string]int, months)
 	for dateKey, n := range counts {
 		if len(dateKey) >= 7 && n > 0 {
 			monthTotals[dateKey[:7]] += n
 		}
 	}
-
 	type monthBucket struct {
 		key   string
 		total int
@@ -538,14 +494,12 @@ func (a *App) viewMonthlyHeatmap(c *ui.Context, counts map[string]int) {
 			maxTotal = tot
 		}
 	}
-
-	ui.Column(c.Key("hm-monthly")).Size(164, 80).Center().Gap(5).Children(func() {
+	ui.Column().Key("hm-monthly").Style(style.Width(164), style.Height(80), style.Align(style.Center), style.Justify(style.Center), style.Gap(5)).Children(func() {
 		for row := range rows {
-			ui.Row(c).AlignItems(ui.Center).Gap(5).Children(func() {
+			ui.Row().Style(style.Align(style.Center), style.Gap(5)).Children(func() {
 				for col := range cols {
 					b := buckets[row*cols+col]
-					ui.Box(c.Key("hm-mo-"+b.key)).Size(22, 22).Radius(11).
-						Background(heatmapScaleColor(b.total, maxTotal, pal)).
+					ui.Box().Key("hm-mo-"+b.key).Style(style.Width(22), style.Height(22), style.Radius(11), style.Background(heatmapScaleColor(b.total, maxTotal, pal))).
 						Tooltip(a.tf("dashboard.heatmap.monthTooltip", b.key, b.total))
 				}
 			})
@@ -553,14 +507,14 @@ func (a *App) viewMonthlyHeatmap(c *ui.Context, counts map[string]int) {
 	})
 }
 
-func heatmapInkBase(pal macPalette) ui.Color {
+func heatmapInkBase(pal macPalette) style.Color {
 	if pal.dark {
-		return ui.Hex("#e6ded0") // warm parchment ink for dark writing desk
+		return style.Hex("#e6ded0") // warm parchment ink for dark writing desk
 	}
-	return ui.Hex("#3a3228") // warm sepia-sumi ink harmonizing with watercolor calendar
+	return style.Hex("#3a3228") // warm sepia-sumi ink harmonizing with watercolor calendar
 }
 
-func heatmapScaleColor(count, maxCount int, pal macPalette) ui.Color {
+func heatmapScaleColor(count, maxCount int, pal macPalette) style.Color {
 	if count <= 0 {
 		return heatmapColor(0, pal)
 	}
@@ -586,7 +540,7 @@ type dashboardCardItem struct {
 	isDraft bool
 }
 
-func (a *App) siteStatusDotColor(siteID string) ui.Color {
+func (a *App) siteStatusDotColor(siteID string) style.Color {
 	pal := a.pal
 	for _, s := range a.dashboard.Sites {
 		if s.ID == siteID {
@@ -602,10 +556,10 @@ func (a *App) siteStatusDotColor(siteID string) ui.Color {
 	return pal.prefsMuted
 }
 
-func (a *App) viewDashboardArticles(c *ui.Context, containerW float32) {
+func (a *App) viewDashboardArticles(containerW float32) {
+	c := ui.Current()
 	pal := a.pal
 	hoverBg, hoverBorder, topHighlight := letterpressSurfaceColors(pal)
-
 	if a.articleFilterSiteID == dashboardFilterDrafts && len(a.dashboard.RecentDrafts) == 0 {
 		a.articleFilterSiteID = ""
 	} else if a.articleFilterSiteID != "" && a.articleFilterSiteID != dashboardFilterDrafts {
@@ -620,16 +574,15 @@ func (a *App) viewDashboardArticles(c *ui.Context, containerW float32) {
 			a.articleFilterSiteID = ""
 		}
 	}
-
-	ui.Column(c).AlignSelf(ui.Stretch).Gap(16).Children(func() {
+	ui.Column().Style(style.AlignSelf(style.Stretch), style.Gap(16)).Children(func() {
 		// Unified Site Bookmark Shelf.
-		ui.Row(c).AlignItems(ui.Center).Justify(ui.SpaceBetween).Gap(8).AlignSelf(ui.Stretch).Children(func() {
-			ui.Row(c).Gap(6).Wrap().AlignItems(ui.Center).Grow(1).MinWidth(0).Children(func() {
-				a.siteBookmarkChip(c, "art-filter-all", a.t("common.all"), nil, -1, ui.Transparent, a.articleFilterSiteID == "", func() {
+		ui.Row().Style(style.Align(style.Center), style.Justify(style.SpaceBetween), style.Gap(8), style.AlignSelf(style.Stretch)).Children(func() {
+			ui.Row().Style(style.Gap(6), style.Wrap(true), style.Align(style.Center), style.Grow(1), style.MinWidth(0)).Children(func() {
+				a.siteBookmarkChip("art-filter-all", a.t("common.all"), nil, -1, style.Transparent, a.articleFilterSiteID == "", func() {
 					a.articleFilterSiteID = ""
 				})
 				if len(a.dashboard.RecentDrafts) > 0 {
-					a.draftBookmarkChip(c, a.tf("dashboard.draftsChip", len(a.dashboard.RecentDrafts)), a.articleFilterSiteID == dashboardFilterDrafts, func() {
+					a.draftBookmarkChip(a.tf("dashboard.draftsChip", len(a.dashboard.RecentDrafts)), a.articleFilterSiteID == dashboardFilterDrafts, func() {
 						if a.articleFilterSiteID == dashboardFilterDrafts {
 							a.articleFilterSiteID = ""
 						} else {
@@ -649,7 +602,7 @@ func (a *App) viewDashboardArticles(c *ui.Context, containerW float32) {
 						}
 					}
 					fs := fullSite
-					a.siteBookmarkChip(c, "art-filter-"+sid, a.fallbackTitle(s.Name), &fs, idx, dotColor, a.articleFilterSiteID == sid, func() {
+					a.siteBookmarkChip("art-filter-"+sid, a.fallbackTitle(s.Name), &fs, idx, dotColor, a.articleFilterSiteID == sid, func() {
 						if a.articleFilterSiteID == sid {
 							a.selectSite(sid)
 						} else {
@@ -658,14 +611,13 @@ func (a *App) viewDashboardArticles(c *ui.Context, containerW float32) {
 					})
 				}
 			})
-			if macIconButton(c, "dash-sites-add", iconPlus, 26, 13, pal.prefsMuted, a.t("dashboard.newSiteTooltip")) {
+			macIconButton("dash-sites-add", iconPlus, 26, 13, pal.prefsMuted, a.t("dashboard.newSiteTooltip")).OnClick(a.action(func() {
 				a.newSiteName = ""
 				a.newSiteAbout = ""
 				a.createSiteError = ""
 				a.createSiteOpen = true
-			}
+			}))
 		})
-
 		// Collect cards: include all recent drafts consistently under "全部" and single-site filters.
 		var items []dashboardCardItem
 		if a.articleFilterSiteID == dashboardFilterDrafts {
@@ -686,30 +638,27 @@ func (a *App) viewDashboardArticles(c *ui.Context, containerW float32) {
 				items = append(items, dashboardCardItem{entry: art, isDraft: false})
 			}
 		}
-
 		if len(items) == 0 {
-			ui.Column(c).AlignSelf(ui.Stretch).Padding(24).Radius(10).
-				Background(pal.prefsCard).Border(0.5, pal.prefsCardBorder).Children(func() {
-				ui.Text(c, a.t("dashboard.noMatchingPosts")).Font(macPlanetFont).FontSize(12.5).TextColor(pal.prefsMuted)
+			ui.Column().Style(style.AlignSelf(style.Stretch), style.Padding(24), style.Radius(10), style.Background(pal.prefsCard), style.BorderWidth(0.5), style.BorderColor(pal.prefsCardBorder)).Children(func() {
+				ui.Text(a.t("dashboard.noMatchingPosts")).Style(style.Font(macPlanetFont), style.FontSize(12.5), style.TextColor(pal.prefsMuted))
 			})
 			return
 		}
-
 		cols := dashboardCardColumns(containerW)
 		if len(items) < cols {
 			cols = len(items)
 		}
 		cardW := (containerW - float32(cols-1)*16) / float32(cols)
 		titleViewportW := max(cardW-36, 120)
-		reduceMotion := c.Preferences().ReduceMotion
-		ui.Column(c).AlignSelf(ui.Stretch).Gap(22).Children(func() {
+		reduceMotion := ui.Untrack(c.Preferences).ReduceMotion
+		ui.Column().Style(style.AlignSelf(style.Stretch), style.Gap(22)).Children(func() {
 			for rowStart := 0; rowStart < len(items); rowStart += cols {
-				ui.Column(c).AlignSelf(ui.Stretch).Gap(0).Children(func() {
-					ui.Row(c).AlignSelf(ui.Stretch).AlignItems(ui.Stretch).Gap(16).Padding(0, 10, 0, 10).Children(func() {
+				ui.Column().Style(style.AlignSelf(style.Stretch), style.Gap(0)).Children(func() {
+					ui.Row().Style(style.AlignSelf(style.Stretch), style.Align(style.Stretch), style.Gap(16), style.Padding(0, 10, 0, 10)).Children(func() {
 						for col := range cols {
 							idx := rowStart + col
 							if idx >= len(items) {
-								ui.Box(c).Grow(1).MinWidth(0)
+								ui.Box().Style(style.Grow(1), style.MinWidth(0))
 								continue
 							}
 							item := items[idx]
@@ -725,238 +674,218 @@ func (a *App) viewDashboardArticles(c *ui.Context, containerW float32) {
 								cardKey = "dash-draft-" + itemID
 							}
 							cacheKey := prefix + siteID + ":" + itemID
-
 							metaLeft := siteName
 							if item.isDraft {
 								metaLeft = a.tf("dashboard.draftSuffix", siteName)
 							}
 							dotColor := a.siteStatusDotColor(siteID)
 							shortDate := a.formatShortDate(entry.Modified)
-
 							coverBmp := a.articleCovers[cacheKey]
 							if coverBmp == nil {
 								coverBmp = writingDeskCoverFor(cacheKey)
 							}
-							textW, _ := c.MeasureText(0, ui.Span{Text: title, Font: macPlanetFont, Size: 18, Weight: 600})
+							textW := ui.ShapeText(title, style.Of(style.Font(macPlanetFont), style.FontSize(18), style.FontWeight(600)), 0).Width
 							overflow := textW - titleViewportW
-							card := ui.ButtonBase(c.Key(cardKey)).Label(label).
-								Grow(1).MinWidth(0).MinHeight(188).Radius(8).
-								Background(pal.prefsCard).Border(0.5, pal.prefsCardBorder).
-								Shadow(0, 6, 14, -2, pal.prefsCardShadow).
-								Cursor(ui.CursorPointer).Transition(motionMicroTransition)
+							card := ui.ButtonBase().Key(cardKey).Label(label).
+								Style(style.Grow(1), style.MinWidth(0), style.MinHeight(188), style.Radius(8), style.Background(pal.prefsCard), style.BorderWidth(0.5), style.BorderColor(pal.prefsCardBorder), style.Shadow(style.BoxShadow{X: 0, Y: 6, Blur: 14, Spread: -2, Color: pal.prefsCardShadow}), style.Cursor(style.CursorPointer)).Style(motionMicroTransition)
 							if overflow > 0 {
 								card.Tooltip(title)
 							}
-							revealed := card.Hovered() || card.FocusVisible()
-							if a.cardMarqueeRun == nil {
-								a.cardMarqueeRun = make(map[string]uint64)
-							}
-							if a.cardMarqueePrev == nil {
-								a.cardMarqueePrev = make(map[string]bool)
-							}
-							if revealed && !a.cardMarqueePrev[cardKey] {
-								a.cardMarqueeRun[cardKey]++
-							}
-							a.cardMarqueePrev[cardKey] = revealed
-							if card.Pressed() {
-								card.Background(pal.active).Border(0.5, hoverBorder)
-							} else if revealed {
-								card.Background(hoverBg).Border(0.5, hoverBorder)
-							}
-							offsetX := float32(0)
-							scrollActive := revealed && overflow > 0 && !reduceMotion
-							if scrollActive {
-								const speedPx = float32(55)
-								scrollDur := time.Duration(float64(overflow) / float64(speedPx) * float64(time.Second))
-								if scrollDur < 1200*time.Millisecond {
-									scrollDur = 1200 * time.Millisecond
-								} else if scrollDur > 4500*time.Millisecond {
-									scrollDur = 4500 * time.Millisecond
-								}
-								const (
-									leadPause = 280 * time.Millisecond
-									tailPause = 900 * time.Millisecond
-									returnDur = 420 * time.Millisecond
-								)
-								tl := card.Timeline("card-title-marquee", ui.TimelineOptions{
-									Run:         a.cardMarqueeRun[cardKey],
-									Repeat:      ui.RepeatForever,
-									RepeatDelay: 400 * time.Millisecond,
-								})
-								offsetX = tl.Tween(ui.Tween{From: 0, To: -overflow, Duration: scrollDur, Ease: ui.EaseOut}, ui.AtTime(leadPause))
-								offsetX += tl.Tween(ui.Tween{From: 0, To: overflow, Duration: returnDur, Ease: ui.EaseOut}, ui.AtTime(leadPause+scrollDur+tailPause))
-							}
+							highlight := highlighted(card)
+							hover := style.Of(style.Background(hoverBg), style.BorderColor(hoverBorder))
+							card.Style(style.Hover(hover), style.FocusVisible(hover), style.Pressed(style.Background(pal.active), style.BorderColor(hoverBorder)))
 							card.Children(func() {
-								ui.Column(c).Fill().Radius(8).Clip().AlignItems(ui.Start).Children(func() {
-									viewDarkroomCoverOverlay(c, "cover-"+cardKey, coverBmp, revealed, pal)
-									// Top 0.5px specular light edge (Letterpress Paper).
-									ui.Box(c).Height(0.5).AlignSelf(ui.Stretch).ZIndex(1).Background(topHighlight)
-									ui.Column(c).Fill().ZIndex(1).Padding(16, 18, 16, 18).Gap(8).AlignItems(ui.Start).Children(func() {
-										// Top metadata: borderless dot + site · date on left, hover/focus action on right.
-										ui.Row(c).AlignSelf(ui.Stretch).AlignItems(ui.Center).Justify(ui.SpaceBetween).Gap(8).Children(func() {
-											ui.Row(c).AlignItems(ui.Center).Gap(6).MinWidth(0).Children(func() {
-												ui.Box(c).Size(5.5, 5.5).Radius(3).Background(dotColor).Shrink(0)
-												ui.Text(c, metaLeft+" · "+shortDate).Font(macPlanetFont).FontSize(11).TextColor(pal.prefsInk.Alpha(0.82)).NoWrap().Ellipsis("…")
-											})
-											if revealed {
-												actionText := a.t("dashboard.readAction")
-												if item.isDraft {
-													actionText = a.t("dashboard.continueWritingAction")
+								ui.Dynamic(func() {
+									revealed := highlight()
+									var offsetX style.Attr
+									scrollActive := revealed && overflow > 0 && !reduceMotion
+									if scrollActive {
+										const speedPx = float32(55)
+										scrollDur := time.Duration(float64(overflow) / float64(speedPx) * float64(time.Second))
+										if scrollDur < 1200*time.Millisecond {
+											scrollDur = 1200 * time.Millisecond
+										} else if scrollDur > 4500*time.Millisecond {
+											scrollDur = 4500 * time.Millisecond
+										}
+										const (
+											leadPause = 280 * time.Millisecond
+											tailPause = 900 * time.Millisecond
+											returnDur = 420 * time.Millisecond
+										)
+										tl := ui.NewTimeline(ui.TimelineOptions{
+											Repeat:      ui.RepeatForever,
+											RepeatDelay: 400 * time.Millisecond,
+										})
+										outward := tl.Tween(ui.Tween{From: 0, To: -overflow, Duration: scrollDur, Ease: ui.EaseOut}, ui.AtTime(leadPause))
+										back := tl.Tween(ui.Tween{From: 0, To: overflow, Duration: returnDur, Ease: ui.EaseOut}, ui.AtTime(leadPause+scrollDur+tailPause))
+										offsetX = style.Dynamic(func() style.Attr { return style.Translate(outward.Get()+back.Get(), 0) })
+									}
+
+									ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill), style.Radius(8), style.Overflow(style.Clip), style.Align(style.Start)).Children(func() {
+										viewDarkroomCoverOverlay("cover-"+cardKey, coverBmp, revealed, pal)
+										// Top 0.5px specular light edge (Letterpress Paper).
+										ui.Box().Style(style.Height(0.5), style.AlignSelf(style.Stretch), style.ZIndex(1), style.Background(topHighlight))
+										ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill), style.ZIndex(1), style.Padding(16, 18, 16, 18), style.Gap(8), style.Align(style.Start)).Children(func() {
+											// Top metadata: borderless dot + site · date on left, hover/focus action on right.
+											ui.Row().Style(style.AlignSelf(style.Stretch), style.Align(style.Center), style.Justify(style.SpaceBetween), style.Gap(8)).Children(func() {
+												ui.Row().Style(style.Align(style.Center), style.Gap(6), style.MinWidth(0)).Children(func() {
+													ui.Box().Style(style.Width(5.5), style.Height(5.5), style.Radius(3), style.Background(dotColor), style.NoShrink(true))
+													ui.Text(metaLeft+" · "+shortDate).Style(style.Font(macPlanetFont), style.FontSize(11), style.TextColor(pal.prefsInk.Alpha(0.82)), style.NoWrap(true), style.Ellipsis("…"))
+												})
+												if revealed {
+													actionText := a.t("dashboard.readAction")
+													if item.isDraft {
+														actionText = a.t("dashboard.continueWritingAction")
+													}
+													ui.Text(actionText).Style(style.Font(macPlanetFont), style.FontSize(11), style.FontWeight(500), style.TextColor(pal.prefsInk), style.NoShrink(true), style.NoWrap(true))
 												}
-												ui.Text(c, actionText).Font(macPlanetFont).FontSize(11).FontWeight(500).TextColor(pal.prefsInk).Shrink(0).NoWrap()
+											})
+											ui.Box().Style(style.Grow(1))
+											// Single-line 18px editorial title; scrolls horizontally on hover/focus when overflowing.
+											if scrollActive {
+												ui.Row().Style(style.AlignSelf(style.Stretch), style.Height(26), style.Overflow(style.Clip), style.Align(style.Center), style.Justify(style.Start)).Children(func() {
+													ui.Row().Style(style.Align(style.Center)).Style(offsetX).Children(func() {
+														ui.Text(title).Style(style.Font(macPlanetFont), style.FontSize(18), style.FontWeight(600), style.LetterSpacing(-0.015), style.TextColor(pal.prefsInk), style.NoWrap(true))
+													})
+												})
+											} else {
+												ui.Row().Style(style.AlignSelf(style.Stretch), style.Height(26), style.Align(style.Center), style.Justify(style.Start)).Children(func() {
+													ui.Text(title).Style(style.Font(macPlanetFont), style.FontSize(18), style.FontWeight(600), style.LetterSpacing(-0.015), style.TextColor(pal.prefsInk), style.MaxLines(1), style.Ellipsis("…"))
+												})
 											}
 										})
-										ui.Box(c).Grow(1)
-										// Single-line 18px editorial title; scrolls horizontally on hover/focus when overflowing.
-										if scrollActive {
-											ui.Row(c).AlignSelf(ui.Stretch).Height(26).Clip().AlignItems(ui.Center).Justify(ui.Start).Children(func() {
-												ui.Row(c).AlignItems(ui.Center).Translate(offsetX, 0).Children(func() {
-													ui.Text(c, title).Font(macPlanetFont).FontSize(18).FontWeight(600).LetterSpacing(-0.015).
-														TextColor(pal.prefsInk).NoWrap()
-												})
-											})
-										} else {
-											ui.Row(c).AlignSelf(ui.Stretch).Height(26).AlignItems(ui.Center).Justify(ui.Start).Children(func() {
-												ui.Text(c, title).Font(macPlanetFont).FontSize(18).FontWeight(600).LetterSpacing(-0.015).
-													TextColor(pal.prefsInk).MaxLines(1).Ellipsis("…")
-											})
-										}
 									})
 								})
 							})
-							if card.Clicked() {
+							card.OnClick(a.action(func() {
 								if item.isDraft {
 									a.openDraftByID(siteID, itemID)
 								} else {
 									a.openArticleForRead(siteID, itemID)
 								}
-							}
+							}))
 						}
 					})
-					viewDashboardShelfLedge(c, pal, topHighlight)
+					viewDashboardShelfLedge(pal, topHighlight)
 				})
 			}
 		})
 	})
 }
 
-func viewDashboardShelfLedge(c *ui.Context, pal macPalette, topHighlight ui.Color) {
-	ledgeBg := ui.RGB(233, 235, 239)
+func viewDashboardShelfLedge(pal macPalette, topHighlight style.Color) {
+	ledgeBg := style.RGB(233, 235, 239)
 	ledgeBottom := pal.prefsCardBorder
-	ledgeShadow := ui.RGBA(15, 23, 42, 0.08)
+	ledgeShadow := style.RGBA(15, 23, 42, 0.08)
 	if pal.dark {
-		ledgeBg = ui.RGB(44, 46, 52)
-		ledgeBottom = ui.RGBA(0, 0, 0, 0.45)
-		ledgeShadow = ui.RGBA(0, 0, 0, 0.42)
+		ledgeBg = style.RGB(44, 46, 52)
+		ledgeBottom = style.RGBA(0, 0, 0, 0.45)
+		ledgeShadow = style.RGBA(0, 0, 0, 0.42)
 	}
-	ui.Column(c).AlignSelf(ui.Stretch).Height(6).Radius(3).Clip().
-		Background(ledgeBg).
-		Shadow(0, 4, 10, 0, ledgeShadow).
+	ui.Column().Style(style.AlignSelf(style.Stretch), style.Height(6), style.Radius(3), style.Overflow(style.Clip), style.Background(ledgeBg), style.Shadow(style.BoxShadow{X: 0, Y: 4, Blur: 10, Spread: 0, Color: ledgeShadow})).
 		Children(func() {
-			ui.Box(c).Height(0.5).AlignSelf(ui.Stretch).Background(topHighlight)
-			ui.Box(c).Grow(1)
-			ui.Box(c).Height(0.5).AlignSelf(ui.Stretch).Background(ledgeBottom)
+			ui.Box().Style(style.Height(0.5), style.AlignSelf(style.Stretch), style.Background(topHighlight))
+			ui.Box().Style(style.Grow(1))
+			ui.Box().Style(style.Height(0.5), style.AlignSelf(style.Stretch), style.Background(ledgeBottom))
 		})
 }
 
-func (a *App) draftBookmarkChip(c *ui.Context, label string, active bool, onClick func()) {
+func (a *App) draftBookmarkChip(label string, active bool, onClick func()) {
 	pal := a.pal
-	bg := ui.Transparent
+	bg := style.Transparent
 	fg := pal.prefsSecondary
 	if active {
 		bg = pal.prefsNavActiveBg
 		fg = pal.prefsInk
 	}
-	btn := ui.ButtonBase(c.Key("art-filter-drafts-btn")).Label(label).
-		Radius(6).Padding(5, 10, 5, 9).Background(bg).
-		Cursor(ui.CursorPointer)
+	btn := ui.ButtonBase().Key("art-filter-drafts-btn").Label(label).
+		Style(style.Radius(6), style.Padding(5, 10, 5, 9), style.Background(bg), style.Cursor(style.CursorPointer))
 	if active {
-		btn.Border(0.5, pal.prefsCardBorder).Shadow(0, 1, 2, 0, pal.prefsNavActiveShadow)
-	} else if btn.Hovered() {
-		btn.Background(pal.hover)
+		btn.Style(style.BorderWidth(0.5), style.BorderColor(pal.prefsCardBorder)).Style(style.Shadow(style.BoxShadow{X: 0, Y: 1, Blur: 2, Spread: 0, Color: pal.prefsNavActiveShadow}))
+	} else {
+		btn.Style(style.Hover(style.Background(pal.hover)))
 	}
 	btn.Children(func() {
-		ui.Row(c).AlignItems(ui.Center).Gap(5).Children(func() {
-			ui.Icon(c, lucide.PenLine()).Size(12, 12).TextColor(fg)
-			txt := ui.Text(c, label).Font(macPlanetFont).FontSize(12).TextColor(fg).NoWrap()
+		ui.Row().Style(style.Align(style.Center), style.Gap(5)).Children(func() {
+			ui.Icon(lucide.PenLine()).Style(style.Width(12), style.Height(12), style.TextColor(fg))
+			txt := ui.Text(label).Style(style.Font(macPlanetFont), style.FontSize(12), style.TextColor(fg), style.NoWrap(true))
 			if active {
-				txt.FontWeight(600)
+				txt.Style(style.FontWeight(600))
 			}
 		})
 	})
-	if btn.Clicked() {
+	btn.OnClick(a.action(func() {
 		onClick()
-	}
+	}))
 }
 
-func (a *App) siteBookmarkChip(c *ui.Context, key, label string, site *store.Site, siteIdx int, dotColor ui.Color, active bool, onClick func()) {
+func (a *App) siteBookmarkChip(key, label string, site *store.Site, siteIdx int, dotColor style.Color, active bool, onClick func()) {
 	pal := a.pal
-	bg := ui.Transparent
+	bg := style.Transparent
 	fg := pal.prefsSecondary
 	if active {
 		bg = pal.prefsNavActiveBg
 		fg = pal.prefsInk
 	}
-	btn := ui.ButtonBase(c.Key(key+"-btn")).Label(label).
-		Radius(6).Padding(5, 10, 5, 8).Background(bg).
-		Cursor(ui.CursorPointer)
+	btn := ui.ButtonBase().Key(key+"-btn").Label(label).
+		Style(style.Radius(6), style.Padding(5, 10, 5, 8), style.Background(bg), style.Cursor(style.CursorPointer))
 	if active {
-		btn.Border(0.5, pal.prefsCardBorder).Shadow(0, 1, 2, 0, pal.prefsNavActiveShadow)
-	} else if btn.Hovered() {
-		btn.Background(pal.hover)
+		btn.Style(style.BorderWidth(0.5), style.BorderColor(pal.prefsCardBorder)).Style(style.Shadow(style.BoxShadow{X: 0, Y: 1, Blur: 2, Spread: 0, Color: pal.prefsNavActiveShadow}))
+	} else {
+		btn.Style(style.Hover(style.Background(pal.hover)))
 	}
 	btn.Children(func() {
-		ui.Row(c).AlignItems(ui.Center).Gap(6).Children(func() {
+		ui.Row().Style(style.Align(style.Center), style.Gap(6)).Children(func() {
 			if site != nil {
-				a.siteAvatar(c, *site, siteIdx, 16)
+				a.siteAvatar(*site, siteIdx, 16)
 			}
-			txt := ui.Text(c, label).Font(macPlanetFont).FontSize(12).TextColor(fg).NoWrap()
+			txt := ui.Text(label).Style(style.Font(macPlanetFont), style.FontSize(12), style.TextColor(fg), style.NoWrap(true))
 			if active {
-				txt.FontWeight(600)
+				txt.Style(style.FontWeight(600))
 			}
 			if site != nil {
-				ui.Box(c).Size(5.5, 5.5).Radius(3).Background(dotColor).Shrink(0)
+				ui.Box().Style(style.Width(5.5), style.Height(5.5), style.Radius(3), style.Background(dotColor), style.NoShrink(true))
 			}
 		})
 	})
-	if btn.Clicked() {
+	btn.OnClick(a.action(func() {
 		onClick()
-	}
+	}))
 }
 
-func (a *App) viewComposePickerModal(c *ui.Context) {
+func (a *App) viewComposePickerModal() {
 	pal := a.pal
-	macSheet(c, &a.composePickerOpen, macSheetProps{
+	a.macSheet(&a.composePickerOpen, macSheetProps{
 		Title:        a.t("dashboard.composePickerTitle"),
 		Width:        380,
 		HideFooter:   true,
 		CloseTooltip: a.t("common.close"),
 	}, pal, func() {
-		ui.Text(c, a.t("dashboard.composePickerPrompt")).Font(macPlanetFont).FontSize(12).TextColor(pal.secondary)
-		ui.Column(c).Gap(4).AlignSelf(ui.Stretch).Children(func() {
+		ui.Text(a.t("dashboard.composePickerPrompt")).Style(style.Font(macPlanetFont), style.FontSize(12), style.TextColor(pal.secondary))
+		ui.Column().Style(style.Gap(4), style.AlignSelf(style.Stretch)).Children(func() {
 			for i, s := range a.sites {
 				if s.Archived {
 					continue
 				}
 				idx, site := i, s
 				siteID, siteName := site.ID, a.fallbackTitle(site.Name)
-				if interactiveRow(c, "compose-pick-"+siteID, siteName, pal.subtle, pal.hover, pal.active).
-					Radius(6).PaddingX(12).PaddingY(8).
+				interactiveRow("compose-pick-"+siteID, siteName, pal.subtle, pal.hover, pal.active).
+					Style(style.Radius(6), style.Padding(8, 12, 8, 12)).
 					Children(func() {
-						ui.Row(c).AlignItems(ui.Center).Gap(8).AlignSelf(ui.Stretch).Children(func() {
-							a.siteAvatar(c, site, idx, 22)
-							ui.Text(c, siteName).Font(macPlanetFont).FontSize(13).FontWeight(500).TextColor(pal.ink)
+						ui.Row().Style(style.Align(style.Center), style.Gap(8), style.AlignSelf(style.Stretch)).Children(func() {
+							a.siteAvatar(site, idx, 22)
+							ui.Text(siteName).Style(style.Font(macPlanetFont), style.FontSize(13), style.FontWeight(500), style.TextColor(pal.ink))
 						})
-					}).Clicked() {
+					}).OnClick(a.action(func() {
 					a.composePickerOpen = false
 					a.startNewDraft(siteID)
-				}
+				}))
 			}
 		})
 	})
 }
 
-func heatmapColor(count int, pal macPalette) ui.Color {
+func heatmapColor(count int, pal macPalette) style.Color {
 	ink := heatmapInkBase(pal)
 	if count <= 0 {
 		if pal.dark {

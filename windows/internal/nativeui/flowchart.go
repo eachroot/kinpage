@@ -4,7 +4,9 @@ import (
 	"fmt"
 	"math"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+
 	"windows/internal/preview"
 )
 
@@ -55,70 +57,63 @@ func (a *App) parsedViewMarkdown(key, text string) viewMarkdownDocument {
 }
 
 // viewMarkdownWithFlowcharts renders Markdown with native flowcharts and videos.
-func (a *App) viewMarkdownWithFlowcharts(c *ui.Context, keyPrefix, md string, loadImage func(string) (ui.ImageSource, error), pal macPalette) {
+func (a *App) viewMarkdownWithFlowcharts(keyPrefix, md string, loadImage func(string) (ui.ImageSource, error), pal macPalette) {
 	doc := a.parsedViewMarkdown(keyPrefix, md)
 	if doc.segments == nil {
-		renderMarkdown(c.Key(keyPrefix), doc.plain, loadImage)
+		renderMarkdown(doc.plain, loadImage)
 		return
 	}
-
-	ui.Column(c).AlignSelf(ui.Stretch).Gap(12).Children(func() {
+	ui.Column().Style(s.AlignSelf(s.Stretch), s.Gap(12)).Children(func() {
 		for i, seg := range doc.segments {
 			segKey := fmt.Sprintf("%s-seg-%d", keyPrefix, i)
 			if seg.diagram != nil {
-				a.viewFlowchartCard(c, segKey, seg.diagram, pal)
+				a.viewFlowchartCard(segKey, seg.diagram, pal)
 				continue
 			}
 			if seg.fallback != "" {
-				renderMarkdown(c.Key(segKey), seg.fallback, loadImage)
+				renderMarkdown(seg.fallback, loadImage)
 				continue
 			}
 			for j, yt := range seg.video {
 				subKey := fmt.Sprintf("%s-yt-%d", segKey, j)
 				if yt.IsYouTube {
-					a.viewYouTubeCard(c, subKey, yt, pal)
+					a.viewYouTubeCard(subKey, yt, pal)
 				} else {
-					renderMarkdown(c.Key(subKey), yt.Content, loadImage)
+					renderMarkdown(yt.Content, loadImage)
 				}
 			}
 		}
 	})
 }
 
-func (a *App) viewFlowchartCard(c *ui.Context, key string, d *preview.FlowchartDiagram, pal macPalette) {
+func (a *App) viewFlowchartCard(key string, d *preview.FlowchartDiagram, pal macPalette) {
 	cardBg := pal.prefsCard
-	if !pal.dark && pal.canvas == ui.Hex("#ffffff") {
-		cardBg = ui.Hex("#fafbfc")
+	if !pal.dark && pal.canvas == s.Hex("#ffffff") {
+		cardBg = s.Hex("#fafbfc")
 	}
 	edgeColor := pal.secondary.Alpha(0.72)
 	nodeBg := pal.canvas
 	nodeBorder := pal.controlLine
 	if pal.dark {
-		nodeBg = ui.Hex("#2a2c32")
-		nodeBorder = ui.RGBA(255, 255, 255, 0.18)
+		nodeBg = s.Hex("#2a2c32")
+		nodeBorder = s.RGBA(255, 255, 255, 0.18)
 	}
 	diamondBg := pal.accent.Alpha(0.10)
 	diamondBorder := pal.accent.Alpha(0.55)
 	labelBg := cardBg
-
-	ui.Column(c.Key(key+"-card")).AlignSelf(ui.Stretch).Radius(10).
-		Background(cardBg).Border(0.5, pal.prefsCardBorder).
-		Shadow(0, 1, 3, 0, pal.prefsCardShadow).Clip().Children(func() {
-		ui.Row(c).AlignSelf(ui.Stretch).AlignItems(ui.Center).Justify(ui.SpaceBetween).
-			Padding(7, 12, 7, 12).Children(func() {
-			ui.Text(c, "Flowchart").Font(macPlanetFont).FontSize(11).FontWeight(600).TextColor(pal.muted)
-			ui.Text(c, fmt.Sprintf("%d nodes", len(d.Nodes))).Font(macPlanetFont).FontSize(11).TextColor(pal.muted)
+	ui.Column().Key(key+"-card").Style(s.AlignSelf(s.Stretch), s.Radius(10), s.Background(cardBg), s.BorderWidth(0.5), s.BorderColor(pal.prefsCardBorder), s.Shadow(s.BoxShadow{X: 0, Y: 1, Blur: 3, Spread: 0, Color: pal.prefsCardShadow}), s.Overflow(s.Clip)).Children(func() {
+		ui.Row().Style(s.AlignSelf(s.Stretch), s.Align(s.Center), s.Justify(s.SpaceBetween), s.Padding(7, 12, 7, 12)).Children(func() {
+			ui.Text("Flowchart").Style(s.Font(macPlanetFont), s.FontSize(11), s.FontWeight(600), s.TextColor(pal.muted))
+			ui.Textf("%d nodes", len(d.Nodes)).Style(s.Font(macPlanetFont), s.FontSize(11), s.TextColor(pal.muted))
 		})
-		prefsHairlineH(c, pal)
-
-		ui.ScrollHorizontal(c.Key(key + "-scroll")).AlignSelf(ui.Stretch).Height(d.Height + 12).Children(func() {
-			ui.Box(c.Key(key+"-canvas")).Size(max(d.Width, 320), d.Height).Center().Draw(func(p *ui.Painter, bounds ui.Rect) {
+		prefsHairlineH(pal)
+		ui.ScrollView().Style(s.Direction(s.Horizontal), s.Overflow(s.ScrollX), s.AlignSelf(s.Stretch), s.Height(d.Height+12)).Key(key + "-scroll").Children(func() {
+			ui.Box().Key(key+"-canvas").Style(s.Width(max(d.Width, 320)), s.Height(d.Height), s.Align(s.Center), s.Justify(s.Center)).Draw(func(p *ui.Painter, bounds ui.Rect) {
 				ox := bounds.X + (bounds.W-d.Width)/2
 				if ox < bounds.X {
 					ox = bounds.X
 				}
 				oy := bounds.Y
-
 				// 1. Draw edges and arrowheads behind nodes.
 				for _, e := range d.Edges {
 					from := d.ByID[e.From]
@@ -131,9 +126,7 @@ func (a *App) viewFlowchartCard(c *ui.Context, key string, d *preview.FlowchartD
 					y0 += oy
 					x1 += ox
 					y1 += oy
-
 					pts, labelX, labelY := preview.FlowEdgeRoute(d.Dir, x0, y0, x1, y1)
-
 					strokeW := float32(1.4)
 					if e.Style == preview.FlowEdgeThick {
 						strokeW = 2.4
@@ -154,14 +147,14 @@ func (a *App) viewFlowchartCard(c *ui.Context, key string, d *preview.FlowchartD
 						drawArrowHead(p, prev[0], prev[1], last[0], last[1], lineCol)
 					}
 					if e.Label != "" {
-						lw, lh := p.MeasureText(160, ui.Span{Text: e.Label, Font: macPlanetFont, Size: 11})
+						measured := p.ShapeText(e.Label, s.Of(s.Font(macPlanetFont), s.FontSize(11)), 160)
+						lw, lh := measured.Width, measured.Height
 						pill := ui.Rect{X: labelX - lw/2 - 6, Y: labelY - lh/2 - 2, W: lw + 12, H: lh + 4}
 						p.Fill(pill, labelBg, 4)
-						p.Stroke(pill, pal.prefsCardBorder, 4, 0.5)
-						p.RichText(labelX-lw/2, labelY-lh/2, lw+2, ui.Span{Text: e.Label, Font: macPlanetFont, Size: 11, Color: pal.secondary})
+						p.Border(pill, pal.prefsCardBorder, 0.5, 4)
+						p.RichText(labelX-lw/2, labelY-lh/2, lw+2, ui.Span{Text: e.Label, Style: s.Of(s.Font(macPlanetFont), s.FontSize(11), s.TextColor(pal.secondary))})
 					}
 				}
-
 				// 2. Draw nodes and centered labels.
 				for _, n := range d.Nodes {
 					r := ui.Rect{X: ox + n.Rect.X, Y: oy + n.Rect.Y, W: n.Rect.W, H: n.Rect.H}
@@ -180,30 +173,30 @@ func (a *App) viewFlowchartCard(c *ui.Context, key string, d *preview.FlowchartD
 						rad := r.W / 2
 						p.Shadow(r, rad, 0, 1, 4, 0, pal.prefsCardShadow)
 						p.Fill(r, nodeBg, rad)
-						p.Stroke(r, nodeBorder, rad, 0.75)
+						p.Border(r, nodeBorder, 0.75, rad)
 					case preview.FlowShapeStadium:
 						rad := r.H / 2
 						p.Shadow(r, rad, 0, 1, 4, 0, pal.prefsCardShadow)
 						p.Fill(r, nodeBg, rad)
-						p.Stroke(r, nodeBorder, rad, 0.75)
+						p.Border(r, nodeBorder, 0.75, rad)
 					default:
 						p.Shadow(r, 8, 0, 1, 4, 0, pal.prefsCardShadow)
 						p.Fill(r, nodeBg, 8)
-						p.Stroke(r, nodeBorder, 8, 0.75)
+						p.Border(r, nodeBorder, 0.75, 8)
 					}
-
 					label := preview.TruncateFlowLabel(n.Label, 28)
-					tw, th := p.MeasureText(r.W-16, ui.Span{Text: label, Font: macPlanetFont, Size: 12.5, Weight: 500})
+					measured := p.ShapeText(label, s.Of(s.Font(macPlanetFont), s.FontSize(12.5), s.FontWeight(500)), r.W-16)
+					tw, th := measured.Width, measured.Height
 					tx := r.X + (r.W-tw)/2
 					ty := r.Y + (r.H-th)/2
-					p.RichText(tx, ty, tw+2, ui.Span{Text: label, Font: macPlanetFont, Size: 12.5, Weight: 500, Color: pal.ink})
+					p.RichText(tx, ty, tw+2, ui.Span{Text: label, Style: s.Of(s.Font(macPlanetFont), s.FontSize(12.5), s.FontWeight(500), s.TextColor(pal.ink))})
 				}
 			})
 		})
 	})
 }
 
-func drawSolidPolyline(p *ui.Painter, pts [][2]float32, width float32, c ui.Color) {
+func drawSolidPolyline(p *ui.Painter, pts [][2]float32, width float32, c s.Color) {
 	if len(pts) < 2 {
 		return
 	}
@@ -215,13 +208,13 @@ func drawSolidPolyline(p *ui.Painter, pts [][2]float32, width float32, c ui.Colo
 	p.StrokePath(&path, width, c)
 }
 
-func drawDashedPolyline(p *ui.Painter, pts [][2]float32, width float32, c ui.Color) {
+func drawDashedPolyline(p *ui.Painter, pts [][2]float32, width float32, c s.Color) {
 	for i := 0; i+1 < len(pts); i++ {
 		drawDashedSegment(p, pts[i][0], pts[i][1], pts[i+1][0], pts[i+1][1], width, c)
 	}
 }
 
-func drawDashedSegment(p *ui.Painter, x0, y0, x1, y1, width float32, c ui.Color) {
+func drawDashedSegment(p *ui.Painter, x0, y0, x1, y1, width float32, c s.Color) {
 	dx, dy := x1-x0, y1-y0
 	dist := float32(math.Hypot(float64(dx), float64(dy)))
 	if dist < 1 {
@@ -238,7 +231,7 @@ func drawDashedSegment(p *ui.Painter, x0, y0, x1, y1, width float32, c ui.Color)
 	}
 }
 
-func drawArrowHead(p *ui.Painter, x0, y0, x1, y1 float32, c ui.Color) {
+func drawArrowHead(p *ui.Painter, x0, y0, x1, y1 float32, c s.Color) {
 	dx, dy := x1-x0, y1-y0
 	dist := float32(math.Hypot(float64(dx), float64(dy)))
 	if dist < 1 {

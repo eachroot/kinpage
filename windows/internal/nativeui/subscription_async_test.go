@@ -37,6 +37,7 @@ func monitorSubscriptionTasks(t *testing.T, app *App, tt *ui.Tester) func() {
 		t.Helper()
 		select {
 		case <-ready:
+			app.Refresh()
 			tt.Frame()
 		case <-time.After(5 * time.Second):
 			t.Fatal("subscription task did not request a redraw")
@@ -52,6 +53,7 @@ func submitDelayedFollow(t *testing.T, app *App, tt *ui.Tester, backend *waiting
 		t.Fatal(err)
 	}
 	app.followAddress = address
+	app.Refresh()
 	tt.Frame()
 
 	clicked := make(chan error, 1)

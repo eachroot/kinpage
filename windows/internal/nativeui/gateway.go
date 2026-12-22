@@ -4,7 +4,9 @@ import (
 	"net/url"
 	"strings"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+
 	"windows/internal/lucide"
 	"windows/internal/publicgateway"
 	"windows/internal/store"
@@ -75,22 +77,22 @@ func (a *App) publicGatewayBaseURL() string {
 	return publicgateway.BaseURL(a.PublicGateway())
 }
 
-func (a *App) copyToClipboard(c *ui.Context, text, statusMsg string) {
+func (a *App) copyToClipboard(text, statusMsg string) {
 	text = strings.TrimSpace(text)
 	if text == "" {
 		return
 	}
 	if a.copyClipboard != nil {
 		a.copyClipboard(text)
-	} else if c != nil {
-		c.Services().WriteClipboard(text)
+	} else {
+		ui.Current().WriteClipboard(text)
 	}
 	if statusMsg != "" {
 		a.setStatus(statusMsg)
 	}
 }
 
-func (a *App) openSiteURL(c *ui.Context, rawURL string) {
+func (a *App) openSiteURL(rawURL string) {
 	rawURL = strings.TrimSpace(rawURL)
 	if rawURL == "" {
 		return
@@ -101,8 +103,8 @@ func (a *App) openSiteURL(c *ui.Context, rawURL string) {
 			a.setError(a.tf("status.openBrowserErr", err.Error()))
 			return
 		}
-	} else if c != nil {
-		c.Services().OpenURL(rawURL)
+	} else {
+		ui.Current().OpenURL(rawURL)
 	}
 	a.setStatus(a.tf("status.siteURLOpened", rawURL))
 }
@@ -149,11 +151,11 @@ func formatIPNSDisplay(ipns, ens string) string {
 	}
 }
 
-func (a *App) viewAddressRow(c *ui.Context, key, label, value string, openable bool, pal macPalette) {
-	a.viewAddressRowWithCopy(c, key, label, value, value, openable, pal)
+func (a *App) viewAddressRow(key, label, value string, openable bool, pal macPalette) {
+	a.viewAddressRowWithCopy(key, label, value, value, openable, pal)
 }
 
-func (a *App) viewAddressRowWithCopy(c *ui.Context, key, label, displayValue, copyValue string, openable bool, pal macPalette) {
+func (a *App) viewAddressRowWithCopy(key, label, displayValue, copyValue string, openable bool, pal macPalette) {
 	displayValue = strings.TrimSpace(displayValue)
 	copyValue = strings.TrimSpace(copyValue)
 	if displayValue == "" {
@@ -162,17 +164,19 @@ func (a *App) viewAddressRowWithCopy(c *ui.Context, key, label, displayValue, co
 	if copyValue == "" {
 		copyValue = displayValue
 	}
-	ui.Row(c.Key(key)).AlignSelf(ui.Stretch).AlignItems(ui.Center).Justify(ui.SpaceBetween).Gap(10).Children(func() {
-		ui.Column(c).Gap(2).Grow(1).MinWidth(0).Children(func() {
-			ui.Text(c, label).Font(macPlanetFont).FontSize(11.5).FontWeight(500).TextColor(pal.prefsMuted).NoWrap()
-			ui.Text(c, displayValue).Font(macPlanetFont).FontSize(12).TextColor(pal.prefsInk).MaxLines(2).Ellipsis("…")
+	ui.Row().Key(key).Style(s.AlignSelf(s.Stretch), s.Align(s.Center), s.Justify(s.SpaceBetween), s.Gap(10)).Children(func() {
+		ui.Column().Style(s.Gap(2), s.Grow(1), s.MinWidth(0)).Children(func() {
+			ui.Text(label).Style(s.Font(macPlanetFont), s.FontSize(11.5), s.FontWeight(500), s.TextColor(pal.prefsMuted), s.NoWrap(true))
+			ui.Text(displayValue).Style(s.Font(macPlanetFont), s.FontSize(12), s.TextColor(pal.prefsInk), s.MaxLines(2), s.Ellipsis("…"))
 		})
-		ui.Row(c).Gap(4).AlignItems(ui.Center).Shrink(0).Children(func() {
-			if toolbarIconBtn(c, key+"-copy", lucide.Copy(), a.t("common.copy")).Clicked() {
-				a.copyToClipboard(c, copyValue, a.tf("status.copiedValue", label))
-			}
-			if openable && toolbarIconBtn(c, key+"-open", lucide.ExternalLink(), a.t("menu.openInBrowser")).Clicked() {
-				a.openSiteURL(c, copyValue)
+		ui.Row().Style(s.Gap(4), s.Align(s.Center), s.NoShrink(true)).Children(func() {
+			toolbarIconBtn(key+"-copy", lucide.Copy(), a.t("common.copy")).OnClick(a.action(func() {
+				a.copyToClipboard(copyValue, a.tf("status.copiedValue", label))
+			}))
+			if openable {
+				toolbarIconBtn(key+"-open", lucide.ExternalLink(), a.t("menu.openInBrowser")).OnClick(a.action(func() {
+					a.openSiteURL(copyValue)
+				}))
 			}
 		})
 	})

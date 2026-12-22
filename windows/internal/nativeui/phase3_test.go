@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
+
 	"windows/internal/store"
 )
 
@@ -42,6 +43,7 @@ func TestNativeUIPhase3InteractiveTodoAndQuickPostDiscard(t *testing.T) {
 
 	// 2. QuickPost with unsaved text asks for discard confirmation on cancel.
 	app.openQuickPost()
+	app.Refresh()
 	tt.Frame()
 	app.quickPostContent = "Unsaved thought"
 	if err := tt.Click("取消"); err != nil {

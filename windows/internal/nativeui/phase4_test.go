@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
+
 	"windows/internal/feeds"
 	"windows/internal/store"
 )
@@ -60,11 +61,12 @@ func TestNativeUIPhase4SelectionRestoreReorderInternalLinksAndFeatured(t *testin
 	emptyFB := &fakeBackend{}
 	emptyApp := New(emptyFB)
 	tt := ui.NewTester(emptyApp.View, 1280, 820)
+	complete := monitorSubscriptionTasks(t, emptyApp, tt)
 	tt.Frame()
 	if err := tt.Click("关注精选站点"); err != nil {
 		t.Fatalf("expected 关注精选站点 button in empty workspace: %v", err)
 	}
-	tt.Frame()
+	complete()
 	if len(emptyFB.subscriptions) != len(featuredPlanetAddresses) {
 		t.Fatalf("expected %d featured subscriptions, got %d", len(featuredPlanetAddresses), len(emptyFB.subscriptions))
 	}

@@ -4,7 +4,9 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/i18n"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+
 	"windows/internal/lucide"
 )
 
@@ -12,86 +14,78 @@ import (
 // window's canvas and ink. Keep those exact colors in both appearances.
 // Styles and motion adapted from LobeHub (see docs/licenses/lobehub-LICENSE.txt).
 type controlStyle struct {
-	text, secondary, muted, placeholder ui.Color
-	elevated, hover, input, subtle      ui.Color
-	info, success, warning, danger      ui.Color
+	text, secondary, muted, placeholder s.Color
+	elevated, hover, input, subtle      s.Color
+	info, success, warning, danger      s.Color
 }
 
 var (
 	lightControls = controlStyle{
-		text: ui.RGB(31, 31, 31), secondary: ui.RGB(102, 102, 102), muted: ui.RGB(138, 138, 138), placeholder: ui.RGB(176, 176, 176),
-		elevated: ui.RGB(255, 255, 255), hover: ui.RGBA(0, 0, 0, .06), input: ui.RGBA(0, 0, 0, .03), subtle: ui.RGBA(0, 0, 0, .015),
-		info: ui.RGB(0, 118, 227), success: ui.RGB(0, 160, 63), warning: ui.RGB(254, 180, 0), danger: ui.RGB(243, 88, 55),
+		text: s.RGB(31, 31, 31), secondary: s.RGB(102, 102, 102), muted: s.RGB(138, 138, 138), placeholder: s.RGB(176, 176, 176),
+		elevated: s.RGB(255, 255, 255), hover: s.RGBA(0, 0, 0, .06), input: s.RGBA(0, 0, 0, .03), subtle: s.RGBA(0, 0, 0, .015),
+		info: s.RGB(0, 118, 227), success: s.RGB(0, 160, 63), warning: s.RGB(254, 180, 0), danger: s.RGB(243, 88, 55),
 	}
 	darkControls = controlStyle{
-		text: ui.RGB(230, 230, 230), secondary: ui.RGB(180, 180, 180), muted: ui.RGB(143, 143, 143), placeholder: ui.RGB(107, 107, 107),
-		elevated: ui.RGB(26, 26, 26), hover: ui.RGBA(255, 255, 255, .1), input: ui.RGBA(255, 255, 255, .06), subtle: ui.RGBA(255, 255, 255, .02),
-		info: ui.RGB(76, 179, 255), success: ui.RGB(128, 201, 51), warning: ui.RGB(255, 190, 69), danger: ui.RGB(233, 83, 80),
+		text: s.RGB(230, 230, 230), secondary: s.RGB(180, 180, 180), muted: s.RGB(143, 143, 143), placeholder: s.RGB(107, 107, 107),
+		elevated: s.RGB(26, 26, 26), hover: s.RGBA(255, 255, 255, .1), input: s.RGBA(255, 255, 255, .06), subtle: s.RGBA(255, 255, 255, .02),
+		info: s.RGB(76, 179, 255), success: s.RGB(128, 201, 51), warning: s.RGB(255, 190, 69), danger: s.RGB(233, 83, 80),
 	}
 	controlEaseOut    = ui.CubicBezier(.215, .61, .355, 1)
-	controlTransition = ui.ElementTransition{Duration: 160 * time.Millisecond, Ease: ui.CubicBezier(.32, .72, 0, 1), Colors: true}
+	controlTransition = ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 160 * time.Millisecond, Ease: ui.CubicBezier(.32, .72, 0, 1)}, Colors: true})
 )
 
-func controlColors(c *ui.Context) *controlStyle {
-	if c.Theme().Dark {
+func controlColors() *controlStyle {
+	c := ui.Current()
+	if ui.Untrack(c.Theme).Dark {
 		return &darkControls
 	}
 	return &lightControls
 }
 
 // Built-in action labels follow the window locale, just like MyGo's controls.
-func controlLabel(c *ui.Context, en, zh string) string {
+func controlLabel(en, zh string) string {
+	c := ui.Current()
 	if i18n.Match([]string{c.Locale()}, []string{"en", "zh-Hans"}) == "zh-Hans" {
 		return zh
 	}
 	return en
 }
 
-func styleIconButton(c *ui.Context, b ui.Element, icon *ui.SVG, box, size float32, active bool) ui.Element {
-	colors := controlColors(c)
-	fg, bg := colors.muted, ui.Transparent
-	switch {
-	case b.Pressed():
-		fg, bg = colors.text, colors.hover
-	case b.Hovered():
-		fg, bg = colors.secondary, colors.hover
-	case active:
-		bg = colors.hover
-	}
-	b.Size(box, box).Radius(6).Cursor(ui.CursorPointer).Transition(controlTransition).
-		Background(bg).Border(1, ui.Transparent).TextColor(fg)
-	return b.Children(func() { ui.Icon(c, icon).FontSize(size) })
+func styleIconButton(b ui.Element, icon *ui.SVG, box, size float32, active bool) ui.Element {
+	colors := controlColors()
+	b.Style(s.Width(box), s.Height(box), s.Radius(6), s.Cursor(s.CursorPointer), controlTransition,
+		s.BorderWidth(1), s.BorderColor(s.Transparent), s.TextColor(colors.muted), s.When(active, s.Background(colors.hover)),
+		s.Hover(s.TextColor(colors.secondary), s.Background(colors.hover)), s.Pressed(s.TextColor(colors.text), s.Background(colors.hover)))
+	return b.Children(func() { ui.Icon(icon).Style(s.FontSize(size)) })
 }
 
-func iconTooltip(c *ui.Context, b ui.Element, label string) {
+func iconTooltip(b ui.Element, label string) {
+	c := ui.Current()
 	if label == "" {
 		return
 	}
 	b.Description(label)
-	ui.TooltipBase(c, b, func(tip ui.Element) {
-		colors := controlColors(c)
-		tip.AttachTo(b, ui.AnchorTop, ui.AnchorBottom).Margin(0, 0, 6, 0).AttachedOrigin()
-		tip.Padding(4, 8).Radius(6).MaxWidth(320).Background(colors.elevated).TextColor(colors.secondary).FontSize(12).
-			Transition(ui.ElementTransition{
-				Animation:    &ui.Animation{Spring: ui.SpringOptions{Stiffness: 662.8785841834386, Damping: 36.045, Mass: 1}},
-				ExitDuration: 100 * time.Millisecond, ExitEase: ui.CubicBezier(.4, 0, 1, 1), Colors: true,
-				Enter: &ui.Motion{Scale: .97, Y: 3, Flip: true}, Exit: &ui.Motion{Scale: .97, Y: 3, Flip: true},
-			})
-		floatShadow(tip, c.Theme().Dark, true)
+	ui.TooltipBase(b, label, func(tip ui.Element) {
+		colors := controlColors()
+		tip.Style(s.Margin(0, 0, 6, 0), s.Origin(.5, 1))
+		tip.Style(s.Padding(4, 8, 4, 8)).Style(s.Radius(6)).Style(s.MaxWidth(320)).Style(s.Background(colors.elevated)).Style(s.TextColor(colors.secondary)).Style(s.FontSize(12)).Style(s.Of(ui.Animate(&ui.Transition{Animation: ui.Animation{Spring: ui.SpringOptions{Stiffness: 662.8785841834386, Damping: 36.045, Mass: 1}}, ExitDuration: 100 * time.Millisecond, ExitEase: ui.CubicBezier(.4, 0, 1, 1), Colors: true, Flip: true}), s.Enter(s.Translate(0, 3), s.Scale(.97)), s.Exit(s.Translate(0, 3), s.Scale(.97))))
+		floatShadow(tip, ui.Untrack(c.Theme).Dark, true)
 		tip.Children(func() {
-			ui.Row(c.Key(label)).Gap(6).Transition(ui.ElementTransition{Duration: 120 * time.Millisecond, Ease: controlEaseOut, Enter: &ui.Motion{}}).
-				Children(func() { ui.Text(c, label) })
+			ui.Row().Key(label).Style(s.Gap(6)).Style(ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 120 * time.Millisecond, Ease: controlEaseOut}})).
+				Children(func() { ui.Text(label) })
 		})
 	})
 }
 
 func floatShadow(panel ui.Element, dark, tooltip bool) {
+	// MyGo sets the entire shadow stack in one style attribute.
+	shadows := make([]s.BoxShadow, 0, 6)
 	shadow := func(y, blur, spread, lightAlpha, darkAlpha float32) {
 		alpha := lightAlpha
 		if dark {
 			alpha = darkAlpha
 		}
-		panel.Shadow(0, y, blur, spread, ui.RGBA(0, 0, 0, alpha))
+		shadows = append(shadows, s.BoxShadow{Y: y, Blur: blur, Spread: spread, Color: s.RGBA(0, 0, 0, alpha)})
 	}
 	if tooltip {
 		shadow(1, 2, 0, .04, .06)
@@ -103,29 +97,32 @@ func floatShadow(panel ui.Element, dark, tooltip bool) {
 		shadow(2.8, 3.7, -2, .01, .02)
 		shadow(1.2, 1.5, 0, .01, .02)
 	}
+	outline := s.RGBA(0, 0, 0, .05)
 	if dark {
-		panel.Shadow(0, 0, 0, 1, ui.RGBA(255, 255, 255, .18))
-	} else {
-		panel.Shadow(0, 0, 0, 1, ui.RGBA(0, 0, 0, .05))
+		outline = s.RGBA(255, 255, 255, .18)
 	}
+	shadows = append(shadows, s.BoxShadow{Spread: 1, Color: outline})
+	panel.Style(s.Shadow(shadows))
 }
 
-func metadataPopover(c *ui.Context, anchor ui.Element, open *bool, content func()) {
-	if anchor.Clicked() {
-		*open = !*open
-	}
-	ui.PopoverBase(c, anchor, open, func(panel ui.Element) {
-		colors := controlColors(c)
-		panel.AttachTo(anchor, ui.AnchorBottom, ui.AnchorTop).Margin(6, 0, 0, 0).AttachedOrigin()
-		panel.Padding(12).Radius(8).MinWidth(120).Background(colors.elevated).TextColor(colors.text).FontSize(14).
-			Transition(ui.ElementTransition{
-				Duration: 150 * time.Millisecond, Ease: controlEaseOut,
-				ExitDuration: 75 * time.Millisecond, ExitEase: ui.CubicBezier(.42, 0, 1, 1),
-				Enter: &ui.Motion{Scale: .96, Y: -6, Flip: true}, Exit: &ui.Motion{Scale: .96, Y: -6, Flip: true},
-			})
-		floatShadow(panel, c.Theme().Dark, false)
+func metadataPopover(anchor ui.Element, shown *ui.Signal[bool], content func()) {
+	c := ui.Current()
+	anchor.OnClick(func() { shown.Set(!shown.Peek()) })
+	ui.PopoverBase(anchor, shown, func(panel ui.Element) {
+		colors := controlColors()
+		panel.Style(
+			s.Origin(.5, 0), s.Padding(12), s.Radius(8), s.MinWidth(120),
+			s.Background(colors.elevated), s.TextColor(colors.text), s.FontSize(14),
+			ui.Animate(&ui.Transition{
+				Animation:    ui.Animation{Duration: 150 * time.Millisecond, Ease: controlEaseOut},
+				ExitDuration: 75 * time.Millisecond, ExitEase: ui.CubicBezier(.42, 0, 1, 1), Flip: true,
+			}),
+			s.Enter(s.Translate(0, -6), s.Scale(.96)),
+			s.Exit(s.Translate(0, -6), s.Scale(.96)),
+		)
+		floatShadow(panel, ui.Untrack(c.Theme).Dark, false)
 		panel.Children(content)
-	})
+	}, ui.Placement{Side: ui.SideBottom, Align: s.Center, Offset: 6})
 }
 
 type emptyStateProps struct {
@@ -134,46 +131,37 @@ type emptyStateProps struct {
 	Action             func()
 }
 
-func emptyState(c *ui.Context, p emptyStateProps) {
-	colors := controlColors(c)
-	ui.Column(c).Gap(4).Padding(16, 8).AlignItems(ui.Center).FillWidth().Children(func() {
-		ui.Icon(c, p.Icon).FontSize(32).TextColor(colors.placeholder)
-		ui.Text(c, p.Title).FontWeight(500).TextColor(colors.text).TextAlign(ui.Center).Margin(8, 0, 0, 0)
+func emptyState(p emptyStateProps) {
+	colors := controlColors()
+	ui.Column().Style(s.Gap(4), s.Padding(16, 8), s.Align(s.Center), s.Width(s.Fill)).Children(func() {
+		ui.Icon(p.Icon).Style(s.FontSize(32), s.TextColor(colors.placeholder))
+		ui.Text(p.Title).Style(s.FontWeight(500), s.TextColor(colors.text), s.TextAlign(s.Center), s.Margin(8, 0, 0, 0))
 		if p.Description != "" {
-			ui.Text(c, p.Description).FontSize(13).TextColor(colors.muted).TextAlign(ui.Center).MaxWidth(13 * .55 * 34)
+			ui.Text(p.Description).Style(s.FontSize(13), s.TextColor(colors.muted), s.TextAlign(s.Center), s.MaxWidth(13*.55*34))
 		}
 		if p.Action != nil {
-			ui.Row(c).Margin(8, 0, 0, 0).Children(p.Action)
+			ui.Row().Style(s.Margin(8, 0, 0, 0)).Children(p.Action)
 		}
 	})
 }
 
-func searchBar(c *ui.Context, query *string, placeholder string) {
-	colors := controlColors(c)
-	row := ui.Row(c).MinHeight(24).PaddingX(8).Radius(6).AlignItems(ui.Center).Gap(4).
-		FontSize(12).TextColor(colors.text).Cursor(ui.CursorText).
-		Transition(ui.ElementTransition{Duration: 150 * time.Millisecond, Ease: controlEaseOut, Colors: true, Shadows: true})
-	var input ui.Element
+func searchBar(value *textField, placeholder string) {
+	colors := controlColors()
+	row := ui.Row().Style(s.MinHeight(24), s.Padding(0, 8, 0, 8), s.Radius(6), s.Align(s.Center), s.Gap(4), s.FontSize(12), s.TextColor(colors.text), s.Cursor(s.CursorText), ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 150 * time.Millisecond, Ease: controlEaseOut}, Colors: true, Shadow: true}))
+
 	row.Children(func() {
-		ui.Icon(c, lucide.Search()).TextColor(colors.placeholder).Shrink(0).Margin(0, 4, 0, 0)
-		input = ui.TextInputBase(c, query).Grow(1).FocusRing(false).Placeholder(placeholder).PlaceholderColor(colors.placeholder)
-		if *query == "" {
-			return
-		}
-		clearButton := ui.ButtonBase(c).Label(controlLabel(c, "Clear", "清除")).Size(16, 16).Radius(8).Center().Shrink(0).
-			Cursor(ui.CursorPointer).TextColor(colors.muted)
-		if clearButton.Hovered() {
-			clearButton.TextColor(colors.secondary)
-		}
-		if clearButton.Clicked() {
-			*query = ""
-			input.Focus()
-		}
-		clearButton.Children(func() { ui.Icon(c, lucide.CircleX()).FontSize(14) })
+		ui.Icon(lucide.Search()).Style(s.TextColor(colors.placeholder), s.NoShrink(true), s.Margin(0, 4, 0, 0))
+		input := value.attach(ui.TextInputBase(value.Signal)).Placeholder(placeholder).Style(s.Grow(1), s.PlaceholderColor(colors.placeholder)).FocusRing(false)
+		ui.Show(func() bool { return value.Get() != "" }, func() {
+			clearButton := ui.ButtonBase().Label(controlLabel("Clear", "清除")).Style(s.Width(16), s.Height(16), s.Radius(8), s.Align(s.Center), s.Justify(s.Center), s.NoShrink(true), s.Cursor(s.CursorPointer), s.TextColor(colors.muted))
+			clearButton.Style(s.Hover(s.TextColor(colors.secondary)))
+			clearButton.OnClick(func() {
+				value.Set("")
+				input.Focus()
+			})
+			clearButton.Children(func() { ui.Icon(lucide.CircleX()).Style(s.FontSize(14)) })
+		})
 	})
-	bg := colors.input
-	if row.Hovered() && !input.Focused() && !row.IsDisabled() {
-		bg = colors.hover
-	}
-	row.Background(bg).Border(1, ui.Transparent)
+	row.Style(s.Background(colors.input), s.BorderWidth(1), s.BorderColor(s.Transparent),
+		s.Hover(s.Background(colors.hover)), s.FocusWithin(s.Background(colors.input)), s.Disabled(s.Background(colors.input)))
 }

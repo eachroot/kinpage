@@ -4,53 +4,56 @@ import (
 	"fmt"
 	"strings"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+
 	"windows/internal/lucide"
 	"windows/internal/store"
 )
 
-func (a *App) detailColumnWidth(c *ui.Context, maxW float32) float32 {
-	winW, _ := c.Size()
-	if winW <= 0 {
-		return maxW
-	}
-	used := float32(0)
-	if !a.sidebarCollapsed {
-		sw := a.sidebarWidth
-		if sw < 220 {
-			sw = 228
-		}
-		used += sw
-	}
-	if !a.postsCollapsed {
-		pw := a.postsPanelWidth
-		if pw < 240 {
-			pw = 280
-		}
-		used += pw
-	}
-	rightPad := float32(36)
+// The split handles keep their mounting and pointer capture as the
+// content rail follows their changing widths.
+func (a *App) detailColumnWidth(maxW float32) func() float32 {
+	width := ui.Current().Size().Peek().Width
+	pad := float32(72)
 	if a.readerOutlineOpen && a.mode == viewSite && !a.editing {
-		rightPad = readerOutlineWidth + 44 // 244px card + 20px right margin + 20px breathing gap
+		pad = readerOutlineWidth + 80
 	}
-	avail := winW - used - 36 - rightPad
-	if avail < 360 {
-		avail = 360
+	return func() float32 {
+		if width <= 0 {
+			return maxW
+		}
+		available := width - pad
+		if !a.sidebarCollapsed && a.sidebarSize != nil {
+			sidebar := a.sidebarSize.Get()
+			if sidebar < 220 {
+				sidebar = 228
+			}
+			available -= sidebar
+		}
+		if !a.postsCollapsed && a.postsSize != nil {
+			posts := a.postsSize.Get()
+			if posts < 240 {
+				posts = 280
+			}
+			available -= posts
+		}
+		return max(360, min(maxW, available))
 	}
-	if avail > maxW {
-		return maxW
-	}
-	return avail
 }
 
-func (a *App) viewDetailPane(c *ui.Context) {
-	ui.Column(c).Fill().Background(a.pal.canvas).Children(func() {
-		a.viewDetailToolbar(c, true)
-		ui.Column(c).Grow(1).MinHeight(0).AlignSelf(ui.Stretch).Children(func() {
+func (a *App) viewDetailPane() {
+	ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Background(a.pal.canvas)).Children(func() {
+		var fields *editorFields
+		if a.editing {
+			fields = &editorFields{title: a.bindText(&a.editorTitle), slug: a.bindText(&a.editorSlug)}
+		}
+		a.viewDetailToolbar(fields)
+		ui.Column().Style(s.Grow(1), s.MinHeight(0), s.AlignSelf(s.Stretch)).Children(func() {
 			if a.editing {
-				a.viewEditor(c)
+				a.viewEditor(fields)
 			} else {
-				a.viewArticleReader(c)
+				a.viewArticleReader()
 			}
 		})
 	})
@@ -71,58 +74,47 @@ func (a *App) parsedReaderDocument(content string) *readerDocument {
 	return a.readerDocument
 }
 
-func (a *App) viewArticleReader(c *ui.Context) {
+func (a *App) viewArticleReader() {
+	c := ui.Current()
 	pal := a.pal
 	art := a.currentArticle()
 	if art == nil {
-		ui.Column(c).Fill().Background(pal.canvas).Center().Children(func() {
-			emptyState(c, emptyStateProps{
+		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Background(pal.canvas), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
+			emptyState(emptyStateProps{
 				Icon:        lucide.BookOpen(),
 				Title:       a.t("reader.emptyTitle"),
 				Description: a.t("reader.emptyDesc"),
 				Action: func() {
 					if site := a.currentSite(); site != nil {
-						if macPrimaryButton(c, "empty-compose", a.t("reader.writeNewPost"), pal) {
+						macPrimaryButton("empty-compose", a.t("reader.writeNewPost"), pal).OnClick(a.action(func() {
 							a.startNewDraft(site.ID)
-						}
+						}))
 					}
 				},
 			})
 		})
 		return
 	}
-
 	doc := a.parsedReaderDocument(art.Content)
 	headings, sections := doc.headings, doc.sections
-	artKey := fmt.Sprintf("%s:%s:%d", art.SiteID, art.ID, art.Modified.UnixNano())
-	if a.readerOutlineArtID != artKey || len(a.readerHeadingOffsets) != len(headings) {
-		a.readerOutlineArtID = artKey
-		a.readerContentTopSet = false
-		a.readerHeadingOffsets = make([]float32, len(headings))
-		for i := range a.readerHeadingOffsets {
-			a.readerHeadingOffsets[i] = -1
-		}
-	}
-
-	colW := a.detailColumnWidth(c, 740)
-	articleAlign := ui.Center
+	a.readerHeadingAnchors = make([]ui.Element, len(headings))
+	colW := a.detailColumnWidth(740)
+	articleAlign := s.Center
 	padRight := float32(36)
 	if a.readerOutlineOpen {
-		articleAlign = ui.Start
+		articleAlign = s.Start
 		padRight = readerOutlineWidth + 44
 	}
-	ui.Box(c).Fill().Background(pal.canvas).Draw(func(_ *ui.Painter, bounds ui.Rect) {
-		a.readerContentTopY = bounds.Y
-		a.readerContentTopSet = true
-	}).Children(func() {
-		ui.Scroll(c).TrackScroll(&a.readerScroll).Fill().Background(pal.canvas).Children(func() {
-			ui.Column(c).AlignSelf(ui.Stretch).AlignItems(articleAlign).Padding(28, padRight, 28, 36).Children(func() {
-				articleCol := ui.Column(c.Key("reader-article-column")).Width(colW).Gap(12)
-				if !c.Preferences().ReduceMotion {
-					articleCol.Transition(readerArticleTransition)
+	ui.Box().Style(s.Width(s.Fill), s.Height(s.Fill), s.Background(pal.canvas)).Children(func() {
+		ui.ScrollView().TrackScroll(a.readerScroll).Style(s.Width(s.Fill), s.Height(s.Fill), s.Background(pal.canvas)).Children(func() {
+			a.readerContent = ui.Column().Style(s.AlignSelf(s.Stretch), s.Align(articleAlign), s.Padding(28, padRight, 28, 36))
+			a.readerContent.Children(func() {
+				articleCol := ui.Column().Key("reader-article-column").Style(s.Width(colW), s.Gap(12))
+				if !ui.Untrack(c.Preferences).ReduceMotion {
+					articleCol.Style(readerArticleTransition)
 				}
 				articleCol.Children(func() {
-					ui.Text(c, a.fallbackTitle(art.Title)).Font(macPlanetFont).FontSize(28).FontWeight(600).LetterSpacing(-0.015).TextColor(pal.ink)
+					ui.Text(a.fallbackTitle(art.Title)).Style(s.Font(macPlanetFont), s.FontSize(28), s.FontWeight(600), s.LetterSpacing(-0.015), s.TextColor(pal.ink))
 					var meta []string
 					if site := a.currentSite(); site != nil {
 						meta = append(meta, a.fallbackTitle(site.Name))
@@ -140,9 +132,9 @@ func (a *App) viewArticleReader(c *ui.Context) {
 						meta = append(meta, a.tf("reader.tagCount", len(art.Tags)))
 					}
 					if len(meta) > 0 {
-						ui.Text(c, strings.Join(meta, "   ·   ")).Font(macPlanetFont).FontSize(12.5).TextColor(pal.muted)
+						ui.Text(strings.Join(meta, "   ·   ")).Style(s.Font(macPlanetFont), s.FontSize(12.5), s.TextColor(pal.muted))
 					}
-					hairlineH(c, pal)
+					hairlineH(pal)
 					if todos := doc.todos; len(todos) > 0 {
 						doneCount := 0
 						for _, td := range todos {
@@ -150,65 +142,60 @@ func (a *App) viewArticleReader(c *ui.Context) {
 								doneCount++
 							}
 						}
-						macInsetCard(c, pal, func() {
-							ui.Text(c, a.tf("reader.todosHeading", doneCount, len(todos))).
-								Font(macPlanetFont).FontSize(12).FontWeight(600).TextColor(pal.muted)
+						macInsetCard(pal, func() {
+							ui.Text(a.tf("reader.todosHeading", doneCount, len(todos))).
+								Style(s.Font(macPlanetFont), s.FontSize(12), s.FontWeight(600), s.TextColor(pal.muted))
 							for _, td := range todos {
 								item := td
 								checked := item.Checked
-								ui.Checkbox(c.Key(fmt.Sprintf("todo-%s-%d", art.ID, item.LineIndex)), &checked, item.Text)
-								if checked != item.Checked && a.backend != nil {
-									if updated, err := a.backend.ToggleArticleTodo(art.SiteID, art.ID, item.LineIndex); err != nil {
-										a.setError(a.tf("status.todoToggleErr", err.Error()))
-									} else {
-										for i := range a.articles {
-											if a.articles[i].ID == updated.ID && a.articles[i].SiteID == updated.SiteID {
-												a.articles[i] = updated
-												break
+								ui.Checkbox(bindValue(&checked, a.action(func() {
+									if a.backend != nil {
+										if updated, err := a.backend.ToggleArticleTodo(art.SiteID, art.ID, item.LineIndex); err != nil {
+											a.setError(a.tf("status.todoToggleErr", err.Error()))
+										} else {
+											for i := range a.articles {
+												if a.articles[i].ID == updated.ID && a.articles[i].SiteID == updated.SiteID {
+													a.articles[i] = updated
+													break
+												}
 											}
+											a.reloadDashboard()
 										}
-										a.reloadDashboard()
 									}
-								}
+								})), item.Text).Key(fmt.Sprintf("todo-%s-%d", art.ID, item.LineIndex))
 							}
 						})
 					}
 					key := fmt.Sprintf("article-markdown-%s-%s-%d", art.SiteID, art.ID, art.Modified.UnixNano())
 					loadImage := a.markdownAttachmentLoader(art.SiteID, art.ID, "")
 					if len(headings) == 0 {
-						a.viewMarkdownWithFlowcharts(c, key, art.Content, loadImage, pal)
+						a.viewMarkdownWithFlowcharts(key, art.Content, loadImage, pal)
 					} else {
-						ui.Column(c).AlignSelf(ui.Stretch).Gap(0).Children(func() {
+						ui.Column().Style(s.AlignSelf(s.Stretch), s.Gap(0)).Children(func() {
 							for i, sec := range sections {
 								if sec.HeadingIndex >= 0 {
 									hIdx := sec.HeadingIndex
-									ui.Box(c.Key(fmt.Sprintf("reader-heading-anchor-%s-%d", art.ID, hIdx))).Size(1, 0).Draw(func(_ *ui.Painter, bounds ui.Rect) {
-										if a.readerContentTopSet && hIdx < len(a.readerHeadingOffsets) {
-											a.readerHeadingOffsets[hIdx] = (bounds.Y - a.readerContentTopY) + a.readerScroll.Y
-										}
-									})
+									a.readerHeadingAnchors[hIdx] = ui.Box().Key(fmt.Sprintf("reader-heading-anchor-%s-%d", art.ID, hIdx)).Style(s.Width(1), s.Height(0), s.Margin(0, 0, -headingLeading(headings[hIdx].Level), 0))
 								}
-								a.viewMarkdownWithFlowcharts(c, fmt.Sprintf("%s-sec-%d", key, i), sec.Content, loadImage, pal)
+								a.viewMarkdownWithFlowcharts(fmt.Sprintf("%s-sec-%d", key, i), sec.Content, loadImage, pal)
 							}
 						})
 					}
 				})
 			})
 		})
-
 		// Top-right 3-button cluster vertically aligned with the 28px article title.
-		ui.Box(c).Absolute().Top(29).Right(20).ZIndex(12).Children(func() {
-			a.viewReaderSideButtons(c, pal)
+		ui.Box().Style(s.Position(s.Absolute), s.Top(29), s.Right(20), s.ZIndex(12)).Children(func() {
+			a.viewReaderSideButtons(pal)
 		})
-
 		// Floating outline card fixed below the 3-button cluster.
 		if a.readerOutlineOpen {
-			outlineWrap := ui.Box(c.Key("reader-outline-float")).Absolute().Top(70).Right(20).ZIndex(11)
-			if !c.Preferences().ReduceMotion {
-				outlineWrap.Transition(readerOutlineCardTransition)
+			outlineWrap := ui.Box().Key("reader-outline-float").Style(s.Position(s.Absolute), s.Top(70), s.Right(20), s.ZIndex(11))
+			if !ui.Untrack(c.Preferences).ReduceMotion {
+				outlineWrap.Style(readerOutlineCardTransition)
 			}
 			outlineWrap.Children(func() {
-				a.viewReaderOutlinePanel(c, art, headings, pal)
+				a.viewReaderOutlinePanel(art, headings, pal)
 			})
 		}
 	})

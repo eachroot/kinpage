@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/egoist/mygo/ui"
+
 	"windows/internal/remoteworkspace"
 )
 
@@ -93,7 +94,7 @@ func TestKinLinkRelaySettingsSurviveRestart(t *testing.T) {
 				if !ok {
 					t.Fatal("relay address field not found")
 				}
-				tt.ClickAt(label.X+label.W/2, label.Y+label.H+18)
+				tt.ClickAt(ui.Point{X: label.X + label.W/2, Y: label.Y + label.H + 18})
 				tt.Key(ui.Cmd, ui.KeyA)
 				tt.Type(tc.input)
 				if app.toolsModal.remote.relay != tc.input {

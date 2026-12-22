@@ -3,7 +3,9 @@ package nativeui
 import (
 	"errors"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+
 	"windows/internal/desktopshortcut"
 	"windows/internal/lucide"
 	"windows/resources"
@@ -18,7 +20,7 @@ func (a *App) SetAppIconHandlers(apply func(resources.AppIcon) error, shortcut f
 	a.applyShortcut = shortcut
 }
 
-func (a *App) viewAppIcons(c *ui.Context) {
+func (a *App) viewAppIcons() {
 	pal := a.pal
 	icons := resources.AppIcons()
 	if a.appIconPreviews == nil {
@@ -27,42 +29,40 @@ func (a *App) viewAppIcons(c *ui.Context) {
 			a.appIconPreviews[icon], _ = ui.DecodeBitmap(icon.PNG())
 		}
 	}
-	macHighlightCard(c, pal, a.toolsModal.highlightID == "global-app-icon", func() {
+	macHighlightCard(pal, a.toolsModal.highlightID == "global-app-icon", func() {
 		title := a.t("settings.appIconTitle")
-		ui.Text(c, title).Font(macPlanetFont).FontSize(13).FontWeight(600).TextColor(pal.prefsInk)
+		ui.Text(title).Style(s.Font(macPlanetFont), s.FontSize(13), s.FontWeight(600), s.TextColor(pal.prefsInk))
 		current := a.AppIcon()
 		choice := current
-		ui.Row(c).Role(ui.RoleRadioGroup).Label(title).Wrap().Gap(8).AlignSelf(ui.Stretch).Children(func() {
+		selectedIcon := bindValue(&choice, a.action(func() { a.changeAppIcon(choice) }))
+		ui.Row().Role(ui.RoleRadioGroup).Label(title).Style(s.Wrap(true), s.Gap(8), s.AlignSelf(s.Stretch)).Children(func() {
 			for _, icon := range icons {
 				label := a.t("settings.appIcon." + string(icon))
-				tile := ui.RadioBase(c.Key("settings-app-icon-"+string(icon)), &choice, icon).Label(label).
-					MinWidth(88).Padding(10, 12, 8, 12).Radius(8).Center().Border(0.5, pal.prefsCardBorder).
-					Cursor(ui.CursorPointer)
+				tile := ui.RadioBase(selectedIcon, icon).Key("settings-app-icon-"+string(icon)).Label(label).
+					Style(s.MinWidth(88), s.Padding(10, 12, 8, 12), s.Radius(8), s.Align(s.Center), s.Justify(s.Center), s.BorderWidth(0.5), s.BorderColor(pal.prefsCardBorder), s.Cursor(s.CursorPointer))
 				selected := current == icon
 				if selected {
-					tile.Background(pal.active).Border(0.5, pal.prefsSecondary)
-				} else if tile.Hovered() {
-					tile.Background(pal.hover)
+					tile.Style(s.Background(pal.active)).Style(s.BorderWidth(0.5), s.BorderColor(pal.prefsSecondary))
+				} else {
+					tile.Style(s.Hover(s.Background(pal.hover)))
 				}
 				tile.Children(func() {
-					ui.Column(c).Gap(4).AlignItems(ui.Center).Children(func() {
-						ui.Image(c, a.appIconPreviews[icon]).Size(46, 46)
-						ui.Text(c, label).Font(macPlanetFont).FontSize(12).TextColor(pal.prefsInk).NoWrap()
+					ui.Column().Style(s.Gap(4), s.Align(s.Center)).Children(func() {
+						ui.Image(a.appIconPreviews[icon]).Style(s.Width(46), s.Height(46))
+						ui.Text(label).Style(s.Font(macPlanetFont), s.FontSize(12), s.TextColor(pal.prefsInk), s.NoWrap(true))
 					})
 					if selected {
-						ui.Icon(c, lucide.Check()).Absolute().Top(5).Right(5).Size(12, 12).TextColor(pal.prefsInk)
+						ui.Icon(lucide.Check()).Style(s.Position(s.Absolute), s.Top(5), s.Right(5), s.Width(12), s.Height(12), s.TextColor(pal.prefsInk))
 					}
 				})
 			}
 		})
-		if choice != current {
-			a.changeAppIcon(choice)
-		}
+
 		if a.applyShortcut != nil {
-			ui.Row(c).Children(func() {
-				if macSecondaryButton(c, "settings-desktop-shortcut", a.t("settings.desktopShortcut"), pal) {
+			ui.Row().Children(func() {
+				macSecondaryButton("settings-desktop-shortcut", a.t("settings.desktopShortcut"), pal).OnClick(a.action(func() {
 					a.syncDesktopShortcut(true)
-				}
+				}))
 			})
 		}
 	})

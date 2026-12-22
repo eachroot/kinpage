@@ -13,12 +13,12 @@ try {
     $env:GOOS = 'windows'; $env:GOARCH = 'amd64'; $env:CGO_ENABLED = '0'
     Push-Location $projectRoot
     try {
+        & bun scripts/mygo-version.ts check
+        if ($LASTEXITCODE -ne 0) { throw 'MyGo CLI or installer template verification failed.' }
         $lines = & go list -deps -tags=mygo_noinspector -f '{{with .Module}}{{.Path}}|{{.Version}}|{{.Dir}}{{end}}' .
         if ($LASTEXITCODE -ne 0) { throw 'go list failed; cannot enumerate release dependencies.' }
         $goRoot = & go env GOROOT
         if ($LASTEXITCODE -ne 0 -or -not $goRoot) { throw 'go env GOROOT failed.' }
-        $mygoVersion = & go list -m -f '{{.Version}}' github.com/egoist/mygo
-        if ($LASTEXITCODE -ne 0 -or $mygoVersion -ne 'v0.11.1') { throw 'The MyGo version changed; re-audit the installer hook before building.' }
     } finally { Pop-Location }
 } finally {
     foreach ($name in $previous.Keys) { [Environment]::SetEnvironmentVariable($name, $previous[$name], 'Process') }
@@ -32,8 +32,6 @@ if ($null -ne $package.PSObject.Properties['dependencies'] -and $null -ne $packa
 if ($runtimeNames.Count -ne 0) {
     throw 'Runtime frontend dependencies changed; update the notice collector before distributing.'
 }
-$cliPackage = Get-Content -Raw -Encoding UTF8 (Join-Path $projectRoot 'node_modules/mygo-cli/package.json') | ConvertFrom-Json
-if ($cliPackage.version -ne '0.11.1') { throw 'The MyGo CLI version changed; re-audit the installer hook before building.' }
 $goLicense = Join-Path $goRoot 'LICENSE'
 if (-not (Test-Path -LiteralPath $goLicense -PathType Leaf)) { throw 'Go LICENSE is missing.' }
 $kuboExecutable = Join-Path $projectRoot 'resources/windows-amd64/ipfs.exe'

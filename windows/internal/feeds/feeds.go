@@ -7,6 +7,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"encoding/xml"
 	"errors"
 	"fmt"
 	"html"
@@ -19,8 +20,8 @@ import (
 
 	"github.com/mmcdole/gofeed"
 	"github.com/mmcdole/gofeed/atom"
-	feedjson "github.com/mmcdole/gofeed/json"
 	"github.com/mmcdole/gofeed/rss"
+	"golang.org/x/net/html/charset"
 )
 
 type Feed struct {
@@ -226,6 +227,13 @@ func fetchDocument(ctx context.Context, client *http.Client, u *url.URL, previou
 }
 
 func parseFeed(body []byte, base *url.URL) (Feed, []*url.URL, error) {
+	// Use the same JSON input for gofeed's short detection window and for
+	// the plain-text pass below. Leave XML encodings and prologs intact.
+	jsonBody := bytes.TrimLeft(bytes.TrimPrefix(body, []byte("\xef\xbb\xbf")), " \t\r\n")
+	isJSON := bytes.HasPrefix(jsonBody, []byte("{"))
+	if isJSON {
+		body = jsonBody
+	}
 	parsed, err := parseDocument(body)
 	if err != nil {
 		return Feed{}, nil, fmt.Errorf("无法解析订阅：%w", err)
@@ -241,7 +249,7 @@ func parseFeed(body []byte, base *url.URL) (Feed, []*url.URL, error) {
 			Summary string  `json:"summary"`
 		} `json:"items"`
 	}
-	if bytes.HasPrefix(bytes.TrimSpace(body), []byte("{")) {
+	if isJSON {
 		_ = json.Unmarshal(body, &jsonFeed)
 	}
 	plain := map[string]string{}
@@ -298,29 +306,43 @@ func parseDocument(body []byte) (*gofeed.Feed, error) {
 	if !errors.Is(err, gofeed.ErrFeedTypeNotDetected) {
 		return parsed, err
 	}
-	// Fetch already bounds this body to 5 MiB. Inspect the original bytes so
-	// XML prologs and JSON whitespace beyond gofeed's 4 KiB sniff window work.
-	switch gofeed.DetectFeedType(bytes.NewReader(body)) {
-	case gofeed.FeedTypeRSS:
+	// Both gofeed entry points sniff only the first 4 KiB. If a long
+	// prolog hides the root, identify it in the bounded 5 MiB document
+	// and give the original bytes to the corresponding format parser.
+	switch feedXMLRoot(body) {
+	case "rss", "rdf":
 		feed, parseErr := (&rss.Parser{}).Parse(bytes.NewReader(body))
 		if parseErr != nil {
 			return nil, parseErr
 		}
 		return (&gofeed.DefaultRSSTranslator{}).Translate(feed)
-	case gofeed.FeedTypeAtom:
+	case "feed":
 		feed, parseErr := (&atom.Parser{}).Parse(bytes.NewReader(body))
 		if parseErr != nil {
 			return nil, parseErr
 		}
 		return (&gofeed.DefaultAtomTranslator{}).Translate(feed)
-	case gofeed.FeedTypeJSON:
-		feed, parseErr := (&feedjson.Parser{}).Parse(bytes.NewReader(body))
-		if parseErr != nil {
-			return nil, parseErr
-		}
-		return (&gofeed.DefaultJSONTranslator{}).Translate(feed)
 	default:
 		return nil, err
+	}
+}
+
+func feedXMLRoot(body []byte) string {
+	decoder := xml.NewDecoder(bytes.NewReader(bytes.TrimPrefix(body, []byte("\xef\xbb\xbf"))))
+	decoder.CharsetReader = charset.NewReaderLabel
+	for {
+		token, err := decoder.Token()
+		if err != nil {
+			return ""
+		}
+		switch t := token.(type) {
+		case xml.StartElement:
+			return strings.ToLower(t.Name.Local)
+		case xml.CharData:
+			if len(bytes.TrimSpace(t)) != 0 {
+				return ""
+			}
+		}
 	}
 }
 

@@ -4,6 +4,10 @@ User-facing changes are recorded here. Release entries use `MAJOR.MINOR.PATCH` w
 
 ## [Unreleased]
 
+### Fixed
+
+- Preserve RSS and Atom feeds with long XML prologs and JSON feeds with long leading whitespace when updating the feed parser. Keep plain text escaped in JSON feeds with a UTF-8 byte order mark.
+
 ## [0.3.1] - 2026-12-17
 
 ### Documentation

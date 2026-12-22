@@ -12,6 +12,7 @@ import (
 	"windows/internal/ipfs"
 	"windows/internal/localapi"
 	"windows/internal/publicgateway"
+	"windows/internal/publisher"
 	"windows/internal/remoteworkspace"
 	"windows/internal/services"
 	"windows/internal/store"
@@ -29,6 +30,7 @@ type Library struct {
 	feedSnapshots       sync.RWMutex
 	nodeMu              sync.RWMutex
 	node                *ipfs.Client
+	publishNode         publisher.Node
 	ipfsStarted         func()
 	provideMu           sync.Mutex
 	provideCtx          context.Context

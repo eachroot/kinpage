@@ -3,7 +3,9 @@ package main
 import (
 	"bytes"
 	"context"
+	"errors"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"windows/internal/publisher"
@@ -198,4 +200,60 @@ func TestPublicationWaitsForARealHostingTimestamp(t *testing.T) {
 	if calls != len(times) || job.Task.Result.Hosted == nil || job.Task.Result.Hosted.VerifiedAt <= 0 {
 		t.Fatal("uninitialized verification time reported as hosted")
 	}
+}
+
+func TestPublicationHostingDeadlineSurvivesRestart(t *testing.T) {
+	dir := t.TempDir()
+	lib, site, first := queueTestPublication(t, dir)
+	next, err := lib.AcceptDesktopPublication(site.ID, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	synctest.Test(t, func(t *testing.T) {
+		start := time.Now()
+		publishes := 0
+		queue := publicationQueue{
+			lib: lib,
+			publish: func(context.Context, store.PublishJob) (publisher.Result, error) {
+				publishes++
+				return publisher.Result{CID: queueTestCID, IPNS: queueTestIPNS, KinPinConfigured: true}, nil
+			},
+			kinpinStatus: func(context.Context, string) (services.KinPinSite, error) {
+				return services.KinPinSite{Status: "syncing"}, nil
+			},
+		}
+		job, _ := lib.NextPublishJob()
+		if err := queue.advance(t.Context(), &job); err != nil {
+			t.Fatal(err)
+		}
+		// Interrupt verification after two minutes. The restarted worker gets
+		// just the remaining minute, even though no snapshot has arrived.
+		ctx, cancel := context.WithTimeout(t.Context(), 2*time.Minute)
+		defer cancel()
+		if err := queue.advance(ctx, &job); !errors.Is(err, context.DeadlineExceeded) {
+			t.Fatalf("interrupted verification: %v", err)
+		}
+		reopened, err := store.Open(dir)
+		if err != nil {
+			t.Fatal(err)
+		}
+		queue.lib = reopened
+		job, ok := reopened.NextPublishJob()
+		if !ok || job.Task.TaskID != first.TaskID || job.Task.Status != store.PublishVerifying {
+			t.Fatal("lost the pending verification checkpoint")
+		}
+		if err := queue.advance(t.Context(), &job); err != nil {
+			t.Fatal(err)
+		}
+		if elapsed := time.Since(start); elapsed != 3*time.Minute || publishes != 1 {
+			t.Fatalf("elapsed=%s publishes=%d, want 3m and one IPNS publication", elapsed, publishes)
+		}
+		if job.Task.Status != store.PublishFailed || job.Task.Failure == nil || job.Task.Failure.Code != "kinpin_verification_timeout" ||
+			job.Task.Result == nil || job.Task.Result.CID != queueTestCID || job.Task.Result.Hosted != nil {
+			t.Fatalf("expected an unverified receipt after timeout: %+v", job.Task)
+		}
+		if pending, ok := reopened.NextPublishJob(); !ok || pending.Task.TaskID != next.TaskID {
+			t.Fatal("timeout did not release the next queued publication")
+		}
+	})
 }

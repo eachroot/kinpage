@@ -344,7 +344,7 @@ func replayJournal(log []byte, base string, parsed data) (data, int64, error) {
 		// This is the previous development format. Its positional updates
 		// cannot be checked against the snapshot they were written for.
 		if bytes.HasPrefix(line, []byte("{\"revision\":")) {
-			return data{}, 0, errors.New("旧版开发日志缺少快照校验，已保留原文件。请使用生成该日志的版本核对配套资料库")
+			return data{}, 0, errors.New("旧版开发日志缺少快照校验，已保留原文件。请用当时生成这份日志的邻页版本，检查与日志对应的资料库。")
 		}
 		marker, next, committed := bytes.Cut(rest, []byte("\n"))
 		if !committed {

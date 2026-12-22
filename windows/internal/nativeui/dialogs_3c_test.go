@@ -29,7 +29,7 @@ func TestNativeUIToolsModalBatch3C(t *testing.T) {
 	if err := tt.Click("AI 助手"); err != nil {
 		t.Fatalf("failed to open AI modal: %v", err)
 	}
-	if !tt.HasText("尚未配置本地或兼容 OpenAI 的 AI 服务") {
+	if !tt.HasText("尚未设置本地 AI 服务或兼容 OpenAI 的 AI 服务") {
 		t.Fatalf("expected empty state for unconfigured AI")
 	}
 	if err := tt.Click("配置 AI 服务"); err != nil {

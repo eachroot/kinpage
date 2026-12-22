@@ -85,7 +85,7 @@ func (e *TelegramAPIError) Error() string {
 	case e.Code == 401:
 		description = "Telegram 机器人 Token 无效"
 	case e.Code == 403:
-		description = "Telegram 机器人无权操作，请检查群组成员资格或频道发布权限"
+		description = "Telegram 机器人没有操作权限。请确认它已加入群组，或有权在频道中发帖。"
 	case e.Code == 429:
 		description = "Telegram 请求过于频繁，请稍后重试"
 	}
@@ -364,7 +364,7 @@ func telegramSyncError(err error, sending bool) error {
 		return errors.New(rejected.Error())
 	}
 	if sending {
-		return errors.New("Telegram 发送结果不确定；请检查群组或频道后手动重试，重试可能产生重复消息")
+		return errors.New("无法确认 Telegram 消息是否已发出；请检查群组或频道后手动重试，重试可能产生重复消息")
 	}
 	return errors.New("Telegram 消息更新失败，可再次同步重试")
 }
@@ -403,7 +403,7 @@ func SyncTelegram(root, siteID string, posts []TelegramPost, retry bool, api Tel
 			return completed, errors.New("本次已同步 20 篇文章，仍有文章待同步，请再次同步")
 		}
 		if previous.MessageID == 0 && previous.Pending && !retry {
-			return completed, errors.New("上次 Telegram 发送结果不确定；请检查群组或频道后手动重试，重试可能产生重复消息")
+			return completed, errors.New("无法确认上一条 Telegram 消息是否已发出；请检查群组或频道后手动重试，重试可能产生重复消息")
 		}
 		messageID := previous.MessageID
 		if messageID > 0 {

@@ -290,7 +290,7 @@ func TestNativeUIIPFSOfflineAndFoldersModals(t *testing.T) {
 	if err := tt.Click("离线存储"); err != nil {
 		t.Fatalf("failed to switch to offline tab: %v", err)
 	}
-	if err := tt.Click("清理可回收空间"); err != nil {
+	if err := tt.Click("清理文件并释放空间"); err != nil {
 		t.Fatalf("failed to cleanup offline storage: %v", err)
 	}
 	if backend.offlineUsage.ReclaimableBytes != 0 {

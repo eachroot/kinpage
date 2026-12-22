@@ -75,7 +75,7 @@ func KinPinServerOrigin(value string) (string, error) {
 	}
 	u, err := url.Parse(value)
 	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.User != nil || u.RawQuery != "" || u.ForceQuery || u.Fragment != "" || u.RawPath != "" || (u.Path != "" && u.Path != "/") || strings.ContainsAny(value, "\r\n\\") || strings.HasSuffix(u.Host, ":") {
-		return "", errors.New("KinPin 服务地址必须是有效的 HTTP(仅本机) 或 HTTPS 地址，不含路径和凭据")
+		return "", errors.New("请输入不含路径和凭据的 KinPin 服务地址。请使用 HTTPS，仅在连接本机服务时可用 HTTP。")
 	}
 	host := u.Hostname()
 	if host == "" || strings.Contains(host, "%") || (net.ParseIP(host) == nil && (len(host) > 253 || !plausibleServerHost.MatchString(host))) {

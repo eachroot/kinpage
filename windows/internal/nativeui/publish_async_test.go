@@ -65,7 +65,7 @@ func TestNativeUIPublishGlobalToolbarPillAndStages(t *testing.T) {
 	app.triggerPublishSite(site1)
 	app.triggerPublishSite(site2)
 	tt.Frame()
-	if !tt.HasText("正在生成静态站点…") || !tt.HasText("+1 排队") || !tt.HasText("发布中") || !tt.HasText("排队中") {
+	if !tt.HasText("正在生成静态站点…") || !tt.HasText("1 项排队中") || !tt.HasText("发布中") || !tt.HasText("排队中") {
 		t.Fatal("expected the active and queued sites in the toolbar and sidebar")
 	}
 
@@ -78,7 +78,7 @@ func TestNativeUIPublishGlobalToolbarPillAndStages(t *testing.T) {
 	if err := tt.Click("写作台"); err != nil {
 		t.Fatal(err)
 	}
-	if app.mode != viewOverview || !tt.HasText("正在发布到 IPNS…") || !tt.HasText("+1 排队") {
+	if app.mode != viewOverview || !tt.HasText("正在发布到 IPNS…") || !tt.HasText("1 项排队中") {
 		t.Fatal("expected global publish pill on the Writing Desk")
 	}
 

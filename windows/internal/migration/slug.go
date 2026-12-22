@@ -28,7 +28,7 @@ func removeArchivedSlug(stage, slug, id string, attachments []string) error {
 	path := filepath.Join(dir, "article.json")
 	info, err = os.Lstat(path)
 	if err != nil || !info.Mode().IsRegular() || info.Size() > 16<<20 {
-		return errors.New("原文章自定义路径元数据无效")
+		return errors.New("原文自定义路径的元数据无效")
 	}
 	b, err := os.ReadFile(path)
 	if err != nil {
@@ -38,7 +38,7 @@ func removeArchivedSlug(stage, slug, id string, attachments []string) error {
 		ID string `json:"id"`
 	}
 	if json.Unmarshal(b, &metadata) != nil || !strings.EqualFold(metadata.ID, id) {
-		return errors.New("原文章自定义路径归属不匹配")
+		return errors.New("自定义路径对应的文章与原文不一致")
 	}
 	allowed := map[string]bool{"index.html": true, "article.json": true, "article.md": true, "_videothumbnail.png": true}
 	for _, name := range attachments {

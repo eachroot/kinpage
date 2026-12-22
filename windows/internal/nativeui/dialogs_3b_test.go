@@ -78,7 +78,7 @@ func TestNativeUIIntegrationsModalBatch3B(t *testing.T) {
 	if err := tt.Click("添加"); err != nil {
 		t.Fatalf("failed to open Telegram secondary modal: %v", err)
 	}
-	if err := tt.Click("保存 Telegram"); err != nil {
+	if err := tt.Click("保存 Telegram 设置"); err != nil {
 		t.Fatalf("failed to save Telegram config: %v", err)
 	}
 	if !backend.tgConfigured {
@@ -97,7 +97,7 @@ func TestNativeUIIntegrationsModalBatch3B(t *testing.T) {
 	if err := tt.Click("保存聚合源"); err != nil {
 		t.Fatalf("failed to save aggregation: %v", err)
 	}
-	if err := tt.Click("立即抓取同步"); err != nil {
+	if err := tt.Click("立即抓取并同步"); err != nil {
 		t.Fatalf("failed to sync aggregation: %v", err)
 	}
 	if backend.aggSynced != 1 {

@@ -74,16 +74,16 @@ EachRoot（森邻，繁体写作「森鄰」）是一个围绕个人数字空间
 | KinPin 官网 | `kinpin.eachroot.org` | 独立产品介绍，登录和管理使用 `kinpin.eachroot.com` |
 | KinTalk 官网 | `kintalk.eachroot.org` | [评论接入指南](https://kintalk.eachroot.org/zh/#guide)和[在线体验](https://kintalk.eachroot.org/zh/#demo)，网页组件 KinTalk-kit 共用入口 |
 | KinLink 官网 | `kinlink.eachroot.org` | [设备配对指南](https://kinlink.eachroot.org/zh/#guide)、[交稿与发布](https://kinlink.eachroot.org/zh/#how) |
-| 文档中心 | [docs.eachroot.org](https://docs.eachroot.org/zh/) | 中英文使用指南、自建服务、开发文档与故障排查 |
-| 服务状态 | [status.eachroot.org](https://status.eachroot.org/zh/) | 公开检查、按 UTC 汇总的历史记录和故障恢复情况。监测不涉及账号登录、实际配对和发文 |
-| 社区 | `community.eachroot.org` | 预留，供开源协作使用 |
+| 文档中心 | [docs.eachroot.org](https://docs.eachroot.org/zh/) | 中英文使用指南、自建服务、开发与协议说明、故障排查 |
+| 开源社区 | `community.eachroot.org` | 预留。当前通过 [EachRoot 的 GitHub 仓库](https://github.com/eachroot)反馈问题、参与开发 |
+| 服务状态 | [status.eachroot.org](https://status.eachroot.org/zh/) | 查看公开服务的检查结果、按 UTC 汇总的历史记录和故障恢复情况。检查不涉及账号登录、实际配对和发文 |
 | 扩展目录 | `plugins.eachroot.org`、`themes.eachroot.org` | 浏览插件和主题 |
 | KinPage 服务 | `kinpage.eachroot.com` | 预留。桌面端和移动端共用 KinPage 产品名 |
 | KinPin 工作台 | `kinpin.eachroot.com` | 开通、登录、站点管理、API 和 IPFS 直连 |
 | KinTalk 评论中继 | `kintalk.eachroot.com` | 浏览器用 WSS 收发公开评论和回复，客户端可用 HTTPS 读取 NIP-11 信息 |
 | KinLink 设备中继 | `kinlink.eachroot.com` | 手机通过 HTTPS 配对和交稿，桌面通过 WSS 保持连接，沿用 `/remote/v1/` 协议 |
 | 资源分发 | `cdn.eachroot.com` | 版本化的公共脚本及静态文件，提供 `/kintalk/v1/comments.js` |
-| 预留服务 | `api.eachroot.com`、`auth.eachroot.com` | 分别用于跨产品业务 API、统一认证，按需建设 |
+| 预留服务 | `api.eachroot.com`、`auth.eachroot.com` | 分别预留给跨产品 API 和统一认证。公开服务状态请查看 `status.eachroot.org` |
 
 每个产品可以直接提供自己的 API。KinPin 的同步接口由 `kinpin.eachroot.com` 提供，无需再经过 `api.eachroot.com`。阅读站点、运行本地客户端、连接自建节点和使用 Nostr 身份留言都无需 EachRoot 统一账号。
 
@@ -187,7 +187,8 @@ KinPin 递归固定站点，核验数据块和首页，核验通过才切换托�
 在「设置 → 更多设置 → 插件」启用「Nostr 评论」，为目标站点选择内置模板，例如 Notebook。在「站点设置 → Nostr 评论」勾选「在发布的网站上开放评论」，保存并重新发布。没有 IPNS 的站点要填写固定的 HTTPS 评论标识根地址。
 
 - **打开文章**时，浏览器加载随站点发布的 `kinpage-plugins/kintalk/comments.js`。KinPage 自动把脚本放在文章页的 `body` 末尾，无需手工添加。
-- **参与讨论**时，组件默认连接 `wss://kintalk.eachroot.com/`。阅读公开讨论无需签名。新版组件默认在浏览器为本站访客签名，读者也可选择 NIP-07 签名器。浏览器将签名后的公开留言和回复直接交给中继。已发布站点需更新随站脚本并重新发布。中继基于 strfry 和 Go 写入策略运行。
+- **阅读讨论**时，组件默认连接 `wss://kintalk.eachroot.com/`。只读无需签名，也不会创建访客身份。
+- **留言或回复**时，新版组件默认使用访客身份，无需安装插件。首次发言时，浏览器为本站创建访客身份并在本地签名。读者也可用自己的 NIP-07 签名器确认签名。浏览器将签名事件直接发送给评论中继。KinTalk 通过 Go 写入策略检查事件，由 strfry 保存通过检查的公开留言和回复。旧站点需更新随站脚本并重新发布才能使用访客功能。
 - **保留讨论**时，站主可以在桌面同步、批准归档或隐藏评论，再次发布。批准的内容随 HTML 一起提供，中继暂时不可达时仍可阅读这些归档。隐藏只改变本站的展示，已公开的事件可能仍在其他副本中。
 
 设备中继 KinLink 只转发给在线桌面。评论服务 KinTalk 会保存公开事件。关闭桌面会暂停新的交稿受理，已经发布的网页仍可以连接评论中继。更换域名时保留原文章讨论标识，更换中继时另行迁移历史。详见[评论接入与归档](../windows/docs/decentralized-comments.md)。

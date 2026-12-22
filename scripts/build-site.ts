@@ -84,4 +84,4 @@ for (const localePrefix of ["", "en"]) {
 // Disable Jekyll processing on GitHub Pages.
 writeFileSync(join(siteDist, ".nojekyll"), "", "utf8");
 
-console.log(`Built KinPage GitHub Pages site -> ${siteDist}`);
+console.log(`Built KinPage GitHub Pages site (${published?.tag_name ?? "preview"}) -> ${siteDist}`);

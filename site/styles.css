@@ -1387,7 +1387,7 @@ html[lang="zh-CN"] .section-title {
     gap: 8px;
   }
 
-  .header-nav .nav-hide-mobile {
+  .site-header .nav-hide-mobile {
     display: none;
   }
 
@@ -1440,10 +1440,38 @@ html[lang="zh-CN"] .section-title {
   }
 }
 
+@media (max-width: 760px) {
+  .hero-actions {
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .hero-actions > * {
+    width: min(100%, 300px);
+    justify-content: center;
+  }
+
+  .download-primary {
+    flex: 1;
+    justify-content: center;
+  }
+}
+
+@media (max-width: 460px) {
+  .hero .display-title { font-size: clamp(30px, 9.5vw, 40px); }
+  .hero .title-muted { display: inline-block; text-wrap: balance; }
+  .hero-sublinks { column-gap: 8px; font-size: 12px; }
+  .view-tabs { gap: 2px; }
+  .view-tab { padding-inline: 6px; font-size: 12px; }
+}
+
 @media (max-width: 380px) {
-  .brand-sub.nav-hide-mobile { display: none; }
-  .header-nav { gap: 5px; }
-  .header-nav .nav-download { padding-inline: 10px; }
+  .hero-badge-pill { font-size: 12px; padding-inline: 6px; letter-spacing: -0.02em; text-wrap: balance; }
+  .hero-badge-pill svg { display: none; }
+  .hero-sublinks { column-gap: 5px; }
+  .view-tab { padding-inline: 4px; }
+  .header-nav { gap: 4px; }
+  .nav-lang, .nav-download { padding-inline: 6px; }
   .header-inner { gap: 6px; }
 }
 

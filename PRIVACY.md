@@ -1,6 +1,6 @@
 # KinPage Privacy Policy / 邻页（KinPage）隐私政策
 
-Last Updated / 最后更新日期: 2026-12-16
+Last Updated / 最后更新日期: 2026-12-22
 
 ---
 
@@ -8,15 +8,15 @@ Last Updated / 最后更新日期: 2026-12-16
 
 ### 1. Overview (Local-First, No Telemetry)
 
-KinPage, part of the EachRoot open-source ecosystem, is a local-first desktop application for writing, feed reading, and decentralized publishing. Writing and reading do not require an account. KinPage sends no analytics, crash reports or advertising identifiers to EachRoot. Optional services receive the data needed for the features you enable.
+KinPage is a local-first desktop app for writing, reading feeds and publishing decentralized websites in the EachRoot open-source ecosystem. **You can write and read locally without an account or personal details.** KinPage sends no usage telemetry, crash reports or advertising identifiers to EachRoot. If you enable an online service, its operator receives the data needed for that feature.
 
 ### 2. Local Data Storage
 
-Your sites, articles, private drafts, subscriptions, reading state, preferences, and IPNS private keys are stored locally on your device. Drafts stay on your device unless you choose an action that sends content, such as sending a draft to your desktop, using a remote AI endpoint or publishing.
+KinPage stores your sites, articles, drafts, subscriptions, reading history, preferences and IPNS private keys on your device. **Private drafts stay local by default.** Saving a private draft does not publish it or its new attachments. Sending a draft to your desktop, sharing selected text with a remote AI service or publishing an article transmits the content you choose.
 
 ### 3. Network Activity & Decentralized Publishing
 
-Enabled features may connect in the background, for example to refresh a feed or reconnect a paired device.
+KinPage connects when you use an online feature. Features you enable can also make background requests to refresh subscriptions, reconnect paired devices or retry pending publications. Saving an article for publication can automatically publish the entire site and its attachments.
 
 - **IPFS / IPNS Publishing**: When you run the bundled local Kubo node or publish a site, your published site files, attachments, and IPNS records are shared over the public peer-to-peer IPFS network, where published content is publicly accessible by design.
 - **Feed, ENS & Web Reading**: When you follow or refresh RSS, Atom, JSON Feed, website homepages, IPNS, or ENS (`.eth`) sites, or open an original webpage view, KinPage connects directly to those third-party websites, your configured public IPFS gateways, or ENS resolvers.
@@ -44,15 +44,15 @@ https://github.com/eachroot/kinpage/issues
 
 ### 1. 总体原则（本地优先，无遥测）
 
-邻页（KinPage，EachRoot 森邻开源项目）是一款本地优先的桌面写作、订阅阅读与去中心化发布工具。本地写作和阅读无需注册账号。KinPage 不向 EachRoot 发送使用统计、崩溃日志或广告标识。选用联网服务时，服务方会接收相应功能所需的数据。
+邻页（KinPage）是 EachRoot（森邻）开源生态中一款本地优先的桌面写作、订阅阅读与去中心化发布工具。**本地写作和阅读无需注册账号或提供个人身份信息。** KinPage 不向 EachRoot 发送使用统计等遥测数据、崩溃报告或广告标识。启用联网服务时，运营方会接收相应功能所需的数据。
 
 ### 2. 本地数据存储
 
-您的站点内容、文章、本地私有草稿、订阅列表、阅读记录、界面偏好以及本地 IPNS 私钥均仅保存在您设备的本地数据目录中。草稿默认保留在本机。交稿给桌面、调用远程 AI 或发布时，所选内容会通过网络传输。
+KinPage 在您的设备上保存站点、文章、草稿、订阅列表、阅读记录、界面偏好和 IPNS 私钥。**私有草稿默认仅保留在本机。** 保存私有草稿不会发布正文或新增附件。向桌面交稿、将选定文字发送给远程 AI 服务或发布文章时，您选择的内容会通过网络传输。
 
 ### 3. 网络连接与去中心化发布
 
-已启用的功能可能在后台联网，例如刷新订阅或重连已配对设备。
+您使用在线功能时，KinPage 会发起网络请求。已启用的功能也可能在后台联网，刷新订阅、重连已配对设备或重试未完成的发布任务。将稿件保存为待发布的文章时，应用可能自动发布整个站点及其附件。
 
 - **IPFS / IPNS 发布**：当您启用内置 Kubo 节点或点击「发布」时，您所发布站点的公开内容、媒体附件及 IPNS 记录将同步至公开的点对点 IPFS 网络；公开网络上的内容可被其他节点访问与缓存。
 - **订阅与网页阅读**：当您订阅或刷新 RSS、Atom、JSON Feed、网站首页、IPNS 或 ENS（`.eth`）站点，或切换查看原网页时，应用会直接向目标网站、您选择的公共 IPFS 网关或 ENS 解析服务发起请求。

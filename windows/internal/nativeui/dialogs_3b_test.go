@@ -193,7 +193,8 @@ func TestNativeUIIntegrationServiceSheetsSaveAndReportErrors(t *testing.T) {
 			open := tc.open(&app.integrations)
 			*open = true
 
-			tt := ui.NewTester(app.viewIntegrationsSecondarySheets, 1280, 900)
+			t.Cleanup(app.Close)
+			tt := ui.NewTester(app.View, 1280, 900)
 			tt.Frame()
 			if err := tt.Click(app.t(tc.saveKey)); err != nil {
 				t.Fatal(err)

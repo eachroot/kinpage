@@ -125,6 +125,7 @@ func (a *App) viewToolsAPIConfigSheet() {
 		return
 	}
 	a.macSheet(&api.configOpen, macSheetProps{
+		Form:         []string{m.err, strconv.FormatBool(api.auth)},
 		Title:        a.t("settings.api.modalTitle"),
 		Width:        480,
 		PrimaryText:  a.t("tools.api.saveAndStartBtn"),
@@ -133,7 +134,7 @@ func (a *App) viewToolsAPIConfigSheet() {
 	}, pal, func() {
 		macInsetCard(pal, func() {
 			macField(a.t("tools.api.portPlaceholder"), "", pal, func() {
-				a.bindText(&api.port).input().Key("api-port").AutoFocus().Style(s.AlignSelf(s.Stretch))
+				a.bindText(&api.port).initialInput().Key("api-port").Style(s.AlignSelf(s.Stretch))
 			})
 			ui.Checkbox(bindValue(&api.auth, a.Refresh), a.t("tools.api.authCheck")).Key("api-auth")
 			ui.Row().Style(s.Gap(12), s.AlignSelf(s.Stretch)).Children(func() {

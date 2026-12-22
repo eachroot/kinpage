@@ -17,7 +17,7 @@ func (a *App) viewSiteWorkspace() {
 	}
 	a.postsSize = bindValue(&a.postsPanelWidth, a.scheduleLayoutPrefsSave)
 	ui.Split(a.postsSize,
-		func() { a.viewPostsPanel() },
+		func() { a.livePane(a.viewPostsPanel) },
 		func() { a.viewDetailPane() },
 	).Reset(276).Key("site-split").Style(s.Grow(1), s.MinHeight(0), s.AlignSelf(s.Stretch))
 }

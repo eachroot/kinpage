@@ -174,6 +174,7 @@ func (a *App) viewToolsAIConfigSheet() {
 	pal := a.pal
 	m := &a.toolsModal
 	a.macSheet(&m.aiModalOpen, macSheetProps{
+		Form:         append([]string{m.err, m.aiProbeMsg}, m.aiProbe.Models...),
 		Title:        a.t("settings.ai.modalTitle"),
 		Width:        500,
 		PrimaryText:  a.t("tools.ai.saveBtn"),

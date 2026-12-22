@@ -14,12 +14,13 @@ import (
 // The split handles keep their mounting and pointer capture as the
 // content rail follows their changing widths.
 func (a *App) detailColumnWidth(maxW float32) func() float32 {
-	width := ui.Current().Size().Peek().Width
+	size := ui.Current().Size()
 	pad := float32(72)
 	if a.readerOutlineOpen && a.mode == viewSite && !a.editing {
 		pad = readerOutlineWidth + 80
 	}
 	return func() float32 {
+		width := size.Get().Width
 		if width <= 0 {
 			return maxW
 		}
@@ -48,7 +49,7 @@ func (a *App) viewDetailPane() {
 		if a.editing {
 			fields = &editorFields{title: a.bindText(&a.editorTitle), slug: a.bindText(&a.editorSlug)}
 		}
-		a.viewDetailToolbar(fields)
+		a.livePane(func() { a.viewDetailToolbar(fields) })
 		ui.Column().Style(s.Grow(1), s.MinHeight(0), s.AlignSelf(s.Stretch)).Children(func() {
 			if a.editing {
 				a.viewEditor(fields)

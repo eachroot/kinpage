@@ -62,9 +62,9 @@ func (a *App) viewOpenIPFSResourceSheet() {
 	}, pal, func() {
 		macInsetCard(pal, func() {
 			macField(a.t("ipfs.openResourceField"), "", pal, func() {
-				a.bindText(&a.openIPFSResInput).input().
+				a.bindText(&a.openIPFSResInput).initialInput().
 					Placeholder(a.t("ipfs.openResourceHint")).Key("open-ipfs-res-input").
-					Label(a.t("ipfs.openResourceLabel")).AutoFocus().Style(style.AlignSelf(style.Stretch))
+					Label(a.t("ipfs.openResourceLabel")).Style(style.AlignSelf(style.Stretch))
 			})
 		})
 		if a.openIPFSResErr != "" {
@@ -359,7 +359,7 @@ func (a *App) viewFoldersModal() {
 		if m.err != "" {
 			ui.Text(m.err).Style(style.Font(macPlanetFont), style.FontSize(12), style.TextColor(pal.danger))
 		}
-		ui.ScrollView().Style(style.Height(220), style.AlignSelf(style.Stretch)).Children(func() {
+		a.scrollView(scrollKey{panel: "folders"}).Style(style.Height(220), style.AlignSelf(style.Stretch)).Children(func() {
 			ui.Column().Style(style.Gap(6)).Children(func() {
 				if len(m.folders) == 0 {
 					ui.Text(a.t("dialog.folders.empty")).Style(style.Font(macPlanetFont), style.FontSize(12), style.TextColor(pal.muted))
@@ -435,7 +435,7 @@ func (a *App) viewRemovedSitesModal() {
 		if m.err != "" {
 			ui.Text(m.err).Style(style.Font(macPlanetFont), style.FontSize(12), style.TextColor(pal.danger))
 		}
-		ui.ScrollView().Style(style.Height(260), style.AlignSelf(style.Stretch)).Children(func() {
+		a.scrollView(scrollKey{panel: "removed"}).Style(style.Height(260), style.AlignSelf(style.Stretch)).Children(func() {
 			ui.Column().Style(style.Gap(8)).Children(func() {
 				if len(m.sites) == 0 && len(m.articles) == 0 {
 					ui.Text(a.t("dialog.removedSites.empty")).Style(style.Font(macPlanetFont), style.FontSize(12), style.TextColor(pal.muted))

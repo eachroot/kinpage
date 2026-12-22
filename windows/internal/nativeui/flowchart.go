@@ -60,7 +60,7 @@ func (a *App) parsedViewMarkdown(key, text string) viewMarkdownDocument {
 func (a *App) viewMarkdownWithFlowcharts(keyPrefix, md string, loadImage func(string) (ui.ImageSource, error), pal macPalette) {
 	doc := a.parsedViewMarkdown(keyPrefix, md)
 	if doc.segments == nil {
-		renderMarkdown(doc.plain, loadImage)
+		renderMarkdown(a, keyPrefix, doc.plain, loadImage)
 		return
 	}
 	ui.Column().Style(s.AlignSelf(s.Stretch), s.Gap(12)).Children(func() {
@@ -71,7 +71,7 @@ func (a *App) viewMarkdownWithFlowcharts(keyPrefix, md string, loadImage func(st
 				continue
 			}
 			if seg.fallback != "" {
-				renderMarkdown(seg.fallback, loadImage)
+				renderMarkdown(a, segKey, seg.fallback, loadImage)
 				continue
 			}
 			for j, yt := range seg.video {
@@ -79,7 +79,7 @@ func (a *App) viewMarkdownWithFlowcharts(keyPrefix, md string, loadImage func(st
 				if yt.IsYouTube {
 					a.viewYouTubeCard(subKey, yt, pal)
 				} else {
-					renderMarkdown(yt.Content, loadImage)
+					renderMarkdown(a, subKey, yt.Content, loadImage)
 				}
 			}
 		}
@@ -107,7 +107,7 @@ func (a *App) viewFlowchartCard(key string, d *preview.FlowchartDiagram, pal mac
 			ui.Textf("%d nodes", len(d.Nodes)).Style(s.Font(macPlanetFont), s.FontSize(11), s.TextColor(pal.muted))
 		})
 		prefsHairlineH(pal)
-		ui.ScrollView().Style(s.Direction(s.Horizontal), s.Overflow(s.ScrollX), s.AlignSelf(s.Stretch), s.Height(d.Height+12)).Key(key + "-scroll").Children(func() {
+		a.scrollView(scrollKey{panel: key + "-flowchart"}).Style(s.Direction(s.Horizontal), s.Overflow(s.ScrollX), s.AlignSelf(s.Stretch), s.Height(d.Height+12)).Key(key + "-scroll").Children(func() {
 			ui.Box().Key(key+"-canvas").Style(s.Width(max(d.Width, 320)), s.Height(d.Height), s.Align(s.Center), s.Justify(s.Center)).Draw(func(p *ui.Painter, bounds ui.Rect) {
 				ox := bounds.X + (bounds.W-d.Width)/2
 				if ox < bounds.X {

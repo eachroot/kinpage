@@ -133,7 +133,7 @@ func TestMarkdownCodeCopyAndDisclosure(t *testing.T) {
 	tt := ui.NewTester(func() {
 		applyMacPlanetTheme()
 
-		renderMarkdown("```go\n"+src+"\n```", nil)
+		renderMarkdown(&App{}, "test", "```go\n"+src+"\n```", nil)
 	}, 600, 400)
 	tt.SetLocale("en")
 	tt.Frame()

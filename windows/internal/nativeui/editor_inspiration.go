@@ -35,6 +35,7 @@ type editorInspiration struct {
 	pick          ui.Element
 	art           ui.Element
 	drop          inspirationDrop
+	animation     *appleAnimation
 }
 
 type inspirationDrop struct {
@@ -193,28 +194,52 @@ func (a *App) viewAppleDrop(pane ui.Rect) {
 	if pane.W != drop.paneWidth || pane.H != drop.paneHeight {
 		return
 	}
-	const fall = 320 * time.Millisecond
-	const rise = 70 * time.Millisecond
-	const settle = 100 * time.Millisecond
+	anim := inspiration.animation
+	if anim == nil {
+		return
+	}
 	apple := ui.Box().Key("editor-inspiration-drop").Style(s.Position(s.Absolute), s.Left(drop.apple.X), s.Top(drop.apple.Y), s.Width(drop.apple.W), s.Height(drop.apple.H), s.ZIndex(3)).PassThrough(true).AccessHidden(true).Draw(func(p *ui.Painter, r ui.Rect) {
 		drawInspirationApple(p, r, a.pal.dark)
 	})
-	timeline := ui.NewTimeline(ui.TimelineOptions{})
-	dx := drop.landing.X - drop.apple.X - drop.apple.W/2
-	dy := drop.landing.Y - drop.apple.Y - drop.apple.H/2
-	x := timeline.Tween(ui.Tween{From: 0, To: dx, Duration: fall, Ease: ui.EaseInOut}, ui.AtTime(0))
-	y := timeline.Tween(ui.Tween{From: 0, To: dy, Duration: fall, Ease: ui.EaseIn}, ui.AtTime(0))
-	bounce := timeline.Tween(ui.Tween{From: 0, To: -8, Duration: rise}, ui.AtTime(fall))
-	settleY := timeline.Tween(ui.Tween{From: 0, To: 8, Duration: settle, Ease: ui.EaseIn}, ui.AtTime(fall+rise))
-	impact := timeline.Tween(ui.Tween{From: 0.56, To: 0, Duration: rise + settle}, ui.AtTime(fall))
-	ui.Watch(timeline.Settled, func(done, _ bool) {
-		if done && inspiration.phase.Peek() == inspirationFalling {
-			a.revealInspiration()
-		}
+	apple.Style(s.Dynamic(func() s.Attr { return s.Translate(anim.x.Get(), anim.y.Get()+anim.bounce.Get()+anim.settleY.Get()) }))
+	ui.Show(func() bool { return anim.timeline.Time() >= appleFall }, func() {
+		ui.Box().Key("editor-inspiration-impact").Style(s.Position(s.Absolute), s.Left(drop.landing.X-13), s.Top(drop.landing.Y+3), s.Width(26), s.Height(9), s.Radius(5), s.BorderWidth(0.5), s.BorderColor(a.pal.danger), s.Opacity(anim.impact), s.ZIndex(3)).PassThrough(true).AccessHidden(true)
 	})
-	apple.Style(s.Dynamic(func() s.Attr { return s.Translate(x.Get(), y.Get()+bounce.Get()+settleY.Get()) }))
-	ui.Show(func() bool { return timeline.Time() >= fall }, func() {
-		ui.Box().Key("editor-inspiration-impact").Style(s.Position(s.Absolute), s.Left(drop.landing.X-13), s.Top(drop.landing.Y+3), s.Width(26), s.Height(9), s.Radius(5), s.BorderWidth(0.5), s.BorderColor(a.pal.danger), s.Opacity(impact), s.ZIndex(3)).PassThrough(true).AccessHidden(true)
+}
+
+const appleFall = 320 * time.Millisecond
+
+type appleAnimation struct {
+	timeline                      *ui.Timeline
+	x, y, bounce, settleY, impact *ui.Memo[float32]
+}
+
+// Attach the timeline to one pick, independently of the editor's layout.
+func (a *App) watchInspirationDrop() {
+	inspiration := &a.editorInspiration
+	ui.Watch(inspiration.phase.Get, func(phase, _ inspirationPhase) {
+		if phase != inspirationFalling {
+			inspiration.animation = nil
+			return
+		}
+		drop := inspiration.drop
+		const fall = appleFall
+		const rise = 70 * time.Millisecond
+		const settle = 100 * time.Millisecond
+		timeline := ui.NewTimeline(ui.TimelineOptions{})
+		dx := drop.landing.X - drop.apple.X - drop.apple.W/2
+		dy := drop.landing.Y - drop.apple.Y - drop.apple.H/2
+		x := timeline.Tween(ui.Tween{From: 0, To: dx, Duration: fall, Ease: ui.EaseInOut}, ui.AtTime(0))
+		y := timeline.Tween(ui.Tween{From: 0, To: dy, Duration: fall, Ease: ui.EaseIn}, ui.AtTime(0))
+		bounce := timeline.Tween(ui.Tween{From: 0, To: -8, Duration: rise}, ui.AtTime(fall))
+		settleY := timeline.Tween(ui.Tween{From: 0, To: 8, Duration: settle, Ease: ui.EaseIn}, ui.AtTime(fall+rise))
+		impact := timeline.Tween(ui.Tween{From: 0.56, To: 0, Duration: rise + settle}, ui.AtTime(fall))
+		inspiration.animation = &appleAnimation{timeline, x, y, bounce, settleY, impact}
+		ui.Watch(timeline.Settled, func(done, _ bool) {
+			if done && inspiration.phase.Peek() == inspirationFalling {
+				a.revealInspiration()
+			}
+		})
 	})
 }
 

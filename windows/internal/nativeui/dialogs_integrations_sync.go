@@ -13,6 +13,7 @@ import (
 
 func (a *App) viewXSyncConfigSheet(pal macPalette, m *integrationsModalState) {
 	a.macSheet(&m.xModalOpen, macSheetProps{
+		Form:         []string{m.siteID, m.err, strconv.FormatBool(m.xAutoSync)},
 		Title:        a.t("int.x.modalTitle"),
 		Width:        500,
 		PrimaryText:  a.t("int.x.save"),
@@ -63,6 +64,7 @@ func (a *App) viewXSyncConfigSheet(pal macPalette, m *integrationsModalState) {
 
 func (a *App) viewTelegramConfigSheet(pal macPalette, m *integrationsModalState) {
 	a.macSheet(&m.tgModalOpen, macSheetProps{
+		Form:         []string{m.siteID, m.err},
 		Title:        a.t("int.tg.modalTitle"),
 		Width:        460,
 		PrimaryText:  a.t("int.tg.save"),
@@ -123,6 +125,7 @@ func (a *App) viewAggregationConfigSheet(pal macPalette, m *integrationsModalSta
 
 func (a *App) viewWeb3ConfigSheet(pal macPalette, m *integrationsModalState) {
 	a.macSheet(&m.web3ModalOpen, macSheetProps{
+		Form:         []string{m.siteID, m.err, strconv.FormatBool(m.web3Donate), strconv.FormatBool(m.web3Juicebox)},
 		Title:        a.t("int.web3.modalTitle"),
 		Width:        520,
 		PrimaryText:  a.t("int.web3.save"),

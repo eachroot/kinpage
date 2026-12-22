@@ -695,10 +695,19 @@ func (a *App) viewDashboardArticles(containerW float32) {
 							hover := style.Of(style.Background(hoverBg), style.BorderColor(hoverBorder))
 							card.Style(style.Hover(hover), style.FocusVisible(hover), style.Pressed(style.Background(pal.active), style.BorderColor(hoverBorder)))
 							card.Children(func() {
+								var start *time.Time
+								if overflow > 0 && !reduceMotion {
+									start = retain(&a.marqueeStarts, cacheKey+":"+title, func() *time.Time { return new(time.Time) })
+								}
+								wasScrolling := false
 								ui.Dynamic(func() {
 									revealed := highlight()
 									var offsetX style.Attr
-									scrollActive := revealed && overflow > 0 && !reduceMotion
+									scrollActive := revealed && start != nil
+									if wasScrolling && !scrollActive {
+										*start = time.Time{}
+									}
+									wasScrolling = scrollActive
 									if scrollActive {
 										const speedPx = float32(55)
 										scrollDur := time.Duration(float64(overflow) / float64(speedPx) * float64(time.Second))
@@ -718,6 +727,7 @@ func (a *App) viewDashboardArticles(containerW float32) {
 										})
 										outward := tl.Tween(ui.Tween{From: 0, To: -overflow, Duration: scrollDur, Ease: ui.EaseOut}, ui.AtTime(leadPause))
 										back := tl.Tween(ui.Tween{From: 0, To: overflow, Duration: returnDur, Ease: ui.EaseOut}, ui.AtTime(leadPause+scrollDur+tailPause))
+										resumeMarquee(tl, start)
 										offsetX = style.Dynamic(func() style.Attr { return style.Translate(outward.Get()+back.Get(), 0) })
 									}
 

@@ -81,6 +81,7 @@ func (a *App) openArticleSettings(art store.Article) {
 func (a *App) viewArticleSettingsModal() {
 	pal := a.pal
 	a.macSheet(&a.articleSettingsOpen, macSheetProps{
+		Form:         []string{a.articleSettingsID, a.articleSettingsErr, strconv.Itoa(a.articleSettingsType), strconv.FormatBool(a.articleSettingsInNav)},
 		Title:        a.t("dialog.articleSettings.title"),
 		Width:        480,
 		PrimaryText:  a.t("dialog.articleSettings.save"),
@@ -351,19 +352,26 @@ func (a *App) viewQuickPostModal() {
 		return
 	}
 
+	if !a.quickPostOpen {
+		return
+	}
 	var activeSites []store.Site
+	options := []string{a.quickPostSiteID, a.quickPostAttachmentName, a.quickPostErr}
 	for _, s := range a.sites {
 		if !s.Archived {
 			activeSites = append(activeSites, s)
+			options = append(options, s.ID, s.Name)
 		}
 	}
-	a.macSheet(&a.quickPostOpen, macSheetProps{OnCancel: func() {
-		hasDraft := strings.TrimSpace(a.quickPostTitle) != "" || strings.TrimSpace(a.quickPostContent) != "" || a.quickPostAttachmentName != ""
-		if hasDraft {
-			a.quickPostOpen = true
-			a.quickPostDiscardConfirm = true
-		}
-	},
+	a.macSheet(&a.quickPostOpen, macSheetProps{
+		Form: options,
+		OnCancel: func() {
+			hasDraft := strings.TrimSpace(a.quickPostTitle) != "" || strings.TrimSpace(a.quickPostContent) != "" || a.quickPostAttachmentName != ""
+			if hasDraft {
+				a.quickPostOpen = true
+				a.quickPostDiscardConfirm = true
+			}
+		},
 		Title:        a.t("dialog.quickPost.title"),
 		Width:        500,
 		PrimaryText:  a.t("dialog.quickPost.primary"),
@@ -393,7 +401,7 @@ func (a *App) viewQuickPostModal() {
 				}
 			})
 		}
-		a.bindText(&a.quickPostTitle).input().Placeholder(a.t("dialog.quickPost.titlePlaceholder")).Key("qp-title").Label(a.t("dialog.quickPost.titleLabel")).AutoFocus().Style(style.AlignSelf(style.Stretch))
+		a.bindText(&a.quickPostTitle).initialInput().Placeholder(a.t("dialog.quickPost.titlePlaceholder")).Key("qp-title").Label(a.t("dialog.quickPost.titleLabel")).Style(style.AlignSelf(style.Stretch))
 		a.bindText(&a.quickPostContent).area().Placeholder(a.t("dialog.quickPost.contentPlaceholder")).Lines(5, 12).Key("qp-content").Label(a.t("dialog.quickPost.contentLabel")).Style(style.AlignSelf(style.Stretch))
 		ui.Row().Style(style.Align(style.Center), style.Justify(style.SpaceBetween), style.Gap(8), style.AlignSelf(style.Stretch)).Children(func() {
 			macSecondaryButton("qp-pick-att", a.t("dialog.quickPost.addMedia"), pal).OnClick(a.action(func() {

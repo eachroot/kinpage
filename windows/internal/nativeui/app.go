@@ -50,8 +50,13 @@ const (
 // App holds the UI state for the MyGo Native UI shell and editor.
 type App struct {
 	revision          *ui.Signal[uint64]
+	actionID          uint64
+	editorRefresh     *ui.Signal[uint64]
+	composing         *ui.Signal[*textField]
+	pointerHeld       *ui.Signal[bool]
 	editorFocus       *ui.Signal[string]
 	textFields        map[*string]*textField
+	dialogs           dialogStack
 	backend           Backend
 	plugins           []nativePlugin
 	enabledPlugins    []string
@@ -106,6 +111,9 @@ type App struct {
 
 	readerDocument         *readerDocument
 	markdownDocuments      map[string]viewMarkdownDocument
+	codeBlocks             map[string]*mounted[map[int]*codeBlockState]
+	panelScrolls           map[scrollKey]*mounted[*ui.ScrollState]
+	marqueeStarts          map[string]*mounted[*time.Time]
 	markdownFrame          uint64
 	readerContent          ui.Element
 	readerHeadingAnchors   []ui.Element

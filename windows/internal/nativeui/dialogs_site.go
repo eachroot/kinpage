@@ -113,11 +113,42 @@ func (a *App) openSiteSettings(site store.Site) {
 	a.loadIntegrationsState(site)
 }
 
+// Only the local, editable tabs have self-contained options. Network
+// and plugin panels must keep receiving fresh backend data.
+func (a *App) siteForm() []string {
+	st := &a.siteSettings
+	if !st.open {
+		return nil
+	}
+	var options []string
+	switch st.tab {
+	case siteSettingsTabBasic:
+		options = []string{"basic", fmt.Sprint(st.roundAvatar, st.doNotIndex)}
+	case siteSettingsTabProfile:
+		options = []string{"profile"}
+	case siteSettingsTabCustomCode:
+		options = []string{"code", fmt.Sprint(st.headEnabled, st.headExpanded, st.bodyStartOn, st.bodyStartExp, st.bodyEndOn, st.bodyEndExp)}
+	case siteSettingsTabPodcast:
+		options = []string{"podcast", fmt.Sprint(st.podcastExp)}
+	default:
+		return nil
+	}
+	if site := a.findSiteByID(st.siteID); site != nil {
+		options = append(options, site.Name, site.AvatarPNG)
+	}
+	for _, plugin := range a.plugins {
+		if plugin.siteSettings != nil && a.pluginEnabled(plugin) {
+			options = append(options, plugin.title)
+		}
+	}
+	return append(options, st.siteID, st.err, st.returnSearch, st.highlightID, a.integrations.err, a.integrations.msg)
+}
+
 func (a *App) viewSiteSettingsModal() {
 	pal := a.pal
 	st := &a.siteSettings
 	m := &a.integrations
-	a.macPreferencesWindow(&st.open, 960, 680, pal, func() {
+	a.macPreferencesWindow(&st.open, 960, 680, pal, a.siteForm(), func() {
 		activeSite := a.findSiteByID(st.siteID)
 		activeSiteName := a.fallbackTitle(st.name)
 		if activeSite != nil {
@@ -177,7 +208,7 @@ func (a *App) viewSiteSettingsModal() {
 							}
 						})
 					}
-					ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.AlignSelf(style.Stretch)).Children(func() {
+					a.scrollView(scrollKey{panel: "site-nav"}).Style(style.Grow(1), style.MinHeight(0), style.AlignSelf(style.Stretch)).Children(func() {
 						ui.Column().Style(style.Gap(14), style.AlignSelf(style.Stretch)).Children(func() {
 							navGroup(a.t("siteSettings.groupSite"), []navSpec{
 								{siteSettingsTabBasic, a.t("siteSettings.navBasic"), lucide.SlidersHorizontal(), style.Hex("#2563eb")},

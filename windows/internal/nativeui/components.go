@@ -236,6 +236,8 @@ func formatFeedDate(raw string) string {
 }
 
 type macSheetProps struct {
+	// Form lists the non-input values used by a static form. Leave it nil for live data.
+	Form         []string
 	Title        string
 	Width        float32
 	PrimaryText  string
@@ -248,7 +250,7 @@ type macSheetProps struct {
 
 // macPreferencesWindow renders a spacious, viewport-responsive macOS Sequoia
 // Preferences window (centered, up to 960x680, adapting cleanly to smaller viewports).
-func (a *App) macPreferencesWindow(open *bool, maxWidth, maxHeight float32, pal macPalette, content func()) {
+func (a *App) macPreferencesWindow(open *bool, maxWidth, maxHeight float32, pal macPalette, form []string, content func()) {
 	c := ui.Current()
 	if open == nil || !*open {
 		return
@@ -266,12 +268,12 @@ func (a *App) macPreferencesWindow(open *bool, maxWidth, maxHeight float32, pal 
 	if pal.dark {
 		dim = s.RGBA(0, 0, 0, 0.45)
 	}
-	ui.DialogBase(bindValue(open, a.Refresh), func(backdrop, panel ui.Element) {
-		backdrop.Style(s.Align(s.Center), s.Justify(s.Center), s.Padding(24), s.Background(dim))
-		panel.Style(s.Width(s.Percent(100)), s.MaxWidth(maxWidth), s.Height(s.Percent(100)), s.MaxHeight(maxHeight),
+	a.dialogs.show(open, dialogView{
+		backdrop: s.Of(s.Align(s.Center), s.Justify(s.Center), s.Padding(24), s.Background(dim)),
+		panel: s.Of(s.Width(s.Percent(100)), s.MaxWidth(maxWidth), s.Height(s.Percent(100)), s.MaxHeight(maxHeight),
 			s.Radius(14), s.Background(pal.prefsCanvas), s.BorderWidth(0.5), s.BorderColor(pal.prefsCardBorder),
-			s.Shadow(s.BoxShadow{Y: 18, Blur: 44, Color: pal.shadowColor}), s.Overflow(s.Clip))
-		content()
+			s.Shadow(s.BoxShadow{Y: 18, Blur: 44, Color: pal.shadowColor}), s.Overflow(s.Clip)),
+		dismiss: a.Refresh, content: content, form: form,
 	})
 }
 
@@ -359,7 +361,7 @@ func prefsHairlineH(pal macPalette) {
 
 // macSheetFrame renders a bare macOS-style top-attached sheet frame (no inner
 // padding or footer), ideal for two-column Preferences sheets.
-func macSheetFrame(open *bool, width float32, pal macPalette, dismiss, content func()) {
+func (a *App) macSheetFrame(open *bool, width float32, form []string, pal macPalette, dismiss, content func()) {
 	if open == nil || !*open {
 		return
 	}
@@ -370,12 +372,12 @@ func macSheetFrame(open *bool, width float32, pal macPalette, dismiss, content f
 	if pal.dark {
 		dim = s.RGBA(0, 0, 0, 0.45)
 	}
-	ui.DialogBase(bindValue(open, dismiss), func(backdrop, panel ui.Element) {
-		backdrop.Style(s.Justify(s.Start), s.Align(s.Center), s.Padding(44, 16, 24, 16), s.Background(dim))
-		panel.Style(s.Width(width), s.MaxWidth(s.Percent(100)), s.MaxHeight(s.Percent(100)), s.Radius(10),
+	a.dialogs.show(open, dialogView{
+		backdrop: s.Of(s.Justify(s.Start), s.Align(s.Center), s.Padding(44, 16, 24, 16), s.Background(dim)),
+		panel: s.Of(s.Width(width), s.MaxWidth(s.Percent(100)), s.MaxHeight(s.Percent(100)), s.Radius(10),
 			s.Background(pal.canvas), s.BorderWidth(0.5), s.BorderColor(pal.line),
-			s.Shadow(s.BoxShadow{Y: 12, Blur: 32, Color: pal.shadowColor}), s.Overflow(s.Clip))
-		content()
+			s.Shadow(s.BoxShadow{Y: 12, Blur: 32, Color: pal.shadowColor}), s.Overflow(s.Clip)),
+		dismiss: dismiss, content: content, form: form,
 	})
 }
 
@@ -441,7 +443,7 @@ func (a *App) macSheet(open *bool, p macSheetProps, pal macPalette, body func(),
 			p.OnCancel()
 		}
 	})
-	macSheetFrame(open, width, pal, dismiss, func() {
+	a.macSheetFrame(open, width, p.Form, pal, dismiss, func() {
 		ui.Column().Style(s.AlignSelf(s.Stretch)).Children(func() {
 			if p.Title != "" {
 				ui.Row().Style(s.MinHeight(44), s.Padding(10, 16, 10, 16), s.Align(s.Center), s.Justify(s.SpaceBetween), s.AlignSelf(s.Stretch)).Children(func() {
@@ -454,7 +456,7 @@ func (a *App) macSheet(open *bool, p macSheetProps, pal macPalette, body func(),
 				})
 				hairlineH(pal)
 			}
-			ui.ScrollView().Style(s.Shrink(1), s.AlignSelf(s.Stretch)).Children(func() {
+			a.scrollView(scrollKey{sheet: open}).Style(s.Shrink(1), s.AlignSelf(s.Stretch)).Children(func() {
 				ui.Column().Style(s.Padding(16), s.Gap(12), s.AlignSelf(s.Stretch)).Children(body)
 			})
 			if !p.HideFooter {

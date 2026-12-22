@@ -472,6 +472,20 @@ func (a *App) viewPublishStatusPill() bool {
 	return true
 }
 
+// A remount creates a new timeline. Seek it to the original playback
+// position without replaying a completed announcement.
+func resumeMarquee(tl *ui.Timeline, start *time.Time) {
+	now := ui.Current().Now()
+	if start.IsZero() {
+		*start = now
+		return
+	}
+	tl.Seek(now.Sub(*start))
+	if !tl.Settled() {
+		tl.Play()
+	}
+}
+
 // viewTTSMarqueePill renders a compact, restrained speaking indicator whose
 // title plays a single eased scroll pass when it exceeds the pill viewport,
 // then rests at the start. Under Reduced Motion, the title remains static and
@@ -508,6 +522,7 @@ func (a *App) viewTTSMarqueePill(title string) {
 		tl := ui.NewTimeline(ui.TimelineOptions{})
 		outward := tl.Tween(ui.Tween{From: 0, To: -overflow, Duration: scrollDur, Ease: ui.EaseOut}, ui.AtTime(leadPause))
 		back := tl.Tween(ui.Tween{From: 0, To: overflow, Duration: returnDur, Ease: ui.EaseOut}, ui.AtTime(leadPause+scrollDur+tailPause))
+		resumeMarquee(tl, retain(&a.marqueeStarts, "speech:"+title, func() *time.Time { return new(time.Time) }))
 		offsetX = s.Dynamic(func() s.Attr { return s.Translate(outward.Get()+back.Get(), 0) })
 	}
 	pill.Children(func() {

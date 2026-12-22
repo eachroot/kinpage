@@ -13,6 +13,7 @@ import (
 
 func (a *App) viewPlausibleConfigSheet(pal macPalette, m *integrationsModalState) {
 	a.macSheet(&m.plausibleModalOpen, macSheetProps{
+		Form:         []string{m.siteID, m.err},
 		Title:        a.t("int.srv.plausibleModal"),
 		Width:        480,
 		PrimaryText:  a.t("int.srv.savePlausible"),
@@ -62,6 +63,7 @@ func (a *App) viewPlausibleConfigSheet(pal macPalette, m *integrationsModalState
 
 func (a *App) viewFilebaseConfigSheet(pal macPalette, m *integrationsModalState) {
 	a.macSheet(&m.filebaseModalOpen, macSheetProps{
+		Form:         []string{m.siteID, m.err},
 		Title:        a.t("int.srv.filebaseModal"),
 		Width:        460,
 		PrimaryText:  a.t("int.srv.saveFilebase"),
@@ -239,6 +241,7 @@ func (a *App) viewKinPinConfigSheet(pal macPalette, m *integrationsModalState) {
 		tokenPlaceholder = a.t("int.srv.kinpinTokenKeep")
 	}
 	a.macSheet(&m.kinpinModalOpen, macSheetProps{
+		Form:         []string{m.siteID, m.err, tokenPlaceholder, m.kinpinTestMsg, m.kinpinTestErr},
 		Title:        a.t("int.srv.kinpinModal"),
 		Width:        480,
 		PrimaryText:  a.t("int.srv.saveKinPin"),
@@ -249,7 +252,7 @@ func (a *App) viewKinPinConfigSheet(pal macPalette, m *integrationsModalState) {
 			ui.Row().Style(s.Gap(12), s.AlignSelf(s.Stretch)).Children(func() {
 				ui.Box().Style(s.Grow(1), s.MinWidth(0)).Children(func() {
 					macField(a.t("int.srv.kinpinServer"), "", pal, func() {
-						a.bindText(&m.kinpinServer).input().Placeholder(services.DefaultKinPinBaseURL).Key("srv-kp-srv").AutoFocus().Style(s.AlignSelf(s.Stretch))
+						a.bindText(&m.kinpinServer).initialInput().Placeholder(services.DefaultKinPinBaseURL).Key("srv-kp-srv").Style(s.AlignSelf(s.Stretch))
 					})
 				})
 				ui.Box().Style(s.Grow(1), s.MinWidth(0)).Children(func() {

@@ -264,7 +264,7 @@ func (a *App) viewPublishHistory() {
 		jobs := slices.Clone(a.publicationJobs)
 		slices.Reverse(jobs)
 		slices.SortStableFunc(jobs, func(x, y store.PublishJob) int { return cmp.Compare(y.Task.UpdatedAt, x.Task.UpdatedAt) })
-		ui.ScrollView().Style(s.Height(280), s.AlignSelf(s.Stretch)).Children(func() {
+		a.scrollView(scrollKey{panel: "history"}).Style(s.Height(280), s.AlignSelf(s.Stretch)).Children(func() {
 			ui.Column().Style(s.Gap(6)).Children(func() {
 				for _, job := range jobs[:min(len(jobs), 50)] {
 					title := a.fallbackTitle(job.Task.Title)

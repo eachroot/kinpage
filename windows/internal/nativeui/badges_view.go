@@ -655,6 +655,7 @@ func (a *App) viewBadgeWallModal() {
 								case ui.PointerPress:
 									last = ev.Window
 									dragging.Set(true)
+									a.pointerHeld.Set(true)
 									a.badgeSpinDragging = true
 								case ui.PointerMove:
 									if !dragging.Peek() {
@@ -667,6 +668,7 @@ func (a *App) viewBadgeWallModal() {
 									spinY.Jump(a.badgeSpinY)
 								case ui.PointerRelease, ui.PointerCancel:
 									dragging.Set(false)
+									a.pointerHeld.Set(false)
 									a.badgeSpinDragging = false
 									a.badgeSpinX = 0
 									a.badgeSpinY = float32(math.Round(float64(a.badgeSpinY)/180)) * 180

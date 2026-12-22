@@ -19,10 +19,21 @@ var (
 	darkMarkdown  = readingTheme(&darkControls, darkControls.info, s.RGB(32, 32, 32), s.RGB(26, 26, 26), s.RGB(238, 238, 238))
 )
 
-func renderMarkdown[V ui.StringValue](src V, loadImage func(string) (ui.ImageSource, error)) {
+func renderMarkdown[V ui.StringValue](a *App, key string, src V, loadImage func(string) (ui.ImageSource, error)) {
 	c := ui.Current()
 	root := ui.Column().Style(s.AlignSelf(s.Stretch))
-	opts := &markdown.Options{CodeBlock: markdownCodeBlock}
+	// Markdown may create its rows after the window has disposed the old
+	// tree. Hold their state at the document boundary, scoped to this view.
+	blocks := retain(&a.codeBlocks, key, func() map[int]*codeBlockState { return make(map[int]*codeBlockState) })
+	opts := &markdown.Options{CodeBlock: func(b *markdown.CodeBlockView) {
+		line := b.SourceLine()
+		state := blocks[line]
+		if state == nil {
+			state = &codeBlockState{open: ui.NewSignal(true), copiedUntil: ui.NewSignal(time.Time{}), scroll: ui.NewScrollState()}
+			blocks[line] = state
+		}
+		state.render(b)
+	}}
 	opts.Theme = lightMarkdown
 	if ui.Untrack(c.Theme).Dark {
 		opts.Theme = darkMarkdown
@@ -62,9 +73,15 @@ func readingTheme(p *controlStyle, link, rule, tableBorder, checkbox s.Color) *m
 	return th
 }
 
+type codeBlockState struct {
+	open        *ui.Signal[bool]
+	copiedUntil *ui.Signal[time.Time]
+	scroll      *ui.ScrollState
+}
+
 // The default Markdown code view has no fold control. Keep the language,
 // copy feedback and disclosure button visible even when the body is hidden.
-func markdownCodeBlock(block *markdown.CodeBlockView) {
+func (state *codeBlockState) render(block *markdown.CodeBlockView) {
 	p := controlColors()
 	src := func() string { return strings.TrimRight(strings.TrimLeft(block.Code(), "\r\n"), " \t\r\n") }
 	language := editor.LanguageNamed(block.Language)
@@ -77,7 +94,7 @@ func markdownCodeBlock(block *markdown.CodeBlockView) {
 		label += controlLabel(", ", "，") + name
 	}
 	root := ui.Column().Style(s.AlignSelf(s.Stretch), s.Radius(8), s.Overflow(s.Clip), s.Background(p.subtle)).Role(ui.RoleGroup).Label(label)
-	open := ui.NewSignal(true)
+	open := state.open
 	root.Children(func() {
 		var fold *ui.CollapsibleParts
 		ui.Row().Style(s.Align(s.Center), s.Gap(4), s.Padding(4), s.AlignSelf(s.Stretch)).Children(func() {
@@ -85,7 +102,7 @@ func markdownCodeBlock(block *markdown.CodeBlockView) {
 			fold.Trigger.Style(s.Grow(1)).Style(s.MinWidth(0)).Style(s.AlignSelf(s.Stretch)).Style(s.Align(s.Center)).Style(s.Padding(0, 8, 0, 8)).Style(s.Cursor(s.CursorPointer)).Label(name).Children(func() {
 				ui.Text(name).Style(s.FontSize(13), s.SingleLine(true), s.TextColor(p.text))
 			})
-			copyCodeButton(src)
+			state.copyCodeButton(src)
 			ui.Dynamic(func() {
 				icon, verb := lucide.ChevronDown, controlLabel("Collapse", "折叠")
 				if !open.Get() {
@@ -99,7 +116,7 @@ func markdownCodeBlock(block *markdown.CodeBlockView) {
 		fold.Panel(func(panel ui.Element) {
 			panel.Style(s.AlignSelf(s.Stretch))
 			ui.Column().Style(s.AlignSelf(s.Stretch), s.BorderColor(p.subtle), s.BorderWidth(1, 0, 0, 0)).Children(func() {
-				ui.ScrollView().Style(s.Direction(s.Horizontal), s.Overflow(s.ScrollX), s.AlignSelf(s.Stretch), s.Font("monospace"), s.FontSize(15*.85), s.LineHeight(1.8), s.TabSize(4)).Direction(ui.LeftToRight).
+				ui.ScrollView().TrackScroll(state.scroll).Style(s.Direction(s.Horizontal), s.Overflow(s.ScrollX), s.AlignSelf(s.Stretch), s.Font("monospace"), s.FontSize(15*.85), s.LineHeight(1.8), s.TabSize(4)).Direction(ui.LeftToRight).
 					Children(func() {
 						ui.Column().Style(s.Padding(16), s.NoShrink(true)).Children(func() { ui.Spans(func() []ui.Span { return codeSpans(p, language, src()) }).Style(s.NoWrap(true)) })
 					})
@@ -108,22 +125,22 @@ func markdownCodeBlock(block *markdown.CodeBlockView) {
 	})
 }
 
-func copyCodeButton(src func() string) {
+func (state *codeBlockState) copyCodeButton(src func() string) {
 	c := ui.Current()
-	copied := ui.NewSignal(false)
-	ui.Watch(copied.Get, func(on, _ bool) {
-		if on {
-			ui.OnCleanup(c.After(2*time.Second, func() { copied.Set(false) }))
+	copied := state.copiedUntil
+	ui.Watch(copied.Get, func(until, _ time.Time) {
+		if !until.IsZero() {
+			ui.OnCleanup(c.After(max(0, until.Sub(c.Now())), func() { copied.Set(time.Time{}) }))
 		}
 	})
 	ui.Dynamic(func() {
 		icon, title := lucide.Copy, controlLabel("Copy", "复制")
-		if copied.Get() {
+		if !copied.Get().IsZero() {
 			icon, title = lucide.Check, controlLabel("Copied", "已复制")
 		}
-		b := ui.ButtonBase().Label(title).OnClick(func() { c.WriteClipboard(src()); copied.Set(true) })
+		b := ui.ButtonBase().Label(title).OnClick(func() { c.WriteClipboard(src()); copied.Set(c.Now().Add(2 * time.Second)) })
 		iconTooltip(b, title)
-		styleIconButton(b, icon(), 24, 14, copied.Get()).Style(s.Radius(4))
+		styleIconButton(b, icon(), 24, 14, !copied.Get().IsZero()).Style(s.Radius(4))
 	})
 }
 

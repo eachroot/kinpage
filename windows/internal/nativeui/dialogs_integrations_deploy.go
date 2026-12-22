@@ -1,6 +1,7 @@
 package nativeui
 
 import (
+	"strconv"
 	"strings"
 
 	s "github.com/egoist/mygo/style"
@@ -16,6 +17,7 @@ func (a *App) viewDeployConfigSheet(pal macPalette, m *integrationsModalState) {
 	existing := m.deployInfos[kind]
 	isCloudflare := kind == "cloudflare"
 	a.macSheet(&m.deployModalOpen, macSheetProps{
+		Form:         []string{m.siteID, kind, m.err, strconv.FormatBool(existing.Configured), strconv.FormatBool(m.deployAuto), strconv.FormatBool(m.deployDelete)},
 		Title:        a.tf("int.deploy.modalTitle", label),
 		Width:        500,
 		PrimaryText:  a.t("int.deploy.save"),

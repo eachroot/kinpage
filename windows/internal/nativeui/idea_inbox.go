@@ -298,7 +298,7 @@ func (a *App) viewIdeaCapture() {
 			a.macSegmented("idea-capture-mode", &s.captureMode, []string{a.t("idea.note"), a.t("idea.link")}, pal)
 		}
 		if linkMode {
-			a.bindText(&s.captureURL).input().Placeholder("https://").Key("idea-url").Label(a.t("idea.link")).AutoFocus().Style(style.AlignSelf(style.Stretch))
+			a.bindText(&s.captureURL).initialInput().Placeholder("https://").Key("idea-url").Label(a.t("idea.link")).Style(style.AlignSelf(style.Stretch))
 		} else {
 			a.bindText(&s.captureText).area().Lines(5, 10).Key("idea-text").Label(a.t("idea.note")).Style(style.AlignSelf(style.Stretch))
 		}
@@ -368,7 +368,7 @@ func (a *App) viewIdeaDraft() {
 		if s.draftSiteID == "" {
 			ui.Text(a.t("idea.noSites")).Style(style.Font(macPlanetFont), style.FontSize(12), style.TextColor(pal.muted))
 		}
-		ui.ScrollView().Key("idea-sites").Style(style.Height(100), style.AlignSelf(style.Stretch)).Children(func() {
+		a.scrollView(scrollKey{panel: "draft-sites"}).Key("idea-sites").Style(style.Height(100), style.AlignSelf(style.Stretch)).Children(func() {
 			ui.Column().Style(style.Gap(4), style.AlignSelf(style.Stretch)).Children(func() {
 				for _, site := range a.sites {
 					if site.Archived {
@@ -388,7 +388,7 @@ func (a *App) viewIdeaDraft() {
 			})
 		})
 		ui.Text(entry.Title).Style(style.Font(macPlanetFont), style.FontSize(15), style.FontWeight(600), style.TextColor(pal.ink))
-		ui.ScrollView().Key("idea-draft-preview").Style(style.Height(140), style.AlignSelf(style.Stretch)).Children(func() {
+		a.scrollView(scrollKey{panel: "draft-preview"}).Key("idea-draft-preview").Style(style.Height(140), style.AlignSelf(style.Stretch)).Children(func() {
 			ui.Text(markdown).Style(style.Font(macPlanetFont), style.FontSize(13), style.TextColor(pal.secondary), style.AlignSelf(style.Stretch))
 		})
 	}, func() {

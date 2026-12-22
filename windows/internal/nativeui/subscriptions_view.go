@@ -383,7 +383,7 @@ func (a *App) viewSubscriptionReader() {
 							Title: a.t("reader.subNoContent"),
 						})
 					} else {
-						a.viewMarkdownWithFlowcharts("sub-md-"+cur.effective, mdBody, a.markdownImageLoader(baseURL, nil), pal)
+						a.viewMarkdownWithFlowcharts("sub-md-"+cur.subURL+"\x00"+cur.effective, mdBody, a.markdownImageLoader(baseURL, nil), pal)
 					}
 				})
 			})
@@ -406,9 +406,9 @@ func (a *App) viewFollowModal() {
 		CloseTooltip: a.t("common.close"),
 	}, pal, func() {
 		ui.Text(a.t("dialog.follow.hint")).Style(style.Font(macPlanetFont), style.FontSize(12), style.TextColor(pal.muted))
-		a.bindText(&a.followAddress).input().Placeholder(a.t("dialog.follow.placeholder")).OnSubmit(a.action(func() {
+		a.bindText(&a.followAddress).initialInput().Placeholder(a.t("dialog.follow.placeholder")).OnSubmit(a.action(func() {
 			a.submitFollow()
-		})).Key("follow-addr").Label(a.t("dialog.follow.label")).AutoFocus().Style(style.AlignSelf(style.Stretch)).Disabled(pending)
+		})).Key("follow-addr").Label(a.t("dialog.follow.label")).Style(style.AlignSelf(style.Stretch)).Disabled(pending)
 		if pending {
 			ui.Text(a.t("dialog.subFetching")).Style(style.Font(macPlanetFont), style.FontSize(12), style.TextColor(pal.muted))
 		} else if a.followErr != "" {
@@ -461,6 +461,7 @@ func (a *App) viewEditSubscriptionModal() {
 		primary = ""
 	}
 	a.macSheet(&a.editSubOpen, macSheetProps{
+		Form:         []string{primary, a.editSubErr},
 		Title:        a.t("dialog.editSub.title"),
 		Width:        460,
 		PrimaryText:  primary,
@@ -565,9 +566,9 @@ func (a *App) viewGlobalSearchModal() {
 		CloseTooltip: a.t("common.close"),
 	}, pal, func() {
 		ui.Row().Style(style.Gap(8), style.Align(style.Center), style.AlignSelf(style.Stretch)).Children(func() {
-			a.bindText(&a.searchQuery).input().Placeholder(a.t("dialog.search.placeholder")).OnSubmit(a.action(func() {
+			a.bindText(&a.searchQuery).initialInput().Placeholder(a.t("dialog.search.placeholder")).OnSubmit(a.action(func() {
 				a.runGlobalSearch()
-			})).Key("global-search-input").Label(a.t("dialog.search.label")).AutoFocus().Style(style.Grow(1))
+			})).Key("global-search-input").Label(a.t("dialog.search.label")).Style(style.Grow(1))
 			macPrimaryButtonSmall("global-search-go", a.t("common.search"), pal).OnClick(a.action(func() {
 				a.runGlobalSearch()
 			}))
@@ -575,7 +576,7 @@ func (a *App) viewGlobalSearchModal() {
 		if a.searchErr != "" {
 			ui.Text(a.searchErr).Style(style.Font(macPlanetFont), style.FontSize(12), style.TextColor(pal.danger))
 		}
-		ui.ScrollView().Style(style.Height(300), style.AlignSelf(style.Stretch)).Children(func() {
+		a.scrollView(scrollKey{panel: "search"}).Style(style.Height(300), style.AlignSelf(style.Stretch)).Children(func() {
 			ui.Column().Style(style.Gap(4)).Children(func() {
 				if len(a.searchResults) == 0 {
 					ui.Text(a.t("dialog.search.hint")).Style(style.Font(macPlanetFont), style.FontSize(12), style.TextColor(pal.muted))
@@ -632,7 +633,7 @@ func (a *App) viewRelatedArticlesModal() {
 		if a.relatedErr != "" {
 			ui.Text(a.relatedErr).Style(style.Font(macPlanetFont), style.FontSize(12), style.TextColor(pal.danger))
 		}
-		ui.ScrollView().Style(style.Height(260), style.AlignSelf(style.Stretch)).Children(func() {
+		a.scrollView(scrollKey{panel: "related"}).Style(style.Height(260), style.AlignSelf(style.Stretch)).Children(func() {
 			ui.Column().Style(style.Gap(4)).Children(func() {
 				if len(a.relatedResults) == 0 && a.relatedErr == "" {
 					ui.Text(a.t("dialog.related.empty")).Style(style.Font(macPlanetFont), style.FontSize(12), style.TextColor(pal.muted))

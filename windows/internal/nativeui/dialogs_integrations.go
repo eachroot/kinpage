@@ -40,6 +40,7 @@ type integrationsModalState struct {
 	// Templates.
 	templateName   string
 	templateValues map[string]string
+	templateFields map[string]*mounted[*string]
 
 	// Deployment (persisted summaries loaded per target + isolated modal draft).
 	deployKindIdx   int
@@ -249,10 +250,12 @@ func (a *App) viewIntTemplates() {
 			slices.Sort(keys)
 			for _, k := range keys {
 				key := k
-				val := m.templateValues[key]
+				// A map value has no stable address for the lifetime of this field.
+				val := retain(&m.templateFields, key, func() *string { return new(string) })
+				*val = m.templateValues[key]
 				label := a.templateSettingDisplayLabel(key)
 				macField(label, "", pal, func() {
-					a.bindText(&val, func() { m.templateValues[key] = val }).input().Key("tpl-val-" + key).Label(label).Style(style.AlignSelf(style.Stretch))
+					a.bindText(val, func() { m.templateValues[key] = *val }).input().Key("tpl-val-" + key).Label(label).Style(style.AlignSelf(style.Stretch))
 				})
 			}
 			ui.Row().Style(style.Justify(style.End), style.AlignSelf(style.Stretch)).Children(func() {
@@ -416,7 +419,7 @@ func (a *App) viewTemplatePreviewSheet() {
 		}
 		return
 	}
-	a.macPreferencesWindow(&tp.open, 1020, 720, pal, func() {
+	a.macPreferencesWindow(&tp.open, 1020, 720, pal, nil, func() {
 		ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill), style.Background(pal.canvas)).Children(func() {
 			ui.Row().Style(style.Height(48), style.Padding(0, 14, 0, 20), style.Align(style.Center), style.Justify(style.SpaceBetween), style.Background(pal.prefsSidebar), style.NoShrink(true), style.AlignSelf(style.Stretch)).Children(func() {
 				ui.Row().Style(style.Align(style.Center), style.Gap(8)).Children(func() {

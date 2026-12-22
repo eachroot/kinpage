@@ -142,7 +142,7 @@ func (a *App) refreshToolsTab(tab int) {
 func (a *App) viewToolsModal() {
 	pal := a.pal
 	m := &a.toolsModal
-	a.macPreferencesWindow(&m.open, 960, 680, pal, func() {
+	a.macPreferencesWindow(&m.open, 960, 680, pal, nil, func() {
 		ui.Row().Style(style.Width(style.Fill), style.Height(style.Fill), style.Background(pal.prefsCanvas)).Children(func() {
 			query := a.bindText(&m.search, func() {
 				if strings.TrimSpace(m.search) != "" {
@@ -214,7 +214,7 @@ func (a *App) viewToolsModal() {
 							matchedTabs[sm.tab] = true
 						}
 					}
-					ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.AlignSelf(style.Stretch)).Children(func() {
+					a.scrollView(scrollKey{panel: "tools-nav"}).Style(style.Grow(1), style.MinHeight(0), style.AlignSelf(style.Stretch)).Children(func() {
 						ui.Column().Style(style.Gap(12), style.AlignSelf(style.Stretch)).Children(func() {
 							for _, grp := range groups {
 								var visible []navSpec
@@ -276,7 +276,7 @@ func (a *App) viewToolsModal() {
 							m.open = false
 						}))
 					})
-					ui.ScrollView().Style(style.Grow(1), style.MinHeight(0), style.AlignSelf(style.Stretch)).Children(func() {
+					a.scrollView(scrollKey{panel: "tools-content", tab: m.tab}).Style(style.Grow(1), style.MinHeight(0), style.AlignSelf(style.Stretch)).Children(func() {
 						ui.Column().Style(style.Padding(4, 28, 24, 28), style.Gap(14), style.AlignSelf(style.Stretch)).Children(func() {
 							if searching {
 								matches := a.matchSettingsSearch(m.search, a.globalSettingsSearchItems())
@@ -551,7 +551,7 @@ func (a *App) viewToolsFolderAddSheet() {
 	}, pal, func() {
 		macInsetCard(pal, func() {
 			macField(a.t("dialog.folders.nameLabel"), "", pal, func() {
-				a.bindText(&fm.newName).input().Placeholder(a.t("dialog.folders.namePlaceholder")).Key("folder-sheet-name").Label(a.t("dialog.folders.nameLabel")).AutoFocus().Style(style.AlignSelf(style.Stretch))
+				a.bindText(&fm.newName).initialInput().Placeholder(a.t("dialog.folders.namePlaceholder")).Key("folder-sheet-name").Label(a.t("dialog.folders.nameLabel")).Style(style.AlignSelf(style.Stretch))
 			})
 			ui.Checkbox(bindValue(&fm.autoPublish, a.Refresh), a.t("dialog.folders.autoPublish")).Key("folder-sheet-auto")
 		})
@@ -728,7 +728,7 @@ func (a *App) viewToolsKeyImportSheet() {
 	}, pal, func() {
 		macInsetCard(pal, func() {
 			macField(a.t("tools.keys.importPlaceholder"), "", pal, func() {
-				a.bindText(&m.importKeyName).input().Placeholder(a.t("tools.keys.importPlaceholder")).Key("key-imp-name").AutoFocus().Style(style.AlignSelf(style.Stretch))
+				a.bindText(&m.importKeyName).initialInput().Placeholder(a.t("tools.keys.importPlaceholder")).Key("key-imp-name").Style(style.AlignSelf(style.Stretch))
 			})
 		})
 		if m.err != "" {

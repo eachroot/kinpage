@@ -17,6 +17,20 @@ import (
 	"windows/internal/tagname"
 )
 
+func (a *App) editingMetadata() bool {
+	focused := false
+	for _, field := range []*string{&a.editorSlug, &a.newTagInput} {
+		input := a.textFields[field]
+		if input == nil || input.control == nil || input.Peek() != *field {
+			return false
+		}
+		if input.control.Focused() {
+			focused = true
+		}
+	}
+	return focused
+}
+
 func (a *App) viewEditorMetadata(slug *textField) {
 	pal := a.pal
 	ui.Column().Style(s.Padding(12, 14, 12, 14), s.Gap(12), s.Background(pal.canvas), s.NoShrink(true), s.AlignSelf(s.Stretch)).Children(func() {

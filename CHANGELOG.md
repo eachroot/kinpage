@@ -6,6 +6,7 @@ User-facing changes are recorded here. Release entries use `MAJOR.MINOR.PATCH` w
 
 ### Changed
 
+- Update the Chinese KinPage homepage headline to “独立写作，自由订阅。”
 - Show the published Windows installer version on both KinPage website languages, with separate Microsoft Store and KinPage Mobile links. Credit EachRoot and link to the KinTalk and KinLink guides.
 - Clarify how local drafts, optional online services and guest comments work in the privacy policy and ecosystem guide.
 

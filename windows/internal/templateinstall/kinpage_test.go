@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"io/fs"
+	"maps"
 	"os"
 	"path/filepath"
 	"strings"
@@ -180,7 +182,27 @@ func TestKinPageTemplateVerificationChecksBothLayers(t *testing.T) {
 	}
 }
 
-// The metadata is from tag v0.2.0 (d80e4a8), not the current embedded files.
+func kinPageInstallFiles(t *testing.T, root string) map[string]string {
+	t.Helper()
+	dir := os.DirFS(root)
+	files := make(map[string]string)
+	err := fs.WalkDir(dir, ".", func(name string, entry fs.DirEntry, err error) error {
+		if err != nil || entry.IsDir() {
+			return err
+		}
+		data, err := fs.ReadFile(dir, name)
+		files[name] = string(data)
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return files
+}
+
+// The metadata and four distinct changed files come from v0.2.0 (d80e4a8).
+// Both versions shipped identical common/templates/blog.html. Join the fixture
+// lines without adding a newline so the final bytes also match the tag.
 func TestReleasedKinPageInstallsStillVerify(t *testing.T) {
 	data, err := os.ReadFile("testdata/kinpage-v0.2.0.json")
 	if err != nil {
@@ -189,6 +211,14 @@ func TestReleasedKinPageInstallsStillVerify(t *testing.T) {
 	var released map[string]string
 	if err := json.Unmarshal(data, &released); err != nil || len(released) != 16 {
 		t.Fatalf("incomplete release fixtures: %d, %v", len(released), err)
+	}
+	data, err = os.ReadFile("testdata/kinpage-v0.2.0-files.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var changed map[string][]string
+	if err := json.Unmarshal(data, &changed); err != nil || len(changed) != 4 {
+		t.Fatalf("incomplete released files: %d, %v", len(changed), err)
 	}
 	for key, metadata := range released {
 		t.Run(key, func(t *testing.T) {
@@ -199,30 +229,95 @@ func TestReleasedKinPageInstallsStillVerify(t *testing.T) {
 					t.Fatal(err)
 				}
 			}
-			write := func(s string) {
+			current := kinPageInstallFiles(t, root)
+			write := func(name, s string) {
 				t.Helper()
-				if err := os.WriteFile(filepath.Join(root, "template.json"), []byte(s), 0600); err != nil {
+				if err := os.WriteFile(filepath.Join(root, name), []byte(s), 0600); err != nil {
 					t.Fatal(err)
 				}
 			}
-			write(metadata)
+			// The previous test covered old metadata with current files only.
+			write("template.json", metadata)
 			if err := Verify(root); err != nil {
 				t.Fatal(err)
 			}
-			write(strings.ReplaceAll(metadata, "\n", "\r\n"))
+			write("template.json", strings.ReplaceAll(metadata, "\n", "\r\n"))
 			if err := Verify(root); err != nil {
 				t.Fatal(err)
 			}
-			write(strings.Replace(metadata, "Kinpage contributors", "Someone else", 1))
+			write("template.json", strings.Replace(metadata, "Kinpage contributors", "Someone else", 1))
 			if err := Verify(root); err == nil {
 				t.Fatal("accepted modified author")
 			}
-			write(metadata)
-			if err := os.WriteFile(filepath.Join(root, "assets", "style.css"), []byte("edited"), 0600); err != nil {
-				t.Fatal(err)
-			}
+			write("template.json", metadata)
+			write("assets/style.css", "edited")
 			if err := Verify(root); err == nil {
 				t.Fatal("accepted modified assets")
+			}
+			write("assets/style.css", current["assets/style.css"])
+
+			// Reconstruct the complete release, including LinkShelf's overrides.
+			write("templates/blog.html", strings.Join(changed["common/templates/blog.html"], "\n"))
+			for path, lines := range changed {
+				if name, ok := strings.CutPrefix(path, key+"/"); ok {
+					write(name, strings.Join(lines, "\n"))
+				}
+			}
+			original := kinPageInstallFiles(t, root)
+			if err := Verify(root); err != nil {
+				t.Fatalf("rejected the released install: %v", err)
+			}
+			func() {
+				dir, cleanup, err := PrepareForRender(root)
+				if err != nil {
+					t.Fatal(err)
+				}
+				defer func() {
+					cleanup()
+					if _, err := os.Stat(dir); !os.IsNotExist(err) {
+						t.Errorf("render directory not removed: %v", err)
+					}
+				}()
+				if dir == root || !maps.Equal(kinPageInstallFiles(t, dir), current) {
+					t.Fatalf("expected an isolated copy of current %s, including its own version and assets", key)
+				}
+			}()
+			if !maps.Equal(kinPageInstallFiles(t, root), original) {
+				t.Fatal("render preparation or cleanup modified the released install")
+			}
+
+			reject := func(name, contents string) {
+				t.Helper()
+				write(name, contents)
+				if err := Verify(root); err == nil {
+					t.Errorf("verified invalid release with changed %s", name)
+				}
+				if _, cleanup, err := PrepareForRender(root); err == nil {
+					cleanup()
+					t.Errorf("prepared invalid release with changed %s", name)
+				}
+				if old, ok := original[name]; ok {
+					write(name, old)
+				} else if err := os.Remove(filepath.Join(root, name)); err != nil {
+					t.Fatal(err)
+				}
+			}
+			reject("template.json", current["template.json"])
+			reject("templates/blog.html", original["templates/blog.html"]+" ")
+			reject("assets/style.css", original["assets/style.css"]+" ")
+			reject("templates/extra.html", "unexpected")
+			if strings.HasSuffix(key, "/linkshelf") {
+				reject("templates/blog.html", current["templates/blog.html"])
+				reject("templates/home.html", current["templates/home.html"])
+				if version == "v2" {
+					reject("assets/style.css", current["assets/style.css"])
+				}
+			}
+			for name, contents := range original {
+				write(name, strings.ReplaceAll(strings.ReplaceAll(contents, "\r\n", "\n"), "\n", "\r\n"))
+			}
+			if err := Verify(root); err != nil {
+				t.Fatalf("rejected the released install with Windows line endings: %v", err)
 			}
 		})
 	}

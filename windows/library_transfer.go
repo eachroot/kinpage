@@ -48,10 +48,11 @@ func (l *Library) RebuildSite(siteID string, quick bool) (int, error) {
 		return 0, err
 	}
 	outDir := filepath.Join(root, "sites", siteID)
-	templateDir, err := l.templatePath(*selected)
+	templateDir, cleanup, err := l.renderTemplate(*selected)
 	if err != nil {
 		return 0, err
 	}
+	defer cleanup()
 	if quick {
 		if err := sitegen.RenderIndexOnly(outDir, *selected, articles, templateDir); err != nil {
 			return 0, err
@@ -214,31 +215,31 @@ func (l *Library) ExportWebsite(ctx context.Context, siteID string) (string, err
 	if err != nil || len(paths) == 0 {
 		return "", err
 	}
-	dir, err := os.MkdirTemp(paths[0], "Planet-website-")
-	if err != nil {
-		return "", err
-	}
-	templateDir, err := l.templatePath(*selected)
-	if err != nil {
-		_ = os.RemoveAll(dir)
-		return "", err
-	}
-	root, err := mygo.App.Path(mygo.PathUserData)
-	if err != nil {
-		_ = os.RemoveAll(dir)
-		return "", err
-	}
 	if len(raw) > 0 {
 		l.publicMu.Lock()
 		defer l.publicMu.Unlock()
 		*selected, articles, raw, err = s.PublicationSnapshot(siteID)
-		if err == nil {
-			templateDir, err = l.templatePath(*selected)
+		if err != nil {
+			return "", err
 		}
-		if err == nil && templateDir == "" {
+	}
+	templateDir, cleanup, err := l.renderTemplate(*selected)
+	if err != nil {
+		return "", err
+	}
+	defer cleanup()
+	root, err := mygo.App.Path(mygo.PathUserData)
+	if err != nil {
+		return "", err
+	}
+	dir, err := os.MkdirTemp(paths[0], "Planet-website-")
+	if err != nil {
+		return "", err
+	}
+	if len(raw) > 0 {
+		if templateDir == "" {
 			err = errors.New("请先选择已验证的模板")
-		}
-		if err == nil {
+		} else {
 			err = migration.StageImportedPublic(filepath.Join(root, "imports", siteID), dir, raw, *selected, articles, templateDir)
 		}
 	} else {

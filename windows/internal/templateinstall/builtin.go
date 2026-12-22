@@ -36,15 +36,32 @@ func ExtractBuiltin(id string) (string, func(), error) {
 	if !valid {
 		return "", nil, fmt.Errorf("未知的内置模板")
 	}
+	if source := kinpageSource(id); source != "" {
+		return extractVerified(kinpageLatest()+"/common", source)
+	}
+	return extractVerified("builtins/" + id)
+}
+
+// PrepareForRender verifies the installed tree without changing it. When an
+// older KinPage revision matches, use the same theme and major version with
+// current fixes. Call cleanup after the last read of the returned directory.
+func PrepareForRender(root string) (string, func(), error) {
+	source, err := verifyRevision(root)
+	if err != nil {
+		return "", nil, err
+	}
+	if source == "" {
+		return root, func() {}, nil
+	}
+	return extractVerified(path.Dir(source)+"/common", source)
+}
+
+func extractVerified(sources ...string) (string, func(), error) {
 	root, err := os.MkdirTemp("", "planet-builtin-template-*")
 	if err != nil {
 		return "", nil, err
 	}
 	cleanup := func() { _ = os.RemoveAll(root) }
-	sources := []string{"builtins/" + id}
-	if source := kinpageSource(id); source != "" {
-		sources = []string{kinpageLatest() + "/common", source}
-	}
 	for _, source := range sources {
 		if err = extractBundled(root, source); err != nil {
 			cleanup()

@@ -204,14 +204,21 @@ func verifyFiles(root string, files map[string]string) error {
 
 // Verify rejects changes or unsupported versions before every render.
 func Verify(root string) error {
+	_, err := verifyRevision(root)
+	return err
+}
+
+// A nonempty result identifies the matching embedded replacement for a
+// verified older install. All other verified templates can render in place.
+func verifyRevision(root string) (string, error) {
 	path := filepath.Join(root, "template.json")
 	info, err := os.Lstat(path)
 	if err != nil || !info.Mode().IsRegular() || info.Size() > 1<<20 {
-		return errors.New("模板信息无效")
+		return "", errors.New("模板信息无效")
 	}
 	b, err := os.ReadFile(path)
 	if err != nil {
-		return err
+		return "", err
 	}
 	var revisions []verifiedTemplateRevision
 	switch templateTextDigest(b) {
@@ -259,9 +266,9 @@ func Verify(root string) error {
 			lastErr = err
 			continue
 		}
-		return nil
+		return "", nil
 	}
-	return lastErr
+	return "", lastErr
 }
 
 func verifyAssets(root, expected string) error {

@@ -26,9 +26,12 @@ func (l *Library) CheckTemplateModified(siteID string) (int64, error) {
 	if err != nil {
 		return 0, err
 	}
-	dir, err := l.templatePath(site)
+	dir, err := l.installedTemplateDir(site)
 	if err != nil || dir == "" {
 		return 0, err
+	}
+	if err := templateinstall.Verify(dir); err != nil {
+		return 0, fmt.Errorf("模板未通过验证：%w", err)
 	}
 	var latest int64
 	_ = filepath.Walk(dir, func(_ string, info os.FileInfo, err error) error {
@@ -42,7 +45,8 @@ func (l *Library) CheckTemplateModified(siteID string) (int64, error) {
 	return latest, nil
 }
 
-func (l *Library) templatePath(site store.Site) (string, error) {
+// Watch the installed files for edits, never a temporary rendering copy.
+func (l *Library) installedTemplateDir(site store.Site) (string, error) {
 	if site.TemplateID == "" {
 		return "", nil
 	}
@@ -58,10 +62,19 @@ func (l *Library) templatePath(site store.Site) (string, error) {
 	if err != nil || !info.IsDir() || info.Mode()&os.ModeSymlink != 0 {
 		return "", errors.New("模板目录不存在或无效")
 	}
-	if err := templateinstall.Verify(path); err != nil {
-		return "", fmt.Errorf("模板未通过验证：%w", err)
-	}
 	return path, nil
+}
+
+func (l *Library) renderTemplate(site store.Site) (string, func(), error) {
+	dir, err := l.installedTemplateDir(site)
+	if err != nil || dir == "" {
+		return "", func() {}, err
+	}
+	path, cleanup, err := templateinstall.PrepareForRender(dir)
+	if err != nil {
+		return "", nil, fmt.Errorf("模板未通过验证：%w", err)
+	}
+	return path, cleanup, nil
 }
 
 func (l *Library) SelectTemplate(ctx context.Context, siteID string) (store.Site, error) {

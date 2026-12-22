@@ -10,6 +10,7 @@ import (
 func TestFetchPreservesLargeFeedCompatibility(t *testing.T) {
 	prolog := `<?xml version="1.0"?><!--` + strings.Repeat("x", 5000) + `-->`
 	cases := map[string]string{
+		"rdf long prolog":  prolog + `<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns="http://purl.org/rss/1.0/"><channel><title>Site</title></channel><item><title>Post</title><link>one</link><guid>one</guid></item></rdf:RDF>`,
 		"rss long prolog":  prolog + `<rss version="2.0"><channel><title>Site</title><item><title>Post</title><guid>one</guid></item></channel></rss>`,
 		"atom long prolog": prolog + `<feed xmlns="http://www.w3.org/2005/Atom"><title>Site</title><entry><title>Post</title><id>one</id></entry></feed>`,
 		"large json":       `{"version":"https://jsonfeed.org/version/1.1","title":"Site","items":[{"id":"one","title":"Post","content_text":"` + strings.Repeat("x", 5000) + `"}]}`,
@@ -89,15 +90,37 @@ func TestFetchRejectsUnsupportedScheme(t *testing.T) {
 }
 
 func TestJSONFeedTextIsNotInterpretedAsHTML(t *testing.T) {
-	body := `{"version":"https://jsonfeed.org/version/1.1","title":"Feed","items":[{"id":"1","content_text":"1 < 2\n<example>"}]}`
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { _, _ = w.Write([]byte(body)) }))
-	defer server.Close()
-	feed, err := Fetch(server.URL)
-	if err != nil {
-		t.Fatal(err)
+	const doc = `{"version":"https://jsonfeed.org/version/1.1","title":"Feed","items":[{"id":"1","content_text":"1 < 2\n<example>"}]}`
+	for name, prefix := range map[string]string{
+		"plain":                   "",
+		"UTF-8 BOM":               "\xef\xbb\xbf",
+		"BOM and long whitespace": "\xef\xbb\xbf" + strings.Repeat(" \t\r\n", 1500),
+	} {
+		t.Run(name, func(t *testing.T) {
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { _, _ = w.Write([]byte(prefix + doc)) }))
+			defer server.Close()
+			feed, err := Fetch(server.URL)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(feed.Items) != 1 || feed.Items[0].Content != "1 &lt; 2<br>\n&lt;example&gt;" {
+				t.Fatalf("items = %#v", feed.Items)
+			}
+		})
 	}
-	if len(feed.Items) != 1 || feed.Items[0].Content != "1 &lt; 2<br>\n&lt;example&gt;" {
-		t.Fatalf("items = %#v", feed.Items)
+}
+
+func TestLongXMLPrologRequiresFeedRoot(t *testing.T) {
+	const rss = `<rss version="2.0"><channel><title>Site</title></channel></rss>`
+	prolog := "<!--" + strings.Repeat("x", 5000) + "-->"
+	for _, body := range []string{
+		prolog + "<wrapper>" + rss + "</wrapper>",
+		prolog + "unrelated text" + rss,
+		"<!--" + strings.Repeat("x", 5000) + rss,
+	} {
+		if _, err := parseDocument([]byte(body)); err == nil {
+			t.Fatal("accepted a feed without a valid RSS or Atom root")
+		}
 	}
 }
 

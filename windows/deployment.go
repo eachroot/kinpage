@@ -134,10 +134,11 @@ func (l *Library) SelectSSHKey(ctx context.Context) (string, error) {
 
 func (l *Library) stageSiteSnapshot(root string, site store.Site, articles []store.Article, raw json.RawMessage) (string, error) {
 	includeComments := l.nostrCommentsOn.Load()
-	templateDir, err := l.templatePath(site)
+	templateDir, cleanup, err := l.renderTemplate(site)
 	if err != nil {
 		return "", err
 	}
+	defer cleanup()
 	if len(raw) != 0 && templateDir == "" {
 		return "", errors.New("发布导入站点前，请先选择已验证的模板")
 	}

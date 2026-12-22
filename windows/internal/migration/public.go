@@ -47,9 +47,11 @@ func stageImportedPublic(archive, destination string, raw json.RawMessage, site 
 		site.PlausibleEnabled, site.PlausibleDomain, site.PlausibleAPIServer = tracking, domain, server
 	}
 	site = store.ApplyPlausibleOverride(site)
-	if err := templateinstall.Verify(templateDir); err != nil {
+	templateDir, cleanup, err := templateinstall.PrepareForRender(templateDir)
+	if err != nil {
 		return fmt.Errorf("请选择已验证的模板：%w", err)
 	}
+	defer cleanup()
 	var original struct {
 		ID           string `json:"id"`
 		Slug         string `json:"slug"`

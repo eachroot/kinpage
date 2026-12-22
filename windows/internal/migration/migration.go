@@ -325,10 +325,11 @@ func (m *Manager) Export(siteID, parent string) (string, error) {
 			if !strings.HasPrefix(site.TemplateID, "template-") || !backup.SafeName(site.TemplateID) {
 				return "", errors.New("模板路径无效")
 			}
-			templateDir := filepath.Join(m.root, "templates", site.TemplateID)
-			if err = templateinstall.Verify(templateDir); err != nil {
-				return "", err
+			templateDir, cleanup, prepareErr := templateinstall.PrepareForRender(filepath.Join(m.root, "templates", site.TemplateID))
+			if prepareErr != nil {
+				return "", prepareErr
 			}
+			defer cleanup()
 			err = sitegen.RenderWithTemplate(stage, *site, articles, templateDir)
 		} else {
 			err = sitegen.Render(stage, *site, articles)

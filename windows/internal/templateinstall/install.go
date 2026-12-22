@@ -68,9 +68,11 @@ func Install(root, source string, site store.Site, articles []store.Article, lib
 			return "", err
 		}
 	}
-	if err = Verify(stage); err != nil {
+	renderDir, cleanup, err := PrepareForRender(stage)
+	if err != nil {
 		return "", fmt.Errorf("请选择已验证的内置模板版本：%w", err)
 	}
+	defer cleanup()
 	check, err := os.MkdirTemp(root, ".template-check-")
 	if err != nil {
 		return "", err
@@ -84,7 +86,7 @@ func Install(root, source string, site store.Site, articles []store.Article, lib
 	if previewSite.TemplateName != metadata.Name {
 		previewSite.TemplateSettings = nil
 	}
-	if err = sitegen.RenderWithTemplate(check, previewSite, articles, stage); err != nil {
+	if err = sitegen.RenderWithTemplate(check, previewSite, articles, renderDir); err != nil {
 		return "", err
 	}
 	if err = library.SetTemplate(site.ID, filepath.Base(stage), metadata.Name); err != nil {

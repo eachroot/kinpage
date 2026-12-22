@@ -13,6 +13,7 @@ User-facing changes are recorded here. Release entries use `MAJOR.MINOR.PATCH` w
 
 ### Fixed
 
+- 修复升级后使用旧版内置模板的站点无法发布、重建或导出的问题。保留原有版式和模板文件。
 - Preserve RSS and Atom feeds with long XML prologs and JSON feeds with long leading whitespace when updating the feed parser. Keep plain text escaped in JSON feeds with a UTF-8 byte order mark.
 
 ## [0.3.1] - 2026-12-17

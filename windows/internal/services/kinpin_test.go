@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"strings"
 	"testing"
 )
@@ -169,6 +170,8 @@ func TestKinPinServerOrigin(t *testing.T) {
 	}{
 		{"", "", true},
 		{DefaultKinPinBaseURL, "https://kinpin.eachroot.com", false},
+		{"https://pin.ethna.me:8443", "https://pin.ethna.me:8443", false},
+		{"https://pin.ethna.me.example", "https://pin.ethna.me.example", false},
 		{"https://pin.example.org", "https://pin.example.org", false},
 		{"http://localhost:8790", "http://localhost:8790", false},
 		{"http://localhost:8790/", "http://localhost:8790", false},
@@ -189,6 +192,57 @@ func TestKinPinServerOrigin(t *testing.T) {
 		}
 		if got != tc.want {
 			t.Errorf("KinPinServerOrigin(%q) = %q, want %q", tc.in, got, tc.want)
+		}
+	}
+}
+
+func TestRetiredKinPinOriginStaysEditableWithoutSendingToken(t *testing.T) {
+	root := t.TempDir()
+	path, err := configPath(root, "site-1", "kinpin", true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Simulate a configuration written before the official endpoint moved.
+	sealed, err := protect([]byte(`{"name":"journal","server":"https://PIN.ethna.me:443/","token":"test-token"}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, sealed, 0600); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := LoadConfig(root, "site-1", "kinpin")
+	if err != nil || cfg.Server != "https://pin.ethna.me:443" || cfg.Name != "journal" {
+		t.Fatalf("old endpoint must stay editable: %v", err)
+	}
+	if err := SaveConfig(root, "site-1", "kinpin", cfg); !KinPinEndpointGone(err) {
+		t.Fatalf("accepted retired server: %v", err)
+	}
+	// No HTTP client: both calls must fail locally, including on queue recovery.
+	client := &Client{}
+	_, err = SyncKinPinPublished(root, "site-1", "k51example", "", "test-cid", client)
+	if !KinPinEndpointGone(err) || !strings.Contains(err.Error(), DefaultKinPinBaseURL) {
+		t.Fatalf("expected the replacement address: %v", err)
+	}
+	if _, err := client.KinPinSiteStatus("pin.ethna.me", cfg.Token, cfg.Name); !KinPinEndpointGone(err) {
+		t.Fatalf("unexpected status error: %v", err)
+	}
+	if _, ok := KinPinSwarmAddress(cfg.Server, "12D3KooWFDpahx2medRbWCMxxLmGDomiEj5mSmV1CjGjFXv9LKoa"); ok {
+		t.Fatal("dialed a retired swarm endpoint")
+	}
+}
+
+func TestKinPinGoneDoesNotTrustResponseBody(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusGone)
+		_, _ = w.Write([]byte(`{"error":"untrusted redirect"}`))
+	}))
+	defer server.Close()
+	client := newClient(server.Client())
+	_, syncErr := client.KinPinSyncSite(server.URL, "test-token", "journal")
+	_, statusErr := client.KinPinSiteStatus(server.URL, "test-token", "journal")
+	for _, err := range []error{syncErr, statusErr} {
+		if !KinPinEndpointGone(err) || !strings.Contains(err.Error(), "410") || strings.Contains(err.Error(), "untrusted") {
+			t.Fatalf("unexpected server error: %v", err)
 		}
 	}
 }

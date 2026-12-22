@@ -19,6 +19,8 @@ import (
 
 const DefaultKinPinBaseURL = "https://kinpin.eachroot.com"
 
+var errRetiredKinPin = errors.New("旧版 KinPin 地址已停用。请在站点设置中将 KinPin 的 API 地址改为 " + DefaultKinPinBaseURL + "，重新输入本站令牌，保存后点击「触发同步」。")
+
 var kinpinSlugPattern = regexp.MustCompile(`^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$`)
 var kinpinPeerIDPattern = regexp.MustCompile(`^[1-9A-HJ-NP-Za-km-z]{16,128}$`)
 
@@ -54,6 +56,14 @@ func isLoopbackHost(host string) bool {
 // Plain HTTP is permitted only for loopback hosts (e.g. http://localhost:8790);
 // remote deployments must use HTTPS.
 func KinPinServerOrigin(value string) (string, error) {
+	origin, err := parseKinPinServerOrigin(value)
+	if origin == "https://pin.ethna.me" || origin == "https://pin.ethna.me:443" {
+		return "", errRetiredKinPin
+	}
+	return origin, err
+}
+
+func parseKinPinServerOrigin(value string) (string, error) {
 	value = strings.TrimSpace(value)
 	if value == "" {
 		return "", errors.New("请输入 KinPin 服务地址")
@@ -132,6 +142,12 @@ type KinPinAPIError struct {
 	Message    string
 }
 
+// KinPinEndpointGone means polling cannot confirm hosting at this address.
+func KinPinEndpointGone(err error) bool {
+	var apiErr *KinPinAPIError
+	return errors.Is(err, errRetiredKinPin) || errors.As(err, &apiErr) && apiErr.StatusCode == http.StatusGone
+}
+
 func (e *KinPinAPIError) Error() string {
 	var hint string
 	switch e.StatusCode {
@@ -143,6 +159,8 @@ func (e *KinPinAPIError) Error() string {
 		hint = "站点尚未在 KinPin 登记"
 	case http.StatusConflict:
 		hint = "该 slug 已绑定其他来源，请更换 slug 或使用原来源"
+	case http.StatusGone:
+		return "KinPin 接口已停用（HTTP 410）。请在站点设置中核对 KinPin 的 API 地址，保存后点击「触发同步」。"
 	case http.StatusInternalServerError:
 		hint = "服务端保存失败，请稍后重试"
 	default:
@@ -232,6 +250,9 @@ func (c *Client) kinpinDoContext(ctx context.Context, method, endpoint, token st
 		return 0, errors.New("无法连接 KinPin 服务")
 	}
 	defer resp.Body.Close()
+	if resp.StatusCode == http.StatusGone {
+		return resp.StatusCode, &KinPinAPIError{StatusCode: resp.StatusCode}
+	}
 	b, err := io.ReadAll(io.LimitReader(resp.Body, (512<<10)+1))
 	if err != nil || len(b) > 512<<10 {
 		return resp.StatusCode, errors.New("KinPin 服务响应无效")
@@ -441,6 +462,8 @@ func SyncKinPinPublished(root, siteID, ipns, ens, cid string, syncer KinPinSynce
 				if status == http.StatusOK {
 					if synced, syncErr := c.KinPinSyncSite(cfg.Server, cfg.Token, cfg.Name); syncErr == nil {
 						site = synced
+					} else if KinPinEndpointGone(syncErr) {
+						return KinPinSite{}, syncErr
 					}
 				}
 			} else {

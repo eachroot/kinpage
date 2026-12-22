@@ -1,12 +1,42 @@
 package nativeui
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/egoist/mygo/ui"
 
 	"windows/internal/store"
 )
+
+func TestNativeUIShowsIPNSReceiptWhenKinPinEndpointIsGone(t *testing.T) {
+	site := store.Site{ID: "s1", Name: "山野通信"}
+	backend := &fakeBackend{sites: []store.Site{site}, publishJobs: []store.PublishJob{{Task: store.PublishTask{
+		TaskID: "task", SiteID: site.ID, SiteName: site.Name, Source: store.PublishDesktop, Status: store.PublishPublishing,
+	}}}}
+	app := New(backend)
+	t.Cleanup(app.Close)
+	tt := ui.NewTester(app.View, 1280, 820)
+	tt.Frame()
+	if err := tt.Click(site.Name); err != nil {
+		t.Fatal(err)
+	}
+	job := &backend.publishJobs[0]
+	job.Task.Status = store.PublishFailed
+	job.Task.Failure = &store.PublishFailure{Code: store.PublishKinPinEndpointGone, Message: "IPNS 已发布，KinPin 接口已停用（HTTP 410）。"}
+	job.Task.Result = &store.PublishOutput{CID: "bafy-test-cid"}
+	job.NativeResult = []byte(`{"cid":"bafy-test-cid","ipns":"k51example","pinnableWarning":"Filebase 未完成"}`)
+	app.MarkPublicationJobsDirty()
+	app.Refresh()
+	tt.Frame()
+	if !tt.HasText("bafy-test-cid") || !tt.HasText("HTTP 410") || !tt.HasText("Filebase 未完成") || tt.HasText("已托管") {
+		t.Fatalf("missing receipt or hosting warning: %+v", app.publishModal)
+	}
+	job.NativeResult = nil
+	if got := app.publicationOutcome(*job); !strings.Contains(got.err, "410") {
+		t.Fatal("missing IPNS receipt should still show a failure")
+	}
+}
 
 func TestNativeUIOpensMobilePublishTaskFromSharedHistory(t *testing.T) {
 	task := store.PublishTask{

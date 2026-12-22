@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"encoding/json"
 	"slices"
+	"strings"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -213,7 +214,12 @@ func (a *App) publicationOutcome(job store.PublishJob) publishModalState {
 		_ = json.Unmarshal(job.NativeResult, &outcome.result)
 	}
 	if task.Failure != nil {
-		outcome.err = task.Failure.Message
+		if task.Failure.Code == store.PublishKinPinEndpointGone && outcome.result.IPNS != "" && outcome.result.CID != "" {
+			// Show the IPNS receipt and the hosting warning together.
+			outcome.result.PinnableWarning = strings.TrimSpace(outcome.result.PinnableWarning + " " + task.Failure.Message)
+		} else {
+			outcome.err = task.Failure.Message
+		}
 	}
 	if site := a.findSiteByID(task.SiteID); site != nil && site.ContentRevision > outcome.result.Revision {
 		outcome.result.Pending = true

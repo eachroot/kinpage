@@ -3,6 +3,9 @@ package main
 import (
 	"context"
 	"errors"
+	"fmt"
+	"net/http"
+	"strings"
 	"testing"
 	"time"
 
@@ -16,6 +19,69 @@ const (
 	queueTestCID  = "bafybeihdwdcefgh4dqkjv67uzcmw7ojee6xedzdetojuzjevtenxquvyku"
 	queueTestIPNS = "k51qzi5uqu5dlvj2baxnqndepeb86cbk3ng7n3i46uzyxzyqj2xjonzllnv0v8"
 )
+
+func TestPublicationStopsOnGoneKinPinEndpoint(t *testing.T) {
+	for _, phase := range []string{"sync", "sync at shutdown", "verify"} {
+		t.Run(phase, func(t *testing.T) {
+			dir := t.TempDir()
+			lib, _, task := queueTestPublication(t, dir)
+			ctx, cancel := context.WithCancel(t.Context())
+			defer cancel()
+			gone := fmt.Errorf("KinPin: %w", &services.KinPinAPIError{StatusCode: http.StatusGone})
+			checks := 0
+			q := publicationQueue{
+				lib: lib,
+				publish: func(context.Context, store.PublishJob) (publisher.Result, error) {
+					result := publisher.Result{CID: queueTestCID, IPNS: queueTestIPNS, ArticlePath: "note/", KinPinConfigured: true}
+					if phase == "sync at shutdown" {
+						cancel()
+					}
+					if phase != "verify" {
+						return result, gone
+					}
+					return result, nil
+				},
+				kinpinStatus: func(context.Context, string) (services.KinPinSite, error) {
+					checks++
+					if phase != "verify" || checks > 1 {
+						t.Fatal("polled KinPin after a permanent rejection")
+					}
+					return services.KinPinSite{}, gone
+				},
+				postPublish: func(store.PublishJob, *publisher.Result) { t.Fatal("ran plugins without verified hosting") },
+				verifyEvery: time.Millisecond,
+			}
+			job, _ := lib.NextPublishJob()
+			if err := q.advance(ctx, &job); err != nil {
+				t.Fatal(err)
+			}
+			if phase == "verify" {
+				if job.Task.Status != store.PublishVerifying {
+					t.Fatalf("missing verification checkpoint: %s", job.Task.Status)
+				}
+				if err := q.advance(t.Context(), &job); err != nil {
+					t.Fatal(err)
+				}
+			}
+			reopened, err := store.Open(dir)
+			if err != nil {
+				t.Fatal(err)
+			}
+			saved, ok := reopened.PublishJob(task.TaskID)
+			failure, receipt := saved.Task.Failure, saved.Task.Result
+			if !ok || saved.Task.Status != store.PublishFailed || failure == nil || failure.Code != "kinpin_endpoint_gone" ||
+				!strings.Contains(failure.Message, "410") || !strings.Contains(failure.Message, "IPNS") {
+				t.Fatalf("expected actionable hosting failure, got %+v", failure)
+			}
+			if receipt == nil || receipt.CID != queueTestCID || receipt.Hosted != nil || !strings.Contains(receipt.ArticleURL, queueTestIPNS) {
+				t.Fatalf("expected IPNS receipt without verified hosting: %+v", receipt)
+			}
+			if _, ok := reopened.NextPublishJob(); ok {
+				t.Fatal("rejected hosting blocked the queue or replayed the publish")
+			}
+		})
+	}
+}
 
 func TestPublicationWorkerResumesHostingWithoutRepublishing(t *testing.T) {
 	const articleURL = "https://ethna.me/ipns/" + queueTestIPNS + "/Field-Notes/"
@@ -79,8 +145,11 @@ func TestPublicationWorkerResumesHostingWithoutRepublishing(t *testing.T) {
 		if before.Task.Status != store.PublishVerifying || before.Task.Result.Hosted != nil {
 			t.Fatalf("recorded hosting too early: %+v", before.Task)
 		}
-		cid := queueTestCID
 		if snapshots == 1 {
+			return services.KinPinSite{}, &services.KinPinAPIError{StatusCode: http.StatusServiceUnavailable}
+		}
+		cid := queueTestCID
+		if snapshots == 2 {
 			cid = "bafybeigdyrzt5sfp7udm7hu76uh7y26nf3efuylqabf3oclgtqy55fbzdi"
 		}
 		return services.KinPinSite{URL: "https://site.example.org/", Current: &services.KinPinSnapshot{
@@ -94,7 +163,7 @@ func TestPublicationWorkerResumesHostingWithoutRepublishing(t *testing.T) {
 	if err := queue.advance(t.Context(), &job); err != nil {
 		t.Fatal(err)
 	}
-	if got := job.Task; snapshots != 2 || postRuns != 1 || got.TaskID != task.TaskID || got.Status != store.PublishCompleted ||
+	if got := job.Task; snapshots != 3 || postRuns != 1 || got.TaskID != task.TaskID || got.Status != store.PublishCompleted ||
 		got.Result == nil || got.Result.Hosted == nil || got.Result.Hosted.CID != queueTestCID || got.Result.ArticleURL != articleURL {
 		t.Fatalf("completed task: %+v, result %+v, snapshots=%d", got, got.Result, snapshots)
 	}

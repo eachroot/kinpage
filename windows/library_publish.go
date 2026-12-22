@@ -165,6 +165,7 @@ func (l *Library) publishSite(ctx context.Context, siteID string, job *store.Pub
 
 	// Keep the integration records serialized with their configuration and
 	// manual retry operations, including uncertain remote results.
+	var hostingErr error
 	l.publicMu.Lock()
 	defer l.publicMu.Unlock()
 	if err := ctx.Err(); err != nil {
@@ -191,7 +192,13 @@ func (l *Library) publishSite(ctx context.Context, siteID string, job *store.Pub
 			result.PinnableWarning += " 站点已发布，但 Filebase 固定请求未完成：" + err.Error()
 		}
 		if kinpinSite, err := services.SyncKinPinPublished(root, siteID, result.IPNS, site.Domain, result.CID, services.NewClient()); err != nil {
-			result.PinnableWarning += " 站点已发布，但 KinPin 托管同步未完成：" + err.Error()
+			if job != nil && services.KinPinEndpointGone(err) {
+				// Finish independent targets before returning the IPNS receipt
+				// and the permanent hosting error to the queue.
+				hostingErr = err
+			} else {
+				result.PinnableWarning += " 站点已发布，但 KinPin 托管同步未完成：" + err.Error()
+			}
 		} else {
 			if kinpinCfgErr == nil && kinpinSite.SwarmPeerID != "" && kinpinSite.SwarmPeerID != kinpinCfg.KinPinSwarmPeerID {
 				l.scheduleKinPinConnect(p.node, kinpinCfg.Server, kinpinSite.SwarmPeerID)
@@ -217,7 +224,7 @@ func (l *Library) publishSite(ctx context.Context, siteID string, job *store.Pub
 	if job == nil && publicationSucceeded(result) && ctx.Err() == nil {
 		l.runPostPublishPlugins(root, site, p.articles, p.raw, &result)
 	}
-	return result, nil
+	return result, hostingErr
 }
 
 func prewarmURLsForSite(site store.Site, cid string) []string {

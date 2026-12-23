@@ -125,7 +125,7 @@ func (a *App) viewToolsAPIConfigSheet() {
 		return
 	}
 	a.macSheet(&api.configOpen, macSheetProps{
-		Form:         []string{m.err, strconv.FormatBool(api.auth)},
+		Form:         []string{strconv.FormatBool(api.auth)},
 		Title:        a.t("settings.api.modalTitle"),
 		Width:        480,
 		PrimaryText:  a.t("tools.api.saveAndStartBtn"),
@@ -150,9 +150,7 @@ func (a *App) viewToolsAPIConfigSheet() {
 				})
 			})
 		})
-		if m.err != "" {
-			ui.Text(m.err).Style(s.Font(macPlanetFont), s.FontSize(12), s.TextColor(pal.danger))
-		}
+		a.formError(&m.err)
 	}, func() {
 		port, err := strconv.Atoi(strings.TrimSpace(api.port))
 		if err != nil {

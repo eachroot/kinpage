@@ -702,6 +702,23 @@ func (f *fakeBackend) RemoveDraftAttachment(siteID, draftID, name string) (store
 	return store.Draft{}, fmt.Errorf("draft not found")
 }
 
+func (f *fakeBackend) SetDraftExistingAttachmentRemoved(siteID, draftID, name string, removed bool) (store.Draft, error) {
+	for i := range f.drafts {
+		d := &f.drafts[i]
+		if d.SiteID == siteID && d.ID == draftID {
+			d.RemovedAttachments = slices.DeleteFunc(d.RemovedAttachments, func(s string) bool { return s == name })
+			if removed {
+				d.RemovedAttachments = append(d.RemovedAttachments, name)
+				if d.HeroImage == name {
+					d.HeroImage = ""
+				}
+			}
+			return *d, nil
+		}
+	}
+	return store.Draft{}, fmt.Errorf("draft not found")
+}
+
 func (f *fakeBackend) SetDraftHeroImage(siteID, draftID, name string) (store.Draft, error) {
 	for i := range f.drafts {
 		if f.drafts[i].SiteID == siteID && f.drafts[i].ID == draftID {

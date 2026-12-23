@@ -13,7 +13,7 @@ import (
 
 func (a *App) viewXSyncConfigSheet(pal macPalette, m *integrationsModalState) {
 	a.macSheet(&m.xModalOpen, macSheetProps{
-		Form:         []string{m.siteID, m.err, strconv.FormatBool(m.xAutoSync)},
+		Form:         []string{m.siteID, strconv.FormatBool(m.xAutoSync)},
 		Title:        a.t("int.x.modalTitle"),
 		Width:        500,
 		PrimaryText:  a.t("int.x.save"),
@@ -47,9 +47,7 @@ func (a *App) viewXSyncConfigSheet(pal macPalette, m *integrationsModalState) {
 			})
 			ui.Checkbox(bindValue(&m.xAutoSync, a.Refresh), a.t("int.x.autoSync")).Key("x-auto")
 		})
-		if m.err != "" {
-			ui.Text(m.err).Style(style.Font(macPlanetFont), style.FontSize(12), style.TextColor(pal.danger))
-		}
+		a.formError(&m.err)
 	}, func() {
 		if err := a.backend.ConfigureXSync(m.siteID, m.xAPIKey, m.xAPISecret, m.xAccessToken, m.xAccessSecret, m.xAutoSync); err != nil {
 			m.err = err.Error()
@@ -64,7 +62,7 @@ func (a *App) viewXSyncConfigSheet(pal macPalette, m *integrationsModalState) {
 
 func (a *App) viewTelegramConfigSheet(pal macPalette, m *integrationsModalState) {
 	a.macSheet(&m.tgModalOpen, macSheetProps{
-		Form:         []string{m.siteID, m.err},
+		Form:         []string{m.siteID},
 		Title:        a.t("int.tg.modalTitle"),
 		Width:        460,
 		PrimaryText:  a.t("int.tg.save"),
@@ -79,9 +77,7 @@ func (a *App) viewTelegramConfigSheet(pal macPalette, m *integrationsModalState)
 				a.bindText(&m.tgToken).input().Password(true).Key("tg-token").Style(style.AlignSelf(style.Stretch))
 			})
 		})
-		if m.err != "" {
-			ui.Text(m.err).Style(style.Font(macPlanetFont), style.FontSize(12), style.TextColor(pal.danger))
-		}
+		a.formError(&m.err)
 	}, func() {
 		if err := a.backend.ConfigureTelegram(m.siteID, strings.TrimSpace(m.tgChatID), strings.TrimSpace(m.tgToken)); err != nil {
 			m.err = err.Error()
@@ -97,6 +93,7 @@ func (a *App) viewTelegramConfigSheet(pal macPalette, m *integrationsModalState)
 
 func (a *App) viewAggregationConfigSheet(pal macPalette, m *integrationsModalState) {
 	a.macSheet(&m.aggModalOpen, macSheetProps{
+		Form:         []string{m.siteID},
 		Title:        a.t("int.agg.modalTitle"),
 		Width:        500,
 		PrimaryText:  a.t("int.agg.save"),
@@ -108,9 +105,7 @@ func (a *App) viewAggregationConfigSheet(pal macPalette, m *integrationsModalSta
 				a.bindText(&m.aggSources).area().Lines(6, 10).Key("agg-sources").Label(a.t("int.agg.sourcesField")).Style(style.AlignSelf(style.Stretch))
 			})
 		})
-		if m.err != "" {
-			ui.Text(m.err).Style(style.Font(macPlanetFont), style.FontSize(12), style.TextColor(pal.danger))
-		}
+		a.formError(&m.err)
 	}, func() {
 		if _, err := a.backend.UpdateSiteAggregation(m.siteID, m.aggSources); err != nil {
 			m.err = err.Error()
@@ -125,7 +120,7 @@ func (a *App) viewAggregationConfigSheet(pal macPalette, m *integrationsModalSta
 
 func (a *App) viewWeb3ConfigSheet(pal macPalette, m *integrationsModalState) {
 	a.macSheet(&m.web3ModalOpen, macSheetProps{
-		Form:         []string{m.siteID, m.err, strconv.FormatBool(m.web3Donate), strconv.FormatBool(m.web3Juicebox)},
+		Form:         []string{m.siteID, strconv.FormatBool(m.web3Donate), strconv.FormatBool(m.web3Juicebox)},
 		Title:        a.t("int.web3.modalTitle"),
 		Width:        520,
 		PrimaryText:  a.t("int.web3.save"),
@@ -160,9 +155,7 @@ func (a *App) viewWeb3ConfigSheet(pal macPalette, m *integrationsModalState) {
 				a.bindText(&m.web3Farcaster).area().Placeholder(`{"accountAssociation":{...}}`).Lines(3, 5).Key("w3-farcaster").Style(style.AlignSelf(style.Stretch))
 			})
 		})
-		if m.err != "" {
-			ui.Text(m.err).Style(style.Font(macPlanetFont), style.FontSize(12), style.TextColor(pal.danger))
-		}
+		a.formError(&m.err)
 	}, func() {
 		jbID := 0
 		if s := strings.TrimSpace(m.web3JuiceboxID); s != "" {

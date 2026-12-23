@@ -13,7 +13,7 @@ import (
 
 func (a *App) viewPlausibleConfigSheet(pal macPalette, m *integrationsModalState) {
 	a.macSheet(&m.plausibleModalOpen, macSheetProps{
-		Form:         []string{m.siteID, m.err},
+		Form:         []string{m.siteID},
 		Title:        a.t("int.srv.plausibleModal"),
 		Width:        480,
 		PrimaryText:  a.t("int.srv.savePlausible"),
@@ -46,9 +46,7 @@ func (a *App) viewPlausibleConfigSheet(pal macPalette, m *integrationsModalState
 				})
 			})
 		})
-		if m.err != "" {
-			ui.Text(m.err).Style(s.Font(macPlanetFont), s.FontSize(12), s.TextColor(pal.danger))
-		}
+		a.formError(&m.err)
 	}, func() {
 		if err := a.backend.ConfigurePlausibleAt(m.siteID, strings.TrimSpace(m.plausibleDomain), strings.TrimSpace(m.plausibleToken), strings.TrimSpace(m.plausibleScriptID), strings.TrimSpace(m.plausibleServer)); err != nil {
 			m.err = err.Error()
@@ -63,7 +61,7 @@ func (a *App) viewPlausibleConfigSheet(pal macPalette, m *integrationsModalState
 
 func (a *App) viewFilebaseConfigSheet(pal macPalette, m *integrationsModalState) {
 	a.macSheet(&m.filebaseModalOpen, macSheetProps{
-		Form:         []string{m.siteID, m.err},
+		Form:         []string{m.siteID},
 		Title:        a.t("int.srv.filebaseModal"),
 		Width:        460,
 		PrimaryText:  a.t("int.srv.saveFilebase"),
@@ -78,9 +76,7 @@ func (a *App) viewFilebaseConfigSheet(pal macPalette, m *integrationsModalState)
 				a.bindText(&m.filebaseToken).input().Password(true).Key("srv-fb-tok").Style(s.AlignSelf(s.Stretch))
 			})
 		})
-		if m.err != "" {
-			ui.Text(m.err).Style(s.Font(macPlanetFont), s.FontSize(12), s.TextColor(pal.danger))
-		}
+		a.formError(&m.err)
 	}, func() {
 		if err := a.backend.ConfigureService(m.siteID, "filebase", strings.TrimSpace(m.filebaseBucket), strings.TrimSpace(m.filebaseToken)); err != nil {
 			m.err = err.Error()
@@ -241,7 +237,7 @@ func (a *App) viewKinPinConfigSheet(pal macPalette, m *integrationsModalState) {
 		tokenPlaceholder = a.t("int.srv.kinpinTokenKeep")
 	}
 	a.macSheet(&m.kinpinModalOpen, macSheetProps{
-		Form:         []string{m.siteID, m.err, tokenPlaceholder, m.kinpinTestMsg, m.kinpinTestErr},
+		Form:         []string{m.siteID, tokenPlaceholder},
 		Title:        a.t("int.srv.kinpinModal"),
 		Width:        480,
 		PrimaryText:  a.t("int.srv.saveKinPin"),
@@ -295,16 +291,14 @@ func (a *App) viewKinPinConfigSheet(pal macPalette, m *integrationsModalState) {
 					}))
 				}
 			})
-			if m.kinpinTestMsg != "" {
-				ui.Text(m.kinpinTestMsg).Style(s.Font(macPlanetFont), s.FontSize(12), s.TextColor(pal.green))
-			}
-			if m.kinpinTestErr != "" {
-				ui.Text(m.kinpinTestErr).Style(s.Font(macPlanetFont), s.FontSize(12), s.TextColor(pal.danger))
-			}
+			a.dialogs.live(func() {
+				if m.kinpinTestMsg != "" {
+					ui.Text(m.kinpinTestMsg).Style(s.Font(macPlanetFont), s.FontSize(12), s.TextColor(pal.green))
+				}
+			})
+			a.formError(&m.kinpinTestErr)
 		})
-		if m.err != "" {
-			ui.Text(m.err).Style(s.Font(macPlanetFont), s.FontSize(12), s.TextColor(pal.danger))
-		}
+		a.formError(&m.err)
 	}, func() {
 		server := strings.TrimSpace(m.kinpinServer)
 		slug := strings.ToLower(strings.TrimSpace(m.kinpinSlug))
@@ -329,6 +323,7 @@ func (a *App) viewKinPinConfigSheet(pal macPalette, m *integrationsModalState) {
 
 func (a *App) viewPinnableConfigSheet(pal macPalette, m *integrationsModalState) {
 	a.macSheet(&m.pinnableModalOpen, macSheetProps{
+		Form:         []string{m.siteID},
 		Title:        a.t("int.srv.pinnableModal"),
 		Width:        460,
 		PrimaryText:  a.t("int.srv.savePinnable"),
@@ -337,12 +332,10 @@ func (a *App) viewPinnableConfigSheet(pal macPalette, m *integrationsModalState)
 	}, pal, func() {
 		macInsetCard(pal, func() {
 			macField("Pinnable Endpoint", "", pal, func() {
-				a.bindText(&m.pinnableEndpoint).input().Key("srv-pin-ep").Style(s.AlignSelf(s.Stretch))
+				a.bindText(&m.pinnableEndpoint).input().Label("Pinnable Endpoint").Key("srv-pin-ep").Style(s.AlignSelf(s.Stretch))
 			})
 		})
-		if m.err != "" {
-			ui.Text(m.err).Style(s.Font(macPlanetFont), s.FontSize(12), s.TextColor(pal.danger))
-		}
+		a.formError(&m.err)
 	}, func() {
 		if err := a.backend.ConfigurePinnable(m.siteID, strings.TrimSpace(m.pinnableEndpoint)); err != nil {
 			m.err = err.Error()

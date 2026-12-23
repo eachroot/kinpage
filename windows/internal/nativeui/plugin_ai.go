@@ -174,13 +174,14 @@ func (a *App) viewToolsAIConfigSheet() {
 	pal := a.pal
 	m := &a.toolsModal
 	a.macSheet(&m.aiModalOpen, macSheetProps{
-		Form:         append([]string{m.err, m.aiProbeMsg}, m.aiProbe.Models...),
+		Form:         []string{},
 		Title:        a.t("settings.ai.modalTitle"),
 		Width:        500,
 		PrimaryText:  a.t("tools.ai.saveBtn"),
 		CancelText:   a.t("common.cancel"),
 		CloseTooltip: a.t("common.close"),
 	}, pal, func() {
+		model := a.bindText(&m.aiModel)
 		macInsetCard(pal, func() {
 			ui.Row().Style(s.Gap(12), s.AlignSelf(s.Stretch)).Children(func() {
 				ui.Box().Style(s.Grow(1), s.MinWidth(0)).Children(func() {
@@ -190,7 +191,7 @@ func (a *App) viewToolsAIConfigSheet() {
 				})
 				ui.Box().Style(s.Grow(1), s.MinWidth(0)).Children(func() {
 					macField(a.t("tools.ai.modelField"), "", pal, func() {
-						a.bindText(&m.aiModel).input().Placeholder("llama3 / qwen2.5").Key("ai-model").Style(s.AlignSelf(s.Stretch))
+						model.input().Placeholder("llama3 / qwen2.5").Key("ai-model").Style(s.AlignSelf(s.Stretch))
 					})
 				})
 			})
@@ -200,9 +201,13 @@ func (a *App) viewToolsAIConfigSheet() {
 			ui.Row().Style(s.Gap(8), s.Wrap(true)).Children(func() {
 				macSecondaryButton("ai-probe", a.t("tools.ai.probeBtn"), pal).OnClick(a.action(func() {
 					a.probeAIService(m.aiBaseURL)
+					model.Set(m.aiModel)
 				}))
 			})
-			if len(m.aiProbe.Models) > 0 {
+			a.dialogs.live(func() {
+				if len(m.aiProbe.Models) == 0 {
+					return
+				}
 				ui.Row().Style(s.Gap(6), s.Wrap(true)).Children(func() {
 					for i, mdl := range m.aiProbe.Models {
 						if i >= 6 {
@@ -210,17 +215,19 @@ func (a *App) viewToolsAIConfigSheet() {
 						}
 						name := mdl
 						macSecondaryButton("ai-mdl-"+name, name, pal).OnClick(a.action(func() {
-							m.aiModel = name
+							model.Set(name)
 						}))
 					}
 				})
+			})
+		})
+		a.dialogs.live(func() {
+			if m.err != "" {
+				ui.Text(m.err).Style(s.Font(macPlanetFont), s.FontSize(12), s.TextColor(pal.danger))
+			} else if m.aiProbeMsg != "" {
+				ui.Text(m.aiProbeMsg).Style(s.Font(macPlanetFont), s.FontSize(12), s.TextColor(pal.prefsSecondary))
 			}
 		})
-		if m.err != "" {
-			ui.Text(m.err).Style(s.Font(macPlanetFont), s.FontSize(12), s.TextColor(pal.danger))
-		} else if m.aiProbeMsg != "" {
-			ui.Text(m.aiProbeMsg).Style(s.Font(macPlanetFont), s.FontSize(12), s.TextColor(pal.prefsSecondary))
-		}
 	}, func() {
 		cfg, err := a.backend.ConfigureAI(strings.TrimSpace(m.aiBaseURL), strings.TrimSpace(m.aiModel), strings.TrimSpace(m.aiToken))
 		if err != nil {

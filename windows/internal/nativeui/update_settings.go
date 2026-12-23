@@ -202,6 +202,7 @@ func (a *App) viewUpdateSettingsCard() {
 func (a *App) viewUpdateConfigSheet() {
 	m, pal := &a.updateSettings, a.pal
 	a.macSheet(&m.configOpen, macSheetProps{
+		Form:         []string{},
 		Title:        a.t("update.configure"),
 		Width:        500,
 		PrimaryText:  a.t("update.save"),
@@ -216,9 +217,7 @@ func (a *App) viewUpdateConfigSheet() {
 			a.bindText(&m.key).input().Key("update-key").Label(a.t("update.publicKey")).Style(s.AlignSelf(s.Stretch))
 		})
 		ui.Checkbox(bindValue(&m.auto, a.Refresh), a.t("update.autoCheck")).Key("update-on-start")
-		if m.configErr != "" {
-			ui.Text(m.configErr).Style(s.Font(macPlanetFont), s.FontSize(12), s.TextColor(pal.danger))
-		}
+		a.formError(&m.configErr)
 	}, func() {
 		info, err := a.backend.SaveUpdateSettings(strings.TrimSpace(m.feedURL), strings.TrimSpace(m.key), m.auto)
 		if err != nil {

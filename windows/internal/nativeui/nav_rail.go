@@ -152,21 +152,25 @@ func (a *App) viewNavRail() {
 				ui.Box().Style(s.Position(s.Absolute), s.Bottom(0), s.Right(0), s.Width(7), s.Height(7), s.Radius(3.5), s.Background(dotColor), s.BorderWidth(1.5), s.BorderColor(railBg))
 			})
 		})
-		ipfsBtn.OnClick(a.action(func() {
+		// Both popovers live in the rail. Refresh that pane without replacing
+		// the active editor and its inactive text controls.
+		ipfsBtn.OnClick(func() {
 			a.settingsPopoverOpen = false
 			a.ipfsModal.open = !a.ipfsModal.open
 			if a.ipfsModal.open {
 				a.refreshIPFSModal()
 			}
-		}))
+			a.Refresh()
+		})
 		settingsPlugin, pluginTab := a.pluginForSettingsTab(a.toolsModal.tab)
 		settingsActive := a.settingsPopoverOpen || (a.toolsModal.open && a.toolsModal.tab != toolsTabTrash &&
 			(!pluginTab || settingsPlugin.rail == pluginRailHidden))
 		settingsBtn := railBtn("sidebar-open-settings", lucide.Settings(), a.t("nav.settings"), a.t("nav.appSettings"), settingsActive)
-		settingsBtn.OnClick(a.action(func() {
+		settingsBtn.OnClick(func() {
 			a.ipfsModal.open = false
 			a.settingsPopoverOpen = !a.settingsPopoverOpen
-		}))
+			a.Refresh()
+		})
 	})
 	// Keep both popovers flush with the rail divider.
 	railPopover := func(open *bool, content func()) {

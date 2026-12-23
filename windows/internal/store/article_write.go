@@ -283,6 +283,9 @@ func (s *Store) saveArticleLocked(siteID, articleID, title, content, draftID str
 						return Article{}, errors.New("原文章附件已改变，请检查草稿")
 					}
 					article.Attachments = remaining
+					if article.HeroImage == name {
+						article.HeroImage = ""
+					}
 					if article.AudioFilename == name {
 						article.AudioFilename, article.AudioDuration, article.AudioByteLength = "", nil, nil
 						for _, item := range remaining {

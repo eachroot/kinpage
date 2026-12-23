@@ -29,6 +29,12 @@ type dialogStack struct {
 	force         bool
 }
 
+// Refresh a status or results area independently of the inputs around it.
+// The applied window state already defers changes during composition.
+func (stack *dialogStack) live(view func()) {
+	ui.DynamicOn(stack.window.Get, func(windowState) { view() })
+}
+
 func (a *App) formError(message *string) {
 	ui.DynamicOn(func() string {
 		a.dialogs.window.Get()

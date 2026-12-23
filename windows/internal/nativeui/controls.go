@@ -146,12 +146,19 @@ func emptyState(p emptyStateProps) {
 }
 
 func searchBar(value *textField, placeholder string) {
+	searchInput(value, placeholder, false)
+}
+
+func searchInput(value *textField, placeholder string, focus bool) {
 	colors := controlColors()
 	row := ui.Row().Style(s.MinHeight(24), s.Padding(0, 8, 0, 8), s.Radius(6), s.Align(s.Center), s.Gap(4), s.FontSize(12), s.TextColor(colors.text), s.Cursor(s.CursorText), ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 150 * time.Millisecond, Ease: controlEaseOut}, Colors: true, Shadow: true}))
 
 	row.Children(func() {
 		ui.Icon(lucide.Search()).Style(s.TextColor(colors.placeholder), s.NoShrink(true), s.Margin(0, 4, 0, 0))
 		input := value.attach(ui.TextInputBase(value.Signal)).Placeholder(placeholder).Style(s.Grow(1), s.PlaceholderColor(colors.placeholder)).FocusRing(false)
+		if focus {
+			input.AutoFocus()
+		}
 		ui.Show(func() bool { return value.Get() != "" }, func() {
 			clearButton := ui.ButtonBase().Label(controlLabel("Clear", "清除")).Style(s.Width(16), s.Height(16), s.Radius(8), s.Align(s.Center), s.Justify(s.Center), s.NoShrink(true), s.Cursor(s.CursorPointer), s.TextColor(colors.muted))
 			clearButton.Style(s.Hover(s.TextColor(colors.secondary)))

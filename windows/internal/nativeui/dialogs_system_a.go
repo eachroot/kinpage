@@ -54,6 +54,7 @@ func (a *App) openIPFSResourceModal() {
 func (a *App) viewOpenIPFSResourceSheet() {
 	pal := a.pal
 	a.macSheet(&a.openIPFSResOpen, macSheetProps{
+		Form:         []string{},
 		Title:        a.t("ipfs.openResourceTitle"),
 		Width:        480,
 		PrimaryText:  a.t("ipfs.openResourcePrimary"),
@@ -67,9 +68,7 @@ func (a *App) viewOpenIPFSResourceSheet() {
 					Label(a.t("ipfs.openResourceLabel")).Style(style.AlignSelf(style.Stretch))
 			})
 		})
-		if a.openIPFSResErr != "" {
-			ui.Text(a.openIPFSResErr).Style(style.Font(macPlanetFont), style.FontSize(12), style.TextColor(pal.danger))
-		}
+		a.formError(&a.openIPFSResErr)
 	}, func() {
 		if a.backend == nil {
 			return

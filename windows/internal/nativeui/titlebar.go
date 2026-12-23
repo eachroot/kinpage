@@ -147,13 +147,7 @@ func (a *App) viewListPaneHeader(title, subtitle string, isSubMode bool) {
 			if a.listSearchOpen {
 				searchLabel = a.t("filter.hideSearch")
 			}
-			m.Item(searchLabel).Shortcut(ui.Ctrl, ui.KeyF).OnClick(a.action(func() {
-				a.listSearchOpen = !a.listSearchOpen
-				if !a.listSearchOpen {
-					a.postSearchQuery = ""
-					a.subSearchQuery = ""
-				}
-			}))
+			m.Item(searchLabel).Shortcut(ui.Ctrl, ui.KeyF).OnClick(a.action(a.toggleListSearch))
 		})
 	})
 	hairlineH(pal)

@@ -736,8 +736,7 @@ func (a *App) openDraft(d store.Draft) {
 	a.editorTags = cloneTagsMap(d.Tags)
 	a.editorTagsDirty = false
 	a.newTagInput = ""
-	a.editorAttachments = append([]string(nil), d.Attachments...)
-	a.editorHeroImage = d.HeroImage
+	a.setEditorAttachments(d)
 	a.editorBuffer.Reset(d.Content)
 	a.clearStatus()
 }
@@ -813,8 +812,7 @@ func (a *App) saveCurrentDraft() bool {
 	a.savedSlug = draft.Slug
 	a.editorTags = cloneTagsMap(draft.Tags)
 	a.editorTagsDirty = false
-	a.editorAttachments = append([]string(nil), draft.Attachments...)
-	a.editorHeroImage = draft.HeroImage
+	a.setEditorAttachments(draft)
 	a.editorBuffer.MarkSaved()
 	i := slices.IndexFunc(a.drafts, func(item store.Draft) bool { return item.ID == draft.ID })
 	if i < 0 {
@@ -936,7 +934,7 @@ func (a *App) anyModalOpen() bool {
 		a.followModalOpen || a.editSubOpen || a.unfollowOpen ||
 		a.searchModalOpen || a.relatedModalOpen ||
 		a.siteSettings.open || a.siteSettings.removeConfirm ||
-		a.publishModal.open || a.ipfsModal.open || a.offlineModal.open ||
+		a.publishModal.open || a.offlineModal.open ||
 		a.openIPFSResOpen || a.foldersModal.open || a.removedSites.open ||
 		a.toolsModal.open || a.templatePreview.open
 }

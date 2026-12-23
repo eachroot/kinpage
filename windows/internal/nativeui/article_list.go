@@ -133,7 +133,7 @@ func (a *App) viewPostsPanel() {
 		if a.listSearchOpen {
 			ui.Row().Style(s.Padding(8, 10, 4, 10), s.Gap(4), s.Align(s.Center), s.NoShrink(true), s.AlignSelf(s.Stretch)).Children(func() {
 				ui.Box().Style(s.Grow(1), s.MinWidth(0)).Children(func() {
-					searchBar(filter, a.t("list.searchSitePlaceholder"))
+					searchInput(filter, a.t("list.searchSitePlaceholder"), filter.first)
 				})
 				toolbarIconBtn("posts-filter-close", lucide.X(), a.t("list.closeFilter")).OnClick(a.action(func() {
 					a.listSearchOpen = false

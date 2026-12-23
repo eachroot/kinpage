@@ -404,12 +404,13 @@ func (a *App) macThreeActionSheet(open *bool, title, message, cancelText, second
 		Title:      title,
 		Width:      420,
 		HideFooter: true,
+		OnCancel:   func() { action(0) },
 	}, pal, func() {
 		if message != "" {
 			ui.Text(message).Style(s.Font(macPlanetFont), s.FontSize(13), s.TextColor(pal.secondary))
 		}
 		ui.Row().Style(s.Padding(8, 0, 0, 0), s.Gap(8), s.Align(s.Center), s.Justify(s.End), s.AlignSelf(s.Stretch)).Children(func() {
-			macSecondaryButton("sheet3-cancel-"+title, cancelText, pal).OnClick(a.action(func() {
+			macSecondaryButton("sheet3-cancel-"+title, cancelText, pal).AutoFocus().OnClick(a.action(func() {
 				*open = false
 				action(0)
 			}))

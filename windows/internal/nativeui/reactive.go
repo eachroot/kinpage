@@ -66,8 +66,10 @@ func (a *App) bindText(field *string, changed ...func()) *textField {
 	if a.textFields == nil {
 		a.textFields = make(map[*string]*textField)
 	}
-	next := &textField{composing: a.composing, first: a.textFields[field] == nil}
-	if prev := a.textFields[field]; prev != nil && prev.Peek() == *field {
+	prev := a.textFields[field]
+	// List filters are bound even while their search input is hidden.
+	next := &textField{composing: a.composing, first: prev == nil || prev.control == nil}
+	if prev != nil && prev.Peek() == *field {
 		next.Signal = prev.Signal
 		// Restore the selection when an explicit action changes the
 		// contents of the metadata popover.

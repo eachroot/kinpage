@@ -265,7 +265,7 @@ func (a *App) viewSubscriptionItemsList() {
 		if a.listSearchOpen {
 			ui.Row().Style(style.Padding(8, 10, 4, 10), style.Gap(4), style.Align(style.Center), style.NoShrink(true), style.AlignSelf(style.Stretch)).Children(func() {
 				ui.Box().Style(style.Grow(1), style.MinWidth(0)).Children(func() {
-					searchBar(query, a.t("list.searchSubPlaceholder"))
+					searchInput(query, a.t("list.searchSubPlaceholder"), query.first)
 				})
 				toolbarIconBtn("sub-filter-close", lucide.X(), a.t("list.closeFilter")).OnClick(a.action(func() {
 					a.listSearchOpen = false
@@ -408,6 +408,7 @@ func (a *App) viewFollowModal() {
 		primary = ""
 	}
 	a.macSheet(&a.followModalOpen, macSheetProps{
+		Form:         []string{primary},
 		Title:        a.t("dialog.follow.title"),
 		Width:        440,
 		PrimaryText:  primary,
@@ -420,8 +421,8 @@ func (a *App) viewFollowModal() {
 		})).Key("follow-addr").Label(a.t("dialog.follow.label")).Style(style.AlignSelf(style.Stretch)).Disabled(pending)
 		if pending {
 			ui.Text(a.t("dialog.subFetching")).Style(style.Font(macPlanetFont), style.FontSize(12), style.TextColor(pal.muted))
-		} else if a.followErr != "" {
-			ui.Text(a.followErr).Style(style.Font(macPlanetFont), style.FontSize(12), style.TextColor(pal.danger))
+		} else {
+			a.formError(&a.followErr)
 		}
 	}, func() {
 		a.submitFollow()
@@ -470,7 +471,7 @@ func (a *App) viewEditSubscriptionModal() {
 		primary = ""
 	}
 	a.macSheet(&a.editSubOpen, macSheetProps{
-		Form:         []string{primary, a.editSubErr},
+		Form:         []string{primary},
 		Title:        a.t("dialog.editSub.title"),
 		Width:        460,
 		PrimaryText:  primary,
@@ -487,8 +488,8 @@ func (a *App) viewEditSubscriptionModal() {
 		})
 		if pending {
 			ui.Text(a.t("dialog.subFetching")).Style(style.Font(macPlanetFont), style.FontSize(12), style.TextColor(pal.muted))
-		} else if a.editSubErr != "" {
-			ui.Text(a.editSubErr).Style(style.Font(macPlanetFont), style.FontSize(12), style.TextColor(pal.danger))
+		} else {
+			a.formError(&a.editSubErr)
 		}
 	}, func() {
 		a.submitSubscriptionEdit()
@@ -569,6 +570,7 @@ func (a *App) runGlobalSearch() {
 func (a *App) viewGlobalSearchModal() {
 	pal := a.pal
 	a.macSheet(&a.searchModalOpen, macSheetProps{
+		Form:         []string{},
 		Title:        a.t("dialog.search.title"),
 		Width:        560,
 		CancelText:   a.t("common.close"),
@@ -582,32 +584,35 @@ func (a *App) viewGlobalSearchModal() {
 				a.runGlobalSearch()
 			}))
 		})
-		if a.searchErr != "" {
-			ui.Text(a.searchErr).Style(style.Font(macPlanetFont), style.FontSize(12), style.TextColor(pal.danger))
-		}
-		a.scrollView(scrollKey{panel: "search"}).Style(style.Height(300), style.AlignSelf(style.Stretch)).Children(func() {
-			ui.Column().Style(style.Gap(4)).Children(func() {
-				if len(a.searchResults) == 0 {
-					ui.Text(a.t("dialog.search.hint")).Style(style.Font(macPlanetFont), style.FontSize(12), style.TextColor(pal.muted))
-				}
-				for i, r := range a.searchResults {
-					res := r
-					label := fmt.Sprintf("%s  ·  %s", a.fallbackTitle(res.Title), a.fallbackTitle(res.SourceName))
-					interactiveRow(fmt.Sprintf("search-res-%d", i), label, pal.subtle, pal.hover, pal.active).
-						Style(style.Radius(6), style.Padding(8, 10, 8, 10)).
-						Children(func() {
-							ui.Column().Style(style.Gap(2), style.Grow(1), style.MinWidth(0)).Children(func() {
-								ui.Text(label).Style(style.Font(macPlanetFont), style.FontSize(13), style.FontWeight(500), style.TextColor(pal.ink), style.MaxLines(1), style.Ellipsis("…"))
-								if strings.TrimSpace(res.Snippet) != "" {
-									ui.Text(res.Snippet).Style(style.Font(macPlanetFont), style.FontSize(11.5), style.TextColor(pal.muted), style.MaxLines(2), style.Ellipsis("…"))
-								}
-							})
-						}).OnClick(a.action(func() {
-						a.searchModalOpen = false
-						a.jumpToSearchResult(res)
-					}))
-				}
-			})
+		a.formError(&a.searchErr)
+		a.dialogs.live(a.viewSearchResults)
+	})
+}
+
+func (a *App) viewSearchResults() {
+	pal := a.pal
+	a.scrollView(scrollKey{panel: "search"}).Style(style.Height(300), style.AlignSelf(style.Stretch)).Children(func() {
+		ui.Column().Style(style.Gap(4)).Children(func() {
+			if len(a.searchResults) == 0 {
+				ui.Text(a.t("dialog.search.hint")).Style(style.Font(macPlanetFont), style.FontSize(12), style.TextColor(pal.muted))
+			}
+			for i, r := range a.searchResults {
+				res := r
+				label := fmt.Sprintf("%s  ·  %s", a.fallbackTitle(res.Title), a.fallbackTitle(res.SourceName))
+				interactiveRow(fmt.Sprintf("search-res-%d", i), label, pal.subtle, pal.hover, pal.active).
+					Style(style.Radius(6), style.Padding(8, 10, 8, 10)).
+					Children(func() {
+						ui.Column().Style(style.Gap(2), style.Grow(1), style.MinWidth(0)).Children(func() {
+							ui.Text(label).Style(style.Font(macPlanetFont), style.FontSize(13), style.FontWeight(500), style.TextColor(pal.ink), style.MaxLines(1), style.Ellipsis("…"))
+							if strings.TrimSpace(res.Snippet) != "" {
+								ui.Text(res.Snippet).Style(style.Font(macPlanetFont), style.FontSize(11.5), style.TextColor(pal.muted), style.MaxLines(2), style.Ellipsis("…"))
+							}
+						})
+					}).OnClick(a.action(func() {
+					a.searchModalOpen = false
+					a.jumpToSearchResult(res)
+				}))
+			}
 		})
 	})
 }

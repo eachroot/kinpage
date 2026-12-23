@@ -17,7 +17,7 @@ func (a *App) viewDeployConfigSheet(pal macPalette, m *integrationsModalState) {
 	existing := m.deployInfos[kind]
 	isCloudflare := kind == "cloudflare"
 	a.macSheet(&m.deployModalOpen, macSheetProps{
-		Form:         []string{m.siteID, kind, m.err, strconv.FormatBool(existing.Configured), strconv.FormatBool(m.deployAuto), strconv.FormatBool(m.deployDelete)},
+		Form:         []string{m.siteID, kind, strconv.FormatBool(existing.Configured)},
 		Title:        a.tf("int.deploy.modalTitle", label),
 		Width:        500,
 		PrimaryText:  a.t("int.deploy.save"),
@@ -62,9 +62,7 @@ func (a *App) viewDeployConfigSheet(pal macPalette, m *integrationsModalState) {
 				}
 			})
 		})
-		if m.err != "" {
-			ui.Text(m.err).Style(s.Font(macPlanetFont), s.FontSize(12), s.TextColor(pal.danger))
-		}
+		a.formError(&m.err)
 	}, func() {
 		if err := a.backend.ConfigureDeployment(m.siteID, kind, strings.TrimSpace(m.deployName), strings.TrimSpace(m.deployServer), strings.TrimSpace(m.deployToken), m.deployAuto, m.deployDelete); err != nil {
 			m.err = err.Error()

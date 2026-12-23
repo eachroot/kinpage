@@ -142,7 +142,7 @@ func (a *App) refreshToolsTab(tab int) {
 func (a *App) viewToolsModal() {
 	pal := a.pal
 	m := &a.toolsModal
-	a.macPreferencesWindow(&m.open, 960, 680, pal, nil, func() {
+	a.macPreferencesWindow(&m.open, 960, 680, pal, []string{}, func() {
 		ui.Row().Style(style.Width(style.Fill), style.Height(style.Fill), style.Background(pal.prefsCanvas)).Children(func() {
 			query := a.bindText(&m.search, func() {
 				if strings.TrimSpace(m.search) != "" {
@@ -150,11 +150,26 @@ func (a *App) viewToolsModal() {
 					m.highlightID = ""
 				}
 			})
+			// Keep search mounted while navigation, plugin status and results
+			// update. Logs and AI have their own text inputs within the pane.
+			type section struct {
+				query            string
+				tab              int
+				action, revision uint64
+			}
+			current := func() section {
+				state := a.dialogs.window.Get()
+				part := section{query.Get(), m.tab, state.action, state.revision}
+				if m.tab == toolsTabLogs || m.tab == toolsTabAI {
+					part.revision = 0
+				}
+				return part
+			}
 			// Left 232px grouped sidebar navigation with search bar.
 			ui.Column().Style(style.Width(232), style.NoShrink(true), style.AlignSelf(style.Stretch), style.Background(pal.prefsSidebar), style.Padding(16, 10, 14, 10), style.Gap(10)).Children(func() {
 				ui.Text(a.t("settings.globalTitle")).Style(style.Font(macPlanetFont), style.FontSize(15), style.FontWeight(600), style.TextColor(pal.prefsInk), style.Padding(0, 8, 2, 8))
 				searchBar(query, a.t("settings.searchPlaceholder"))
-				ui.DynamicOn(query.Get, func(_ string) {
+				ui.DynamicOn(current, func(section) {
 					if m.returnSearch != "" && strings.TrimSpace(m.search) == "" {
 						macSettingsReturnButton("tools-return-search", a.t("settings.search.return"), pal).OnClick(a.action(func() {
 							m.search = m.returnSearch
@@ -252,7 +267,7 @@ func (a *App) viewToolsModal() {
 			ui.Box().Style(style.Width(0.5), style.AlignSelf(style.Stretch), style.Background(pal.prefsCardBorder))
 			// Right form pane + header + footer.
 			ui.Column().Style(style.Grow(1), style.MinWidth(0), style.AlignSelf(style.Stretch), style.Background(pal.prefsCanvas)).Children(func() {
-				ui.DynamicOn(query.Get, func(_ string) {
+				ui.DynamicOn(current, func(section) {
 					tabTitles := map[int]string{
 						toolsTabGeneral:  a.t("settings.tabGeneral"),
 						toolsTabDataRepo: a.t("settings.tabDataRepo"),
@@ -543,6 +558,7 @@ func (a *App) viewToolsFolderAddSheet() {
 	m := &a.toolsModal
 	fm := &a.foldersModal
 	a.macSheet(&m.folderModalOpen, macSheetProps{
+		Form:         []string{},
 		Title:        a.t("settings.folders.modalTitle"),
 		Width:        440,
 		PrimaryText:  a.t("common.add"),
@@ -555,9 +571,7 @@ func (a *App) viewToolsFolderAddSheet() {
 			})
 			ui.Checkbox(bindValue(&fm.autoPublish, a.Refresh), a.t("dialog.folders.autoPublish")).Key("folder-sheet-auto")
 		})
-		if fm.err != "" {
-			ui.Text(fm.err).Style(style.Font(macPlanetFont), style.FontSize(12), style.TextColor(pal.danger))
-		}
+		a.formError(&fm.err)
 	}, func() {
 		if _, err := a.backend.AddPublishedFolder(context.Background(), strings.TrimSpace(fm.newName), fm.autoPublish); err != nil {
 			fm.err = err.Error()
@@ -720,6 +734,7 @@ func (a *App) viewToolsKeyImportSheet() {
 	pal := a.pal
 	m := &a.toolsModal
 	a.macSheet(&m.keyModalOpen, macSheetProps{
+		Form:         []string{},
 		Title:        a.t("settings.keys.modalTitle"),
 		Width:        440,
 		PrimaryText:  a.t("tools.keys.importBtn"),
@@ -728,12 +743,10 @@ func (a *App) viewToolsKeyImportSheet() {
 	}, pal, func() {
 		macInsetCard(pal, func() {
 			macField(a.t("tools.keys.importPlaceholder"), "", pal, func() {
-				a.bindText(&m.importKeyName).initialInput().Placeholder(a.t("tools.keys.importPlaceholder")).Key("key-imp-name").Style(style.AlignSelf(style.Stretch))
+				a.bindText(&m.importKeyName).initialInput().Placeholder(a.t("tools.keys.importPlaceholder")).Label(a.t("tools.keys.importPlaceholder")).Key("key-imp-name").Style(style.AlignSelf(style.Stretch))
 			})
 		})
-		if m.err != "" {
-			ui.Text(m.err).Style(style.Font(macPlanetFont), style.FontSize(12), style.TextColor(pal.danger))
-		}
+		a.formError(&m.err)
 	}, func() {
 		name := strings.TrimSpace(m.importKeyName)
 		if name == "" {

@@ -39,7 +39,19 @@ func renderMarkdown[V ui.StringValue](a *App, key string, src V, loadImage func(
 		opts.Theme = darkMarkdown
 	}
 	opts.LoadImage = loadImage
-	root.Children(func() { markdown.View(src, opts) })
+	var view *markdown.ViewElement
+	opts.OnLink = func(dest string) {
+		if strings.HasPrefix(dest, "#") {
+			if !a.scrollReaderAnchor(dest, ui.Untrack(c.Preferences).ReduceMotion) {
+				view.ScrollToAnchor(dest)
+			}
+		} else if a.NavigateInternalLink(dest) {
+			a.Refresh()
+		} else if ui.SafeToOpen(dest) {
+			c.OpenURL(dest)
+		}
+	}
+	root.Children(func() { view = markdown.View(src, opts) })
 }
 
 // MyGo 1.0 applies the paragraph line height to the heading font too.

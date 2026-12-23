@@ -131,9 +131,7 @@ func (a *App) viewEditorMetadata(slug *textField) {
 							}
 							for _, p := range presets {
 								m.Item(p.label).OnClick(a.action(func() {
-									if a.backend != nil && a.selectedSiteID != "" && a.activeDraftID != "" {
-										a.compressDraftVideo(name, p.id, p.label)
-									}
+									a.compressDraftVideo(name, p.id, p.label)
 								}))
 							}
 						})
@@ -166,14 +164,37 @@ func (a *App) addEditorTag() {
 	a.clearStatus()
 }
 
-func (a *App) addDraftAttachment() {
-	if a.backend == nil || a.selectedSiteID == "" {
-		return
-	}
-	if a.activeDraftID == "" {
-		if !a.saveCurrentDraft() {
-			return
+func (a *App) ensureAttachmentDraft() bool {
+	return a.editing && a.backend != nil && a.selectedSiteID != "" && (a.activeDraftID != "" || a.saveCurrentDraft())
+}
+
+func (a *App) originalAttachments() []string {
+	if a.activeArticleID != "" {
+		for _, article := range a.articles {
+			if article.ID == a.activeArticleID && article.SiteID == a.selectedSiteID {
+				return article.Attachments
+			}
 		}
+	}
+	return nil
+}
+
+// A draft owns only the new files. Inherited files stay with the article
+// until publication commits the draft's removal list.
+func (a *App) setEditorAttachments(draft store.Draft) {
+	a.editorAttachments = nil
+	for _, name := range a.originalAttachments() {
+		if !slices.Contains(draft.RemovedAttachments, name) {
+			a.editorAttachments = append(a.editorAttachments, name)
+		}
+	}
+	a.editorAttachments = append(a.editorAttachments, draft.Attachments...)
+	a.editorHeroImage = draft.HeroImage
+}
+
+func (a *App) addDraftAttachment() {
+	if !a.ensureAttachmentDraft() {
+		return
 	}
 	draft, err := a.backend.AddDraftAttachment(context.Background(), a.selectedSiteID, a.activeDraftID)
 	if err != nil {
@@ -183,30 +204,34 @@ func (a *App) addDraftAttachment() {
 	if draft.ID == "" {
 		return
 	}
-	a.editorAttachments = append([]string(nil), draft.Attachments...)
-	a.editorHeroImage = draft.HeroImage
+	a.setEditorAttachments(draft)
 	a.Reload()
 	a.setStatus(a.t("status.attUpdated"))
 }
 
 func (a *App) removeDraftAttachment(name string) {
-	if a.backend == nil || a.selectedSiteID == "" || a.activeDraftID == "" {
+	if !a.ensureAttachmentDraft() {
 		return
 	}
-	draft, err := a.backend.RemoveDraftAttachment(a.selectedSiteID, a.activeDraftID, name)
+	var draft store.Draft
+	var err error
+	if slices.Contains(a.originalAttachments(), name) {
+		draft, err = a.backend.SetDraftExistingAttachmentRemoved(a.selectedSiteID, a.activeDraftID, name, true)
+	} else {
+		draft, err = a.backend.RemoveDraftAttachment(a.selectedSiteID, a.activeDraftID, name)
+	}
 	if err != nil {
 		a.setError(a.tf("status.removeAttErr", err.Error()))
 		return
 	}
 	a.cancelDraftVideoCompression(a.selectedSiteID, a.activeDraftID, name)
-	a.editorAttachments = append([]string(nil), draft.Attachments...)
-	a.editorHeroImage = draft.HeroImage
+	a.setEditorAttachments(draft)
 	a.Reload()
 	a.setStatus(a.tf("status.attRemoved", name))
 }
 
 func (a *App) setDraftHeroImage(name string) {
-	if a.backend == nil || a.selectedSiteID == "" || a.activeDraftID == "" {
+	if !a.ensureAttachmentDraft() {
 		return
 	}
 	draft, err := a.backend.SetDraftHeroImage(a.selectedSiteID, a.activeDraftID, name)
@@ -214,7 +239,7 @@ func (a *App) setDraftHeroImage(name string) {
 		a.setError(a.tf("status.setHeroErr", err.Error()))
 		return
 	}
-	a.editorHeroImage = draft.HeroImage
+	a.setEditorAttachments(draft)
 	a.Reload()
 	if name == "" {
 		a.setStatus(a.t("status.heroUnset"))
@@ -255,13 +280,8 @@ func (a *App) insertAttachmentMarkdownList(names []string) {
 }
 
 func (a *App) handleEditorDroppedFiles(paths []string) {
-	if !a.editing || a.backend == nil || a.selectedSiteID == "" || len(paths) == 0 {
+	if len(paths) == 0 || !a.ensureAttachmentDraft() {
 		return
-	}
-	if a.activeDraftID == "" {
-		if !a.saveCurrentDraft() {
-			return
-		}
 	}
 	draft, added, err := a.backend.AddDraftAttachmentsFromPaths(a.selectedSiteID, a.activeDraftID, paths)
 	if err != nil {
@@ -271,8 +291,7 @@ func (a *App) handleEditorDroppedFiles(paths []string) {
 	if len(added) == 0 {
 		return
 	}
-	a.editorAttachments = append([]string(nil), draft.Attachments...)
-	a.editorHeroImage = draft.HeroImage
+	a.setEditorAttachments(draft)
 	a.insertAttachmentMarkdownList(added)
 	a.Reload()
 	a.setStatus(a.tf("status.attDropped", len(added)))

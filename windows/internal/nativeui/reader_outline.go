@@ -3,12 +3,14 @@ package nativeui
 import (
 	"fmt"
 	"math"
+	"net/url"
 	"regexp"
 	"strings"
 	"unicode"
 
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+	"github.com/egoist/mygo/ui/markdown"
 
 	"windows/internal/lucide"
 	"windows/internal/store"
@@ -255,6 +257,42 @@ func (a *App) viewReaderSideButtons(pal macPalette) {
 	})
 }
 
+// Each section has its own Markdown view. Use the reader's measured outline
+// when a link names a heading in another section.
+func (a *App) scrollReaderAnchor(fragment string, reduceMotion bool) bool {
+	if a.mode != viewSite || a.editing || a.readerDocument == nil {
+		return false
+	}
+	name, err := url.PathUnescape(strings.TrimPrefix(fragment, "#"))
+	if err != nil || name == "" {
+		return false
+	}
+	seen := make(map[string]int)
+	for i, h := range a.readerDocument.headings {
+		base := markdown.Slug(h.Title)
+		anchor := base
+		for _, used := seen[anchor]; used; _, used = seen[anchor] {
+			seen[base]++
+			anchor = fmt.Sprintf("%s-%d", base, seen[base])
+		}
+		seen[anchor] = 0
+		if strings.EqualFold(anchor, name) {
+			a.scrollToReaderHeading(i, a.readerDocument.headings, reduceMotion)
+			return true
+		}
+	}
+	return false
+}
+
+func (a *App) scrollToReaderHeading(idx int, headings []readerHeading, reduceMotion bool) {
+	targetY := max(0, a.readerHeadingTargetY(idx, headings)-16)
+	if reduceMotion {
+		a.readerScroll.ScrollTo(0, targetY)
+	} else {
+		a.readerScroll.ScrollTo(0, targetY, ui.Animation{Duration: motionEnterDuration, Ease: motionEaseOut})
+	}
+}
+
 func (a *App) viewReaderOutlinePanel(art *store.Article, headings []readerHeading, pal macPalette) {
 	c := ui.Current()
 	activeIdx := ui.NewMemo(func() int { return a.activeOutlineHeadingIndex(headings) })
@@ -314,15 +352,7 @@ func (a *App) viewReaderOutlinePanel(art *store.Article, headings []readerHeadin
 						})
 					})
 					row.OnClick(func() {
-						targetY := a.readerHeadingTargetY(idx, headings) - 16
-						if targetY < 0 {
-							targetY = 0
-						}
-						if ui.Untrack(c.Preferences).ReduceMotion {
-							a.readerScroll.ScrollTo(0, targetY)
-						} else {
-							a.readerScroll.ScrollTo(0, targetY, ui.Animation{Duration: motionEnterDuration, Ease: motionEaseOut})
-						}
+						a.scrollToReaderHeading(idx, headings, ui.Untrack(c.Preferences).ReduceMotion)
 					})
 				}
 			})

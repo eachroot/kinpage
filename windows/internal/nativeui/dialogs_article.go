@@ -33,29 +33,24 @@ func (a *App) viewUnsavedDialog() {
 		a.t("dialog.unsaved.title"),
 		a.t("dialog.unsaved.message"),
 		a.t("common.cancel"), a.t("dialog.unsaved.discard"), a.t("dialog.unsaved.saveAndContinue"), a.pal, func(result int) {
+			// Every dismissal consumes the request, including a failed save.
+			act := a.pendingNavAction
+			a.pendingNavAction = nil
 			switch result {
 			case 1:
 				a.editorBuffer.MarkSaved()
 				a.savedTitle = a.editorTitle
 				a.savedSlug = a.editorSlug
 				a.editorTagsDirty = false
-				act := a.pendingNavAction
-				a.pendingNavAction = nil
-				if act != nil {
-					act()
-				}
 			case 2:
-				if a.saveCurrentDraft() {
-					act := a.pendingNavAction
-					a.pendingNavAction = nil
-					if act != nil {
-						act()
-					}
+				if !a.saveCurrentDraft() {
+					return
 				}
 			default:
-				if !a.unsavedDialogOpen {
-					a.pendingNavAction = nil
-				}
+				return
+			}
+			if act != nil {
+				act()
 			}
 		})
 }
@@ -82,7 +77,7 @@ func (a *App) openArticleSettings(art store.Article) {
 func (a *App) viewArticleSettingsModal() {
 	pal := a.pal
 	a.macSheet(&a.articleSettingsOpen, macSheetProps{
-		Form:         []string{a.articleSettingsID, a.articleSettingsErr, strconv.Itoa(a.articleSettingsType), strconv.FormatBool(a.articleSettingsInNav)},
+		Form:         []string{a.articleSettingsID, strconv.Itoa(a.articleSettingsType), strconv.FormatBool(a.articleSettingsInNav)},
 		Title:        a.t("dialog.articleSettings.title"),
 		Width:        480,
 		PrimaryText:  a.t("dialog.articleSettings.save"),
@@ -118,9 +113,7 @@ func (a *App) viewArticleSettingsModal() {
 				})
 			})
 		})
-		if a.articleSettingsErr != "" {
-			ui.Text(a.articleSettingsErr).Style(style.Font(macPlanetFont), style.FontSize(12), style.TextColor(pal.danger))
-		}
+		a.formError(&a.articleSettingsErr)
 	}, func() {
 		weight := 0
 		if w := strings.TrimSpace(a.articleSettingsWeight); w != "" {
@@ -361,7 +354,7 @@ func (a *App) viewQuickPostModal() {
 		return
 	}
 	var activeSites []store.Site
-	options := []string{a.quickPostSiteID, a.quickPostAttachmentName, a.quickPostErr}
+	options := []string{a.quickPostSiteID, a.quickPostAttachmentName}
 	for _, s := range a.sites {
 		if !s.Archived {
 			activeSites = append(activeSites, s)
@@ -431,9 +424,7 @@ func (a *App) viewQuickPostModal() {
 				})
 			}
 		})
-		if a.quickPostErr != "" {
-			ui.Text(a.quickPostErr).Style(style.Font(macPlanetFont), style.FontSize(12), style.TextColor(pal.danger))
-		}
+		a.formError(&a.quickPostErr)
 	}, func() {
 		if strings.TrimSpace(a.quickPostTitle) == "" && strings.TrimSpace(a.quickPostContent) == "" && a.quickPostAttachmentName == "" {
 			a.quickPostErr = a.t("dialog.quickPost.emptyErr")

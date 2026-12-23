@@ -134,6 +134,7 @@ type Backend interface {
 	AddDraftAttachment(ctx context.Context, siteID, draftID string) (store.Draft, error)
 	AddDraftAttachmentsFromPaths(siteID, draftID string, paths []string) (store.Draft, []string, error)
 	RemoveDraftAttachment(siteID, draftID, name string) (store.Draft, error)
+	SetDraftExistingAttachmentRemoved(siteID, draftID, name string, removed bool) (store.Draft, error)
 	SetDraftHeroImage(siteID, draftID, name string) (store.Draft, error)
 	CompressDraftVideo(siteID, draftID, name, preset string) (store.Draft, error)
 	SetArticlePinned(siteID, articleID string, pinned bool) (store.Article, error)

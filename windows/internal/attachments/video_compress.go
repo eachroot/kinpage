@@ -23,11 +23,20 @@ func CompressDraftVideoContext(parent context.Context, root string, library *sto
 	if !validName(name) || attachmentKind(name) != "video" {
 		return store.Draft{}, errors.New("只能压缩视频附件")
 	}
-	_, draft, _, err := library.DraftSnapshot(siteID, draftID)
+	site, draft, article, err := library.DraftSnapshot(siteID, draftID)
 	if err != nil {
 		return store.Draft{}, err
 	}
-	input, err := OpenDraftAttachment(root, draft, name)
+	inherited := !slices.Contains(draft.Attachments, name)
+	var input *os.File
+	if inherited {
+		if slices.Contains(draft.RemovedAttachments, name) {
+			return store.Draft{}, errors.New("视频附件已移除")
+		}
+		input, err = OpenRegistered(root, site, article, name)
+	} else {
+		input, err = OpenDraftAttachment(root, draft, name)
+	}
 	if err != nil {
 		return store.Draft{}, err
 	}
@@ -36,12 +45,20 @@ func CompressDraftVideoContext(parent context.Context, root string, library *sto
 	if err := errors.Join(err, input.Close()); err != nil {
 		return store.Draft{}, err
 	}
-	tmp, err := os.CreateTemp(filepath.Dir(srcPath), ".compress-*.mp4")
+	dir, err := managedDir(root, "draft-attachments", siteID, draftID, true)
+	if err != nil {
+		return store.Draft{}, err
+	}
+	tmp, err := os.CreateTemp(dir, "compressed-*.mp4")
 	if err != nil {
 		return store.Draft{}, err
 	}
 	tmpPath := tmp.Name()
-	defer os.Remove(tmpPath)
+	defer func() {
+		if tmpPath != "" {
+			_ = os.Remove(tmpPath)
+		}
+	}()
 	if err := tmp.Close(); err != nil {
 		return store.Draft{}, err
 	}
@@ -58,16 +75,32 @@ func CompressDraftVideoContext(parent context.Context, root string, library *sto
 	if err := ctx.Err(); err != nil {
 		return store.Draft{}, err
 	}
-	_, draft, _, err = library.DraftSnapshot(siteID, draftID)
-	if err != nil || !slices.Contains(draft.Attachments, name) {
-		return store.Draft{}, errors.New("视频附件已移除")
-	}
 	current, err := os.Lstat(srcPath)
 	if err != nil || !os.SameFile(original, current) || original.Size() != current.Size() || !original.ModTime().Equal(current.ModTime()) {
 		return store.Draft{}, errors.New("视频附件已更改，请重新压缩")
 	}
+	if inherited {
+		// An inherited file is still in use by the published article. Keep
+		// the output private and switch both references at publication.
+		replacement := filepath.Base(tmpPath)
+		if err := library.BeginDraftAttachment(siteID, draftID, replacement); err != nil {
+			return store.Draft{}, err
+		}
+		draft, err = library.ReplaceInheritedVideo(siteID, draftID, name, replacement)
+		if err != nil {
+			CleanupDraftFiles(root, library)
+			return store.Draft{}, err
+		}
+		tmpPath = ""
+		return draft, nil
+	}
+	_, draft, _, err = library.DraftSnapshot(siteID, draftID)
+	if err != nil || !slices.Contains(draft.Attachments, name) {
+		return store.Draft{}, errors.New("视频附件已移除")
+	}
 	if err := os.Rename(tmpPath, srcPath); err != nil {
 		return store.Draft{}, err
 	}
+	tmpPath = ""
 	return draft, nil
 }

@@ -109,14 +109,8 @@ func (a *App) renderWindow(dark bool) {
 				}
 			})
 		}
-		if a.mode != viewOverview {
-			a.shortcut(ui.Ctrl, ui.KeyF, func() {
-				a.listSearchOpen = !a.listSearchOpen
-				if !a.listSearchOpen {
-					a.postSearchQuery = ""
-					a.subSearchQuery = ""
-				}
-			})
+		if a.mode != viewOverview && a.mode != viewPlugin {
+			a.shortcut(ui.Ctrl, ui.KeyF, a.toggleListSearch)
 		}
 		if a.listSearchOpen {
 			a.shortcut(0, ui.KeyEscape, func() {
@@ -183,6 +177,17 @@ func (a *App) renderWindow(dark bool) {
 	}
 }
 
+func (a *App) toggleListSearch() {
+	a.listSearchOpen = !a.listSearchOpen
+	if a.listSearchOpen {
+		a.postsCollapsed = false
+		a.editorFocus.Set("")
+	} else {
+		a.postSearchQuery = ""
+		a.subSearchQuery = ""
+	}
+}
+
 func (a *App) viewDashboardPane() {
 	a.viewDashboardToolbar()
 	a.viewDashboard()
@@ -220,7 +225,7 @@ func (a *App) viewDialogs() {
 func (a *App) viewCreateSiteModal() {
 	pal := a.pal
 	a.macSheet(&a.createSiteOpen, macSheetProps{
-		Form:         []string{a.createSiteError},
+		Form:         []string{},
 		Title:        a.t("dialog.createSite.title"),
 		Width:        440,
 		PrimaryText:  a.t("common.create"),
@@ -229,9 +234,7 @@ func (a *App) viewCreateSiteModal() {
 	}, pal, func() {
 		a.bindText(&a.newSiteName).initialInput().Placeholder(a.t("dialog.createSite.namePlaceholder")).Key("modal-site-name").Label(a.t("dialog.createSite.nameLabel")).Style(s.AlignSelf(s.Stretch))
 		a.bindText(&a.newSiteAbout).area().Placeholder(a.t("dialog.createSite.aboutPlaceholder")).Lines(2, 4).Key("modal-site-about").Label(a.t("dialog.createSite.aboutLabel")).Style(s.AlignSelf(s.Stretch))
-		if a.createSiteError != "" {
-			ui.Text(a.createSiteError).Style(s.Font(macPlanetFont), s.FontSize(12), s.TextColor(pal.danger))
-		}
+		a.formError(&a.createSiteError)
 	}, func() {
 		name := strings.TrimSpace(a.newSiteName)
 		if name == "" {

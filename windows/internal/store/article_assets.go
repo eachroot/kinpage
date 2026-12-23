@@ -5,6 +5,7 @@ import (
 	"net/url"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 )
@@ -283,6 +284,19 @@ func (s *Store) SetDraftHeroImage(siteID, draftID, name string) (Draft, error) {
 
 // ChangeDraftAttachment changes only the private draft metadata.
 func (s *Store) ChangeDraftAttachment(siteID, draftID, name string, add bool) (Draft, error) {
+	return s.changeDraftAttachment(siteID, draftID, name, add, "")
+}
+
+// ReplaceInheritedVideo registers the private copy and hides the original in
+// one write so a failed compression cannot leave the draft without its video.
+func (s *Store) ReplaceInheritedVideo(siteID, draftID, original, replacement string) (Draft, error) {
+	if mediaType(original) != "video" || mediaType(replacement) != "video" {
+		return Draft{}, errors.New("只能替换视频附件")
+	}
+	return s.changeDraftAttachment(siteID, draftID, replacement, true, original)
+}
+
+func (s *Store) changeDraftAttachment(siteID, draftID, name string, add bool, original string) (Draft, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if !s.hasSite(siteID) {
@@ -316,6 +330,15 @@ func (s *Store) ChangeDraftAttachment(siteID, draftID, name string, add bool) (D
 						}
 					}
 				}
+			}
+			if original != "" {
+				article := s.activeArticle(siteID, draft.ArticleID)
+				if !slices.Contains(article.Attachments, original) || slices.Contains(draft.RemovedAttachments, original) ||
+					slices.ContainsFunc(draft.Attachments, func(file string) bool { return mediaType(file) == "video" }) {
+					return Draft{}, errors.New("视频附件已改变，请重新压缩")
+				}
+				draft.RemovedAttachments = append(slices.Clone(draft.RemovedAttachments), original)
+				draft.Content = renameAttachmentLinks(draft.Content, original, name)
 			}
 			draft.Attachments = append(append([]string(nil), draft.Attachments...), name)
 			next.DraftStaging = make([]DraftCleanup, 0, len(s.data.DraftStaging))
@@ -388,7 +411,10 @@ func (s *Store) SetDraftExistingAttachmentRemoved(siteID, draftID, name string, 
 				remaining = append(remaining, item)
 			}
 		}
-		if removed && !found {
+		if removed && found {
+			return cloneDraft(draft), nil
+		}
+		if removed {
 			remaining = append(remaining, name)
 		}
 		if !removed && !found {

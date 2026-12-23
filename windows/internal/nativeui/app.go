@@ -86,6 +86,7 @@ type App struct {
 	editing           bool
 	activeDraftID     string
 	activeArticleID   string
+	editBaseModified  time.Time
 	selectedReadID    string
 	editorTitle       string
 	savedTitle        string
@@ -505,6 +506,16 @@ func (a *App) reloadDrafts(siteID string) {
 		return
 	}
 	a.drafts = drafts
+	// A different entry point can detach the current draft. Only reconcile
+	// ownership and files here, keeping unsaved text, tags and undo history.
+	if a.editing && a.selectedSiteID == siteID && a.activeDraftID != "" && a.activeArticleID != "" {
+		for _, d := range drafts {
+			if d.ID == a.activeDraftID && d.ArticleID == "" {
+				a.setEditorAttachments(d)
+				break
+			}
+		}
+	}
 }
 
 func (a *App) refreshDashboardExcerpts() {
@@ -713,6 +724,7 @@ func (a *App) resetEditor() {
 	a.editorMetaOpen = false
 	a.activeDraftID = ""
 	a.activeArticleID = ""
+	a.editBaseModified = time.Time{}
 	a.selectedReadID = ""
 	a.editorTitle = ""
 	a.savedTitle = ""
@@ -735,6 +747,10 @@ func (a *App) openDraft(d store.Draft) {
 	a.editing = true
 	a.activeDraftID = d.ID
 	a.activeArticleID = d.ArticleID
+	a.editBaseModified = time.Time{}
+	if d.BaseModified != nil {
+		a.editBaseModified = *d.BaseModified
+	}
 	a.selectedReadID = ""
 	a.editorTitle = d.Title
 	a.savedTitle = d.Title
@@ -783,6 +799,7 @@ func (a *App) openArticleForEdit(art store.Article) {
 	a.editing = true
 	a.activeDraftID = ""
 	a.activeArticleID = art.ID
+	a.editBaseModified = art.Modified
 	a.selectedReadID = ""
 	a.editorTitle = art.Title
 	a.savedTitle = art.Title
@@ -797,6 +814,25 @@ func (a *App) openArticleForEdit(art store.Article) {
 	a.setStatus(a.t("status.editingPublished"))
 }
 
+func (a *App) saveEditorDraft(content, tagsJSON string) (store.Draft, error) {
+	draft, err := a.backend.SaveEditorDraft(store.EditorDraft{
+		SiteID: a.selectedSiteID, DraftID: a.activeDraftID, ArticleID: a.activeArticleID,
+		BaseModified: a.editBaseModified, Title: a.editorTitle, Content: content,
+		TagsJSON: tagsJSON, Slug: a.editorSlug,
+	})
+	if err != nil {
+		return store.Draft{}, err
+	}
+	detached := a.activeArticleID != "" && draft.ArticleID == ""
+	a.activeDraftID, a.activeArticleID = draft.ID, draft.ArticleID
+	a.editorSlug, a.savedSlug = draft.Slug, draft.Slug
+	if detached {
+		a.loadSiteItems(a.selectedSiteID)
+	}
+	a.setEditorAttachments(draft)
+	return draft, nil
+}
+
 func (a *App) saveCurrentDraft() bool {
 	if !a.editing || a.selectedSiteID == "" || a.backend == nil {
 		return false
@@ -806,20 +842,14 @@ func (a *App) saveCurrentDraft() bool {
 		a.setError(a.tf("status.marshalTagsErr", err.Error()))
 		return false
 	}
-	content := a.editorBuffer.String()
-	draft, err := a.backend.SaveDraftWithSlug(a.selectedSiteID, a.activeDraftID, a.activeArticleID, a.editorTitle, content, tagsJSON, a.editorSlug)
+	draft, err := a.saveEditorDraft(a.editorBuffer.String(), tagsJSON)
 	if err != nil {
 		a.setError(a.tf("status.saveDraftErr", err.Error()))
 		return false
 	}
-	a.activeDraftID = draft.ID
-	a.activeArticleID = draft.ArticleID
 	a.savedTitle = draft.Title
-	a.editorSlug = draft.Slug
-	a.savedSlug = draft.Slug
 	a.editorTags = cloneTagsMap(draft.Tags)
 	a.editorTagsDirty = false
-	a.setEditorAttachments(draft)
 	a.editorBuffer.MarkSaved()
 	i := slices.IndexFunc(a.drafts, func(item store.Draft) bool { return item.ID == draft.ID })
 	if i < 0 {
@@ -859,15 +889,10 @@ func (a *App) publishCurrentDraft() {
 	}
 	content := a.editorBuffer.String()
 	if a.activeDraftID == "" || strings.TrimSpace(a.editorSlug) != strings.TrimSpace(a.savedSlug) {
-		draft, err := a.backend.SaveDraftWithSlug(a.selectedSiteID, a.activeDraftID, a.activeArticleID, a.editorTitle, content, tagsJSON, a.editorSlug)
-		if err != nil {
+		if _, err := a.saveEditorDraft(content, tagsJSON); err != nil {
 			a.setError(a.tf("status.publishErr", err.Error()))
 			return
 		}
-		a.activeDraftID = draft.ID
-		a.activeArticleID = draft.ArticleID
-		a.editorSlug = draft.Slug
-		a.savedSlug = draft.Slug
 	}
 	art, err := a.backend.PublishDraftWithTags(a.selectedSiteID, a.activeDraftID, a.editorTitle, content, tagsJSON)
 	if err != nil {

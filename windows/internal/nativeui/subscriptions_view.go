@@ -438,7 +438,7 @@ func (a *App) submitFollow() {
 			a.followModalOpen = false
 			a.reloadSubscriptions()
 			sub := update.Subscription
-			a.openSubscriptionView(viewSubscription, sub.URL)
+			a.guardUnsaved(func() { a.openSubscriptionView(viewSubscription, sub.URL) })
 			a.setStatus(a.tf("status.followed", subscriptionTitle(sub)))
 			a.loadSubscriptionIcon(update.FinishIcon)
 		}

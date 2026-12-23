@@ -20,11 +20,11 @@ func (b exitGuardBackend) SaveDraftWithTags(siteID, draftID, articleID, title, c
 	return b.fakeBackend.SaveDraftWithTags(siteID, draftID, articleID, title, content, tags)
 }
 
-func (b exitGuardBackend) SaveDraftWithSlug(siteID, draftID, articleID, title, content, tags, slug string) (store.Draft, error) {
+func (b exitGuardBackend) SaveEditorDraft(edit store.EditorDraft) (store.Draft, error) {
 	if b.failSave {
 		return store.Draft{}, errors.New("draft save failed")
 	}
-	return b.fakeBackend.SaveDraftWithSlug(siteID, draftID, articleID, title, content, tags, slug)
+	return b.fakeBackend.SaveEditorDraft(edit)
 }
 
 func TestRequestExitProtectsUnsavedEditor(t *testing.T) {

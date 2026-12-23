@@ -103,11 +103,11 @@ func (l *Library) RemoveDraftAttachment(siteID, draftID, name string) (store.Dra
 	if err != nil {
 		return store.Draft{}, err
 	}
-	root, err := mygo.App.Path(mygo.PathUserData)
-	if err != nil {
-		return store.Draft{}, err
+	draft, err := s.RemoveEditorAttachment(siteID, draftID, name)
+	if err == nil {
+		attachments.CleanupDraftFiles(s.Directory(), s)
 	}
-	return attachments.RemoveDraft(root, s, siteID, draftID, name)
+	return draft, err
 }
 
 // AttachArticleFiles opens a native picker for one kind of editor attachment

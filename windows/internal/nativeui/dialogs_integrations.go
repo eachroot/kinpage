@@ -63,6 +63,7 @@ type integrationsModalState struct {
 	filebaseBucket     string
 	filebaseToken      string
 	filebaseModalOpen  bool
+	kinpinBeforeEdit   services.KinPinConfigInfo
 	kinpinServer       string
 	kinpinSlug         string
 	kinpinSource       string
@@ -85,11 +86,12 @@ type integrationsModalState struct {
 	xModalOpen    bool
 
 	// Telegram.
-	tgChatID     string
-	tgToken      string
-	tgConfigured bool
-	tgPaused     bool
-	tgModalOpen  bool
+	tgSavedChatID string
+	tgChatID      string
+	tgToken       string
+	tgConfigured  bool
+	tgPaused      bool
+	tgModalOpen   bool
 
 	// Aggregation.
 	aggSources   string
@@ -169,13 +171,7 @@ func (a *App) loadIntegrationsState(site store.Site) {
 		tgConfigured:      telegram.Configured,
 		tgPaused:          telegram.Paused,
 		tgChatID:          telegram.ChatID,
-		aggSources:        strings.Join(site.Aggregation, "\n"),
-		web3Donate:        site.AcceptsDonation,
-		web3Message:       site.AcceptsDonationMessage,
-		web3ETH:           site.AcceptsDonationETHAddress,
-		web3Juicebox:      site.JuiceboxEnabled,
-		web3JuiceboxID:    strconv.Itoa(site.JuiceboxProjectID),
-		web3Farcaster:     site.FarcasterManifestJSON,
+		tgSavedChatID:     telegram.ChatID,
 	}
 }
 
@@ -232,7 +228,7 @@ func (a *App) viewIntTemplates() {
 					macSecondaryButton("tpl-preview-"+tpl.ID, a.t("common.preview"), pal).OnClick(a.action(func() {
 						a.previewBuiltinTemplate(tpl.ID, tpl.Name)
 					}))
-					macSecondaryButton("tpl-apply-"+tpl.ID, a.t("common.apply"), pal).OnClick(a.action(func() {
+					macSecondaryButton("tpl-apply-"+tpl.ID, a.t("common.apply"), pal).Label(a.t("common.apply") + " " + tpl.Name).OnClick(a.action(func() {
 						if site, err := a.backend.ApplyBuiltinTemplate(m.siteID, tpl.ID); err != nil {
 							m.err = err.Error()
 						} else {
@@ -611,6 +607,7 @@ func (a *App) viewIntServices() {
 	// 2. Filebase Pinning
 	if m.saved.ReadErrors["filebase"] {
 		a.integrationReadError("Filebase")
+		a.disableServiceButton("filebase", "Filebase")
 	} else if !m.saved.Filebase {
 		settingsEmptyState("srv-fb-empty-add", lucide.HardDrive(), a.t("int.srv.filebaseEmpty"), a.t("common.add"), pal).Label(a.t("int.srv.filebaseModal")).OnClick(a.action(func() {
 			m.err = ""
@@ -653,6 +650,7 @@ func (a *App) viewIntServices() {
 	// 4. Pinnable Pinning
 	if m.saved.ReadErrors["pinnable"] {
 		a.integrationReadError("Pinnable")
+		a.disableServiceButton("pinnable", "Pinnable")
 	} else if !m.saved.Pinnable {
 		settingsEmptyState("srv-pin-empty-add", lucide.Pin(), a.t("int.srv.pinnableEmpty"), a.t("common.add"), pal).Label(a.t("int.srv.pinnableModal")).OnClick(a.action(func() {
 			m.err = ""
@@ -692,6 +690,7 @@ func (a *App) viewIntX() {
 	m := &a.integrations
 	if m.saved.ReadErrors["x"] {
 		a.integrationReadError("X")
+		a.disableXButton()
 		return
 	}
 	if !m.saved.X {
@@ -719,19 +718,25 @@ func (a *App) viewIntX() {
 					m.err = ""
 					m.xModalOpen = true
 				}))
-				macSecondaryButton("x-disable", a.t("int.x.disable"), pal).OnClick(a.action(func() {
-					if err := a.backend.DisableXSync(m.siteID); err != nil {
-						m.err = err.Error()
-					} else {
-						m.saved.X = false
-						m.xAutoSync, m.saved.XAutoSync = false, false
-						m.err = ""
-						m.msg = a.t("int.x.disabled")
-					}
-				}))
+				a.disableXButton()
 			})
 		})
 	})
+}
+
+func (a *App) disableXButton() {
+	m := &a.integrations
+	macSecondaryButton("x-disable", a.t("int.x.disable"), a.pal).OnClick(a.action(func() {
+		if err := a.backend.DisableXSync(m.siteID); err != nil {
+			m.err = err.Error()
+			return
+		}
+		delete(m.saved.ReadErrors, "x")
+		m.saved.X = false
+		m.xAutoSync, m.saved.XAutoSync = false, false
+		m.err = ""
+		m.msg = a.t("int.x.disabled")
+	}))
 }
 
 func (a *App) viewIntTelegram() {
@@ -755,8 +760,8 @@ func (a *App) viewIntTelegram() {
 					ui.Box().Style(style.Width(7), style.Height(7), style.Radius(4), style.Background(dot), style.NoShrink(true))
 					ui.Text("Telegram").Style(style.Font(macPlanetFont), style.FontSize(13), style.FontWeight(600), style.TextColor(pal.prefsInk))
 				})
-				if strings.TrimSpace(m.tgChatID) != "" {
-					ui.Text(m.tgChatID).Style(style.Font(macPlanetFont), style.FontSize(11.5), style.TextColor(pal.prefsMuted))
+				if strings.TrimSpace(m.tgSavedChatID) != "" {
+					ui.Text(m.tgSavedChatID).Style(style.Font(macPlanetFont), style.FontSize(11.5), style.TextColor(pal.prefsMuted))
 				}
 			})
 			ui.Row().Style(style.Gap(6), style.NoShrink(true)).Children(func() {
@@ -790,7 +795,7 @@ func (a *App) viewIntTelegram() {
 						m.err = err.Error()
 					} else {
 						m.tgConfigured = false
-						m.tgPaused, m.tgChatID, m.tgToken = false, "", ""
+						m.tgPaused, m.tgChatID, m.tgToken, m.tgSavedChatID = false, "", "", ""
 						m.err = ""
 						m.msg = a.t("int.tg.disabled")
 					}
@@ -803,27 +808,26 @@ func (a *App) viewIntTelegram() {
 func (a *App) viewIntAggregate() {
 	pal := a.pal
 	m := &a.integrations
-	var lines []string
-	for _, line := range strings.Split(m.aggSources, "\n") {
-		if s := strings.TrimSpace(line); s != "" {
-			lines = append(lines, s)
-		}
+	site := a.findSiteByID(m.siteID)
+	if site == nil {
+		return
 	}
+	// The summary and sync action use the saved site. Only the sheet edits a copy.
+	lines := site.Aggregation
+	edit := a.action(func() {
+		m.aggSources = strings.Join(lines, "\n")
+		m.err, m.msg = "", ""
+		m.aggModalOpen = true
+	})
 	if len(lines) == 0 {
-		settingsEmptyState("agg-empty-add", lucide.Rss(), a.t("int.agg.emptyDesc"), a.t("common.add"), pal).OnClick(a.action(func() {
-			m.err = ""
-			m.aggModalOpen = true
-		}))
+		settingsEmptyState("agg-empty-add", lucide.Rss(), a.t("int.agg.emptyDesc"), a.t("common.add"), pal).OnClick(edit)
 		return
 	}
 	macInsetCard(pal, func() {
 		ui.Row().Style(style.Align(style.Center), style.Justify(style.SpaceBetween), style.Gap(12), style.AlignSelf(style.Stretch)).Children(func() {
 			ui.Text(a.tf("int.agg.sourceCount", len(lines))).Style(style.Font(macPlanetFont), style.FontSize(13), style.FontWeight(600), style.TextColor(pal.prefsInk))
 			ui.Row().Style(style.Gap(6), style.NoShrink(true)).Children(func() {
-				macSecondaryButton("agg-edit", a.t("common.edit"), pal).OnClick(a.action(func() {
-					m.err = ""
-					m.aggModalOpen = true
-				}))
+				macSecondaryButton("agg-edit", a.t("common.edit"), pal).OnClick(edit)
 				macPrimaryButtonSmall("agg-sync", a.t("int.agg.sync"), pal).OnClick(a.action(func() {
 					if n, err := a.backend.SyncSiteAggregation(m.siteID); err != nil {
 						m.err = err.Error()
@@ -845,35 +849,43 @@ func (a *App) viewIntAggregate() {
 func (a *App) viewIntWeb3() {
 	pal := a.pal
 	m := &a.integrations
-	configured := m.web3Donate || m.web3Juicebox || strings.TrimSpace(m.web3Farcaster) != ""
+	site := a.findSiteByID(m.siteID)
+	if site == nil {
+		return
+	}
+	edit := a.action(func() {
+		m.web3Donate = site.AcceptsDonation
+		m.web3Message = site.AcceptsDonationMessage
+		m.web3ETH = site.AcceptsDonationETHAddress
+		m.web3Juicebox = site.JuiceboxEnabled
+		m.web3JuiceboxID = strconv.Itoa(site.JuiceboxProjectID)
+		m.web3Farcaster = site.FarcasterManifestJSON
+		m.err, m.msg = "", ""
+		m.web3ModalOpen = true
+	})
+	configured := site.AcceptsDonation || site.JuiceboxEnabled || strings.TrimSpace(site.FarcasterManifestJSON) != ""
 	if !configured {
-		settingsEmptyState("w3-empty-add", lucide.Wallet(), a.t("int.web3.emptyDesc"), a.t("common.configure"), pal).OnClick(a.action(func() {
-			m.err = ""
-			m.web3ModalOpen = true
-		}))
+		settingsEmptyState("w3-empty-add", lucide.Wallet(), a.t("int.web3.emptyDesc"), a.t("common.configure"), pal).OnClick(edit)
 		return
 	}
 	macInsetCard(pal, func() {
 		ui.Row().Style(style.Align(style.Center), style.Justify(style.SpaceBetween), style.Gap(12), style.AlignSelf(style.Stretch)).Children(func() {
 			ui.Column().Style(style.Gap(4), style.Grow(1), style.MinWidth(0)).Children(func() {
-				if m.web3Donate {
+				if site.AcceptsDonation {
 					line := a.t("int.web3.donateEnabled")
-					if strings.TrimSpace(m.web3ETH) != "" {
-						line += " · " + strings.TrimSpace(m.web3ETH)
+					if addr := strings.TrimSpace(site.AcceptsDonationETHAddress); addr != "" {
+						line += " · " + addr
 					}
 					ui.Text(line).Style(style.Font(macPlanetFont), style.FontSize(13), style.FontWeight(500), style.TextColor(pal.prefsInk))
 				}
-				if m.web3Juicebox {
-					ui.Text(a.tf("int.web3.jbEnabled", strings.TrimSpace(m.web3JuiceboxID))).Style(style.Font(macPlanetFont), style.FontSize(12), style.TextColor(pal.prefsSecondary))
+				if site.JuiceboxEnabled {
+					ui.Text(a.tf("int.web3.jbEnabled", strconv.Itoa(site.JuiceboxProjectID))).Style(style.Font(macPlanetFont), style.FontSize(12), style.TextColor(pal.prefsSecondary))
 				}
-				if strings.TrimSpace(m.web3Farcaster) != "" {
+				if strings.TrimSpace(site.FarcasterManifestJSON) != "" {
 					ui.Text(a.t("int.web3.farcasterEnabled")).Style(style.Font(macPlanetFont), style.FontSize(12), style.TextColor(pal.prefsSecondary))
 				}
 			})
-			macSecondaryButton("w3-edit", a.t("common.edit"), pal).OnClick(a.action(func() {
-				m.err = ""
-				m.web3ModalOpen = true
-			}))
+			macSecondaryButton("w3-edit", a.t("common.edit"), pal).OnClick(edit)
 		})
 	})
 }

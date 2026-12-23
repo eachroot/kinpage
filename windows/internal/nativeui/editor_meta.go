@@ -136,7 +136,7 @@ func (a *App) viewEditorMetadata(slug *textField) {
 							}
 						})
 					}
-					macSecondaryButton("att-rm-"+name, "×", pal).OnClick(a.action(func() {
+					macSecondaryButton("att-rm-"+name, "×", pal).Label(a.t("common.remove") + " " + name).OnClick(a.action(func() {
 						a.removeDraftAttachment(name)
 					}))
 				})
@@ -179,9 +179,11 @@ func (a *App) originalAttachments() []string {
 	return nil
 }
 
-// A draft owns only the new files. Inherited files stay with the article
-// until publication commits the draft's removal list.
+// The returned draft may have taken ownership of the original's attachments.
 func (a *App) setEditorAttachments(draft store.Draft) {
+	if draft.ID == a.activeDraftID && draft.SiteID == a.selectedSiteID && draft.ArticleID == "" {
+		a.activeArticleID = ""
+	}
 	a.editorAttachments = nil
 	for _, name := range a.originalAttachments() {
 		if !slices.Contains(draft.RemovedAttachments, name) {
@@ -212,13 +214,7 @@ func (a *App) removeDraftAttachment(name string) {
 	if !a.ensureAttachmentDraft() {
 		return
 	}
-	var draft store.Draft
-	var err error
-	if slices.Contains(a.originalAttachments(), name) {
-		draft, err = a.backend.SetDraftExistingAttachmentRemoved(a.selectedSiteID, a.activeDraftID, name, true)
-	} else {
-		draft, err = a.backend.RemoveDraftAttachment(a.selectedSiteID, a.activeDraftID, name)
-	}
+	draft, err := a.backend.RemoveDraftAttachment(a.selectedSiteID, a.activeDraftID, name)
 	if err != nil {
 		a.setError(a.tf("status.removeAttErr", err.Error()))
 		return

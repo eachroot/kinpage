@@ -68,6 +68,7 @@ func (a *App) viewXSyncConfigSheet(pal macPalette, m *integrationsModalState) {
 
 func (a *App) viewTelegramConfigSheet(pal macPalette, m *integrationsModalState) {
 	a.macSheet(&m.tgModalOpen, macSheetProps{
+		OnCancel:     func() { m.tgToken, m.tgChatID, m.err = "", m.tgSavedChatID, "" },
 		Form:         []string{m.siteID},
 		Title:        a.t("int.tg.modalTitle"),
 		Width:        460,
@@ -77,10 +78,10 @@ func (a *App) viewTelegramConfigSheet(pal macPalette, m *integrationsModalState)
 	}, pal, func() {
 		macInsetCard(pal, func() {
 			macField(a.t("int.tg.chatIDField"), "", pal, func() {
-				a.bindText(&m.tgChatID).input().Placeholder(a.t("int.tg.chatIDPlaceholder")).Key("tg-chat").Style(style.AlignSelf(style.Stretch))
+				a.bindText(&m.tgChatID).input().Placeholder(a.t("int.tg.chatIDPlaceholder")).Key("tg-chat").Label(a.t("int.tg.chatIDField")).Style(style.AlignSelf(style.Stretch))
 			})
 			macField("Bot Token", "", pal, func() {
-				a.bindText(&m.tgToken).input().Password(true).Key("tg-token").Style(style.AlignSelf(style.Stretch))
+				a.bindText(&m.tgToken).input().Password(true).Key("tg-token").Label("Bot Token").Style(style.AlignSelf(style.Stretch))
 			})
 		})
 		a.formError(&m.err)
@@ -88,8 +89,16 @@ func (a *App) viewTelegramConfigSheet(pal macPalette, m *integrationsModalState)
 		if err := a.backend.ConfigureTelegram(m.siteID, strings.TrimSpace(m.tgChatID), strings.TrimSpace(m.tgToken)); err != nil {
 			m.err = err.Error()
 		} else {
-			m.tgConfigured = true
 			m.tgToken = ""
+			m.tgConfigured = true
+			// The service resolves @names to numeric IDs. Match the stored
+			// target on the next edit so an unchanged token can be reused.
+			m.tgSavedChatID = strings.TrimSpace(m.tgChatID)
+			if info, err := a.backend.TelegramSummary(m.siteID); err == nil && info.Configured && info.ChatID != "" {
+				m.tgSavedChatID = info.ChatID
+				m.tgPaused = info.Paused
+			}
+			m.tgChatID = m.tgSavedChatID
 			m.err = ""
 			m.msg = a.t("int.tg.saved")
 			m.tgModalOpen = false
@@ -99,6 +108,7 @@ func (a *App) viewTelegramConfigSheet(pal macPalette, m *integrationsModalState)
 
 func (a *App) viewAggregationConfigSheet(pal macPalette, m *integrationsModalState) {
 	a.macSheet(&m.aggModalOpen, macSheetProps{
+		OnCancel:     func() { m.err = "" },
 		Form:         []string{m.siteID},
 		Title:        a.t("int.agg.modalTitle"),
 		Width:        500,
@@ -126,6 +136,7 @@ func (a *App) viewAggregationConfigSheet(pal macPalette, m *integrationsModalSta
 
 func (a *App) viewWeb3ConfigSheet(pal macPalette, m *integrationsModalState) {
 	a.macSheet(&m.web3ModalOpen, macSheetProps{
+		OnCancel:     func() { m.err = "" },
 		Form:         []string{m.siteID},
 		Title:        a.t("int.web3.modalTitle"),
 		Width:        520,

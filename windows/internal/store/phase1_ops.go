@@ -146,6 +146,11 @@ func uniqueSlugForSite(articles []Article, siteID, excludeID, desired string) st
 // MoveArticleRecord moves an article metadata record from one site to another.
 // Callers moving attachments should use attachments.MoveArticle.
 func (s *Store) MoveArticleRecord(fromSiteID, articleID, toSiteID string) (Article, error) {
+	return s.MoveArticleRecordPrepared(fromSiteID, articleID, toSiteID, nil)
+}
+
+// MoveArticleRecordPrepared commits the moved article and its edits together.
+func (s *Store) MoveArticleRecordPrepared(fromSiteID, articleID, toSiteID string, stage DraftFilePreparation) (Article, error) {
 	if fromSiteID == "" || toSiteID == "" || articleID == "" {
 		return Article{}, errors.New("移动参数无效")
 	}
@@ -170,6 +175,9 @@ func (s *Store) MoveArticleRecord(fromSiteID, articleID, toSiteID string) (Artic
 			article.Slug = uniqueSlugForSite(next.Articles, toSiteID, article.ID, article.Slug)
 		}
 		article.Modified = time.Now().UTC()
+		if err := prepareArticleDrafts(&next, s.data.Articles[i], article, stage); err != nil {
+			return Article{}, err
+		}
 		markContentChange(&next, fromSiteID, false)
 		article.ContentRevision = markContentChange(&next, toSiteID, true)
 		next.Articles[i] = article

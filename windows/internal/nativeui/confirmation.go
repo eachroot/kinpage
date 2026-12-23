@@ -32,29 +32,44 @@ func (a *App) confirmDeleteDraft(siteID, draftID, title string) {
 }
 
 func (a *App) confirmPurgeSite(id, name string) {
-	a.confirmPurge("confirm.purgeSite", "status.sitePurged", name, func() error { return a.backend.PermanentlyDeleteSite(id) })
+	a.confirmPurge("confirm.purgeSite", name, func() {
+		a.finishPurge("status.sitePurged", a.backend.PermanentlyDeleteSite(id))
+	})
 }
 
 func (a *App) confirmPurgeArticle(siteID, id, title string) {
-	a.confirmPurge("confirm.purgeArticle", "status.artPurged", title, func() error { return a.backend.PermanentlyDeleteArticle(siteID, id) })
+	a.confirmPurge("confirm.purgeArticle", title, func() {
+		// A Local API delete leaves an unsaved editor dependent on files
+		// in the trash. Already saved edits have their own copies.
+		if a.editing && a.selectedSiteID == siteID && a.activeArticleID == id && a.activeDraftID != "" {
+			a.reloadDrafts(siteID)
+		}
+		a.changeArticleLocation(siteID, id, func() bool {
+			return a.finishPurge("status.artPurged", a.backend.PermanentlyDeleteArticle(siteID, id))
+		})
+	})
 }
 
-func (a *App) confirmPurge(message, status, name string, purge func() error) {
+func (a *App) confirmPurge(message, name string, confirm func()) {
 	label := a.t("dialog.removedSites.purgeBtn")
-	a.confirmAction(label, a.tf(message, a.fallbackTitle(name)), label, func() {
-		if err := purge(); err != nil {
-			if a.removedSites.open {
-				a.removedSites.err = err.Error()
-			} else {
-				a.toolsModal.err = err.Error()
-			}
-			return
-		}
+	a.confirmAction(label, a.tf(message, a.fallbackTitle(name)), label, confirm)
+}
+
+func (a *App) finishPurge(status string, err error) bool {
+	if err != nil {
 		if a.removedSites.open {
-			a.openRemovedSitesModal()
+			a.removedSites.err = err.Error()
 		} else {
-			a.refreshToolsTab(toolsTabTrash)
+			a.toolsModal.err = err.Error()
 		}
-		a.setStatus(a.t(status))
-	})
+		return false
+	}
+	if a.removedSites.open {
+		a.openRemovedSitesModal()
+	} else {
+		a.toolsModal.err = ""
+		a.refreshToolsTab(toolsTabTrash)
+	}
+	a.setStatus(a.t(status))
+	return true
 }

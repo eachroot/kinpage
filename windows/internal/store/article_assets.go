@@ -299,6 +299,24 @@ func (s *Store) ReplaceInheritedVideo(siteID, draftID, original, replacement str
 func (s *Store) changeDraftAttachment(siteID, draftID, name string, add bool, original string) (Draft, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	return s.changeDraftAttachmentLocked(siteID, draftID, name, add, original)
+}
+
+// RemoveEditorAttachment resolves ownership in the same critical section as
+// the edit. Deleting the source article can turn an inherited file into a
+// private draft file between rendering the button and clicking it.
+func (s *Store) RemoveEditorAttachment(siteID, draftID, name string) (Draft, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for _, d := range s.data.Drafts {
+		if d.SiteID == siteID && d.ID == draftID && d.ArticleID != "" && !slices.Contains(d.Attachments, name) {
+			return s.setDraftExistingAttachmentRemovedLocked(siteID, draftID, name, true)
+		}
+	}
+	return s.changeDraftAttachmentLocked(siteID, draftID, name, false, "")
+}
+
+func (s *Store) changeDraftAttachmentLocked(siteID, draftID, name string, add bool, original string) (Draft, error) {
 	if !s.hasSite(siteID) {
 		return Draft{}, errors.New("站点不存在")
 	}
@@ -380,6 +398,10 @@ func (s *Store) changeDraftAttachment(siteID, draftID, name string, add bool, or
 func (s *Store) SetDraftExistingAttachmentRemoved(siteID, draftID, name string, removed bool) (Draft, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	return s.setDraftExistingAttachmentRemovedLocked(siteID, draftID, name, removed)
+}
+
+func (s *Store) setDraftExistingAttachmentRemovedLocked(siteID, draftID, name string, removed bool) (Draft, error) {
 	if !s.hasSite(siteID) {
 		return Draft{}, errors.New("站点不存在")
 	}

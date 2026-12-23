@@ -590,12 +590,12 @@ func (f *fakeBackend) SaveDraftWithTags(siteID, draftID, articleID, title, conte
 	return f.saveFakeDraft(siteID, draftID, articleID, title, content, tagsJSON, nil)
 }
 
-func (f *fakeBackend) SaveDraftWithSlug(siteID, draftID, articleID, title, content, tagsJSON, slug string) (store.Draft, error) {
-	norm := strings.ToLower(strings.TrimSpace(slug))
+func (f *fakeBackend) SaveEditorDraft(edit store.EditorDraft) (store.Draft, error) {
+	norm := strings.ToLower(strings.TrimSpace(edit.Slug))
 	if norm != "" && !store.ValidArticleSlug(norm) {
 		return store.Draft{}, fmt.Errorf("文章路径仅支持小写字母、数字和连字符，且不能使用保留名称")
 	}
-	return f.saveFakeDraft(siteID, draftID, articleID, title, content, tagsJSON, &norm)
+	return f.saveFakeDraft(edit.SiteID, edit.DraftID, edit.ArticleID, edit.Title, edit.Content, edit.TagsJSON, &norm)
 }
 
 func (f *fakeBackend) saveFakeDraft(siteID, draftID, articleID, title, content, tagsJSON string, slug *string) (store.Draft, error) {
@@ -697,6 +697,9 @@ func (f *fakeBackend) AddDraftAttachmentsFromPaths(siteID, draftID string, paths
 func (f *fakeBackend) RemoveDraftAttachment(siteID, draftID, name string) (store.Draft, error) {
 	for i := range f.drafts {
 		if f.drafts[i].SiteID == siteID && f.drafts[i].ID == draftID {
+			if f.drafts[i].ArticleID != "" && !slices.Contains(f.drafts[i].Attachments, name) {
+				return f.SetDraftExistingAttachmentRemoved(siteID, draftID, name, true)
+			}
 			f.drafts[i].Attachments = slices.DeleteFunc(f.drafts[i].Attachments, func(s string) bool { return s == name })
 			if f.drafts[i].HeroImage == name {
 				f.drafts[i].HeroImage = ""

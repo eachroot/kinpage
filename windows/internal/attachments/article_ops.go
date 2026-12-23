@@ -55,71 +55,121 @@ func findSite(library *store.Store, siteID string) (store.Site, bool, error) {
 	return store.Site{}, false, nil
 }
 
-// MoveArticle moves an article and its attachment files from fromSiteID to toSiteID.
+// Keep the source files readable until the store has committed the new
+// references. Roll back only files this operation actually created.
+type articleCopies []string
+
+func (c *articleCopies) rollback() {
+	for _, path := range *c {
+		_ = os.Remove(path)
+	}
+}
+
+func (c *articleCopies) stage(root, kind, siteID, id, name string, file *os.File) error {
+	source := file.Name()
+	if err := file.Close(); err != nil {
+		return err
+	}
+	dir, err := managedDir(root, kind, siteID, id, true)
+	if err != nil {
+		return err
+	}
+	dst := filepath.Join(dir, name)
+	created, err := copyOrReuse(source, dst, dir)
+	if created {
+		*c = append(*c, dst)
+	}
+	return err
+}
+
+func (c *articleCopies) preserveDraftFile(root string, site store.Site, article store.Article, draft store.Draft, name string) error {
+	file, err := OpenRegistered(root, site, article, name)
+	if err != nil {
+		return err
+	}
+	return c.stage(root, "draft-attachments", site.ID, draft.ID, name, file)
+}
+
+// SaveEditorDraft retains the article's files if deletion won the race with
+// the first save. A failed copy or metadata write must leave no partial files.
+func SaveEditorDraft(library *store.Store, edit store.EditorDraft) (store.Draft, error) {
+	root := library.Directory()
+	var copies articleCopies
+	draft, err := library.SaveEditorDraftPrepared(edit, func(site store.Site, article store.Article, draft store.Draft) error {
+		for _, name := range draft.Attachments {
+			if err := copies.preserveDraftFile(root, site, article, draft, name); err != nil {
+				return fmt.Errorf("保留文章附件 %s 失败：%w", name, err)
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		copies.rollback()
+	}
+	return draft, err
+}
+
+// DeleteArticle copies only the inherited files still used by an edit.
+// The original and its files stay in the trash for a possible restore.
+func DeleteArticle(root string, library *store.Store, siteID, articleID string) error {
+	site, article, err := library.ArticleSnapshot(siteID, articleID)
+	if err != nil {
+		return err
+	}
+	CleanupDraftFiles(root, library)
+	var copies articleCopies
+	err = library.DeleteArticlePrepared(siteID, articleID, func(draft store.Draft, name string) error {
+		return copies.preserveDraftFile(root, site, article, draft, name)
+	})
+	if err != nil {
+		copies.rollback()
+	}
+	return err
+}
+
+// MoveArticle moves the article and its pending edits, including staged files.
 func MoveArticle(root string, library *store.Store, fromSiteID, articleID, toSiteID string) (store.Article, error) {
 	if fromSiteID == toSiteID {
 		return store.Article{}, errors.New("目标站点不能与当前站点相同")
 	}
-	fromSite, ok, err := findSite(library, fromSiteID)
+	fromSite, article, err := library.ArticleSnapshot(fromSiteID, articleID)
 	if err != nil {
 		return store.Article{}, err
-	}
-	if !ok {
-		return store.Article{}, errors.New("源站点不存在")
 	}
 	if _, ok, err := findSite(library, toSiteID); err != nil {
 		return store.Article{}, err
 	} else if !ok {
 		return store.Article{}, errors.New("目标站点不存在")
 	}
-	articles, err := library.ListArticles(fromSiteID)
-	if err != nil {
-		return store.Article{}, err
-	}
-	var srcArt *store.Article
-	for i := range articles {
-		if articles[i].ID == articleID {
-			srcArt = &articles[i]
-			break
+	CleanupDraftFiles(root, library)
+	var copies articleCopies
+	for _, name := range article.Attachments {
+		f, err := OpenRegistered(root, fromSite, article, name)
+		if err == nil {
+			err = copies.stage(root, "attachments", toSiteID, articleID, name, f)
 		}
-	}
-	if srcArt == nil {
-		return store.Article{}, errors.New("文章不存在")
-	}
-
-	var dstDir string
-	if len(srcArt.Attachments) > 0 {
-		dstDir, err = ownedDir(root, toSiteID, articleID, true)
 		if err != nil {
-			return store.Article{}, err
-		}
-		for _, name := range srcArt.Attachments {
-			if !validName(name) {
-				continue
-			}
-			f, err := OpenRegistered(root, fromSite, *srcArt, name)
-			if err != nil {
-				_ = os.RemoveAll(dstDir)
-				return store.Article{}, fmt.Errorf("读取文章附件 %s 失败：%w", name, err)
-			}
-			err = copyReaderToFile(f, filepath.Join(dstDir, name))
-			_ = f.Close()
-			if err != nil {
-				_ = os.RemoveAll(dstDir)
-				return store.Article{}, fmt.Errorf("复制文章附件 %s 失败：%w", name, err)
-			}
+			copies.rollback()
+			return store.Article{}, fmt.Errorf("移动文章附件 %s 失败：%w", name, err)
 		}
 	}
-
-	moved, err := library.MoveArticleRecord(fromSiteID, articleID, toSiteID)
-	if err != nil {
-		if dstDir != "" {
-			_ = os.RemoveAll(dstDir)
+	moved, err := library.MoveArticleRecordPrepared(fromSiteID, articleID, toSiteID, func(draft store.Draft, name string) error {
+		file, err := OpenDraftAttachment(root, draft, name)
+		if err != nil {
+			return err
 		}
+		return copies.stage(root, "draft-attachments", toSiteID, draft.ID, name, file)
+	})
+	if err != nil {
+		copies.rollback()
 		return store.Article{}, err
 	}
+	CleanupDraftFiles(root, library)
 	if oldDir, err := ownedDir(root, fromSiteID, articleID, false); err == nil {
-		_ = os.RemoveAll(oldDir)
+		for _, name := range article.Attachments {
+			_ = os.Remove(filepath.Join(oldDir, name))
+		}
+		_ = os.Remove(oldDir)
 	}
 	return moved, nil
 }
@@ -370,19 +420,6 @@ func ImportArticleZip(root string, library *store.Store, siteID, srcPath string)
 	}
 
 	return created, nil
-}
-
-func copyReaderToFile(r io.Reader, dst string) error {
-	f, err := os.OpenFile(dst, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0600)
-	if err != nil {
-		return err
-	}
-	if _, err := io.Copy(f, r); err != nil {
-		_ = f.Close()
-		_ = os.Remove(dst)
-		return err
-	}
-	return f.Close()
 }
 
 func copyLimitedToFile(r io.Reader, dst string, limit int64) (int64, error) {

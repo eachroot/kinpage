@@ -244,24 +244,46 @@ func (a *App) viewMoveArticleSheet() {
 		if a.backend == nil {
 			return
 		}
-		if _, err := a.backend.MoveArticle(a.moveArticleFromSiteID, a.moveArticleID, a.moveArticleTargetSiteID); err != nil {
-			a.moveArticleErr = err.Error()
+		from, id, target := a.moveArticleFromSiteID, a.moveArticleID, a.moveArticleTargetSiteID
+		a.moveArticleOpen = false
+		a.changeArticleLocation(from, id, func() bool {
+			if _, err := a.backend.MoveArticle(from, id, target); err != nil {
+				a.moveArticleErr = err.Error()
+				a.moveArticleOpen = true
+				return false
+			}
+			a.moveArticleErr = ""
+			name := target
+			if site := a.findSiteByID(target); site != nil {
+				name = a.fallbackTitle(site.Name)
+			}
+			a.setStatus(a.tf("status.artMoved", name))
+			return true
+		})
+	})
+}
+
+// Resolve unsaved edits before mutating the article. A failed operation must
+// leave the original editor intact, even when the user chose to discard.
+func (a *App) changeArticleLocation(siteID, id string, change func() bool) {
+	editing := a.editing && a.selectedSiteID == siteID && a.activeArticleID == id
+	apply := func(_ bool) {
+		if !change() {
 			return
 		}
-		targetName := a.moveArticleTargetSiteID
-		for _, s := range a.sites {
-			if s.ID == a.moveArticleTargetSiteID {
-				targetName = a.fallbackTitle(s.Name)
-				break
-			}
-		}
-		if a.selectedReadID == a.moveArticleID {
+		if editing {
+			a.cancelDraftVideoCompression(siteID, a.activeDraftID, "")
+			a.resetEditor()
+		} else if a.selectedSiteID == siteID && a.selectedReadID == id {
 			a.selectedReadID = ""
 		}
-		a.moveArticleOpen = false
 		a.Reload()
-		a.setStatus(a.tf("status.artMoved", targetName))
-	})
+	}
+	if editing {
+		a.resolveUnsaved(apply)
+	} else {
+		apply(false)
+	}
 }
 
 func (a *App) viewDeleteArticleDialog() {
@@ -269,16 +291,16 @@ func (a *App) viewDeleteArticleDialog() {
 		a.t("dialog.deleteArticle.title"),
 		a.tf("dialog.deleteArticle.message", a.fallbackTitle(a.deleteArticleTitle)),
 		a.t("common.cancel"), a.t("siteSettings.moveToTrashBtn"), true, a.pal, func() {
-			if a.backend != nil && a.selectedSiteID != "" && a.deleteArticleID != "" {
-				if err := a.backend.DeleteArticle(a.selectedSiteID, a.deleteArticleID); err != nil {
-					a.setError(a.tf("status.deleteArtErr", err.Error()))
-				} else {
-					if a.selectedReadID == a.deleteArticleID {
-						a.selectedReadID = ""
+			siteID, id := a.selectedSiteID, a.deleteArticleID
+			if a.backend != nil && siteID != "" && id != "" {
+				a.changeArticleLocation(siteID, id, func() bool {
+					if err := a.backend.DeleteArticle(siteID, id); err != nil {
+						a.setError(a.tf("status.deleteArtErr", err.Error()))
+						return false
 					}
-					a.Reload()
 					a.setStatus(a.t("status.artDeleted"))
-				}
+					return true
+				})
 			}
 			a.deleteArticleID = ""
 			a.deleteArticleTitle = ""

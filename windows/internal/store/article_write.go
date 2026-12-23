@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -454,7 +455,7 @@ func (s *Store) validateDraftSlugLocked(siteID, articleID, raw string) (string, 
 }
 
 func (s *Store) SaveDraft(siteID, draftID, articleID, title, content string) (Draft, error) {
-	return s.saveDraft(siteID, draftID, articleID, title, content, nil, nil, "")
+	return s.saveDraft(siteID, draftID, articleID, title, content, draftChanges{})
 }
 
 func (s *Store) SaveDraftWithTags(siteID, draftID, articleID, title, content, tagsJSON string) (Draft, error) {
@@ -462,7 +463,7 @@ func (s *Store) SaveDraftWithTags(siteID, draftID, articleID, title, content, ta
 	if err != nil {
 		return Draft{}, err
 	}
-	return s.saveDraft(siteID, draftID, articleID, title, content, tags, nil, "")
+	return s.saveDraft(siteID, draftID, articleID, title, content, draftChanges{tags: tags})
 }
 
 func (s *Store) SaveDraftWithSlug(siteID, draftID, articleID, title, content, tagsJSON, slug string) (Draft, error) {
@@ -470,7 +471,36 @@ func (s *Store) SaveDraftWithSlug(siteID, draftID, articleID, title, content, ta
 	if err != nil {
 		return Draft{}, err
 	}
-	return s.saveDraft(siteID, draftID, articleID, title, content, tags, &slug, "")
+	return s.saveDraft(siteID, draftID, articleID, title, content, draftChanges{tags: tags, slug: &slug})
+}
+
+// EditorDraft records the version the user actually opened. A background
+// refresh must never advance it to an unseen revision before the first save.
+type EditorDraft struct {
+	SiteID, DraftID, ArticleID     string
+	Title, Content, TagsJSON, Slug string
+	BaseModified                   time.Time
+}
+
+type draftChanges struct {
+	tags         map[string]string
+	slug         *string
+	pluginOrigin string
+	editorBase   *time.Time // Only live editors may follow a draft through deletion.
+	preserve     func(Site, Article, Draft) error
+}
+
+// SaveEditorDraftPrepared resolves the draft's current owner under the same
+// lock as deletion. preserve stages files from a trashed article before commit
+// and must not call back into the store.
+func (s *Store) SaveEditorDraftPrepared(edit EditorDraft, preserve func(Site, Article, Draft) error) (Draft, error) {
+	tags, err := parseEditedTags(edit.TagsJSON)
+	if err != nil {
+		return Draft{}, err
+	}
+	return s.saveDraft(edit.SiteID, edit.DraftID, edit.ArticleID, edit.Title, edit.Content, draftChanges{
+		tags: tags, slug: &edit.Slug, editorBase: &edit.BaseModified, preserve: preserve,
+	})
 }
 
 // SavePluginDraft creates a draft once per site and plugin origin. Subsequent
@@ -479,104 +509,117 @@ func (s *Store) SavePluginDraft(siteID, origin, title, content string) (Draft, e
 	if origin == "" || len(origin) > 256 {
 		return Draft{}, errors.New("无效的插件来源")
 	}
-	return s.saveDraft(siteID, "", "", title, content, nil, nil, origin)
+	return s.saveDraft(siteID, "", "", title, content, draftChanges{pluginOrigin: origin})
 }
 
-func (s *Store) saveDraft(siteID, draftID, articleID, title, content string, tags map[string]string, slugPtr *string, pluginOrigin string) (Draft, error) {
+func (s *Store) saveDraft(siteID, draftID, articleID, title, content string, changes draftChanges) (Draft, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if !s.hasSite(siteID) {
+	site, ok := s.activeSite(siteID)
+	if !ok {
 		return Draft{}, errors.New("站点不存在")
 	}
-	if pluginOrigin != "" {
-		for _, site := range s.data.Sites {
-			if site.ID == siteID && site.Archived {
-				return Draft{}, errors.New("站点已归档")
-			}
+	if changes.pluginOrigin != "" {
+		if site.Archived {
+			return Draft{}, errors.New("站点已归档")
 		}
 		for _, draft := range s.data.Drafts {
-			if draft.SiteID == siteID && draft.PluginOrigin == pluginOrigin {
+			if draft.SiteID == siteID && draft.PluginOrigin == changes.pluginOrigin {
 				return cloneDraft(draft), nil
 			}
 		}
 	}
-	if tags != nil {
-		if err := s.validateTagsLocked(siteID, articleID, tags); err != nil {
-			return Draft{}, err
+	var draft Draft
+	var original Article
+	index := -1
+	if draftID != "" {
+		index = slices.IndexFunc(s.data.Drafts, func(d Draft) bool { return d.ID == draftID && d.SiteID == siteID })
+		if index < 0 {
+			return Draft{}, errors.New("草稿不存在")
 		}
-	}
-	var normalizedSlug string
-	if slugPtr != nil {
-		validated, err := s.validateDraftSlugLocked(siteID, articleID, *slugPtr)
+		draft = s.data.Drafts[index]
+		// Local API may have detached this exact draft. Never reattach it
+		// or accept a change from one linked article to another.
+		if draft.ArticleID != articleID && (changes.editorBase == nil || draft.ArticleID != "") {
+			return Draft{}, errors.New("草稿关联的文章已改变")
+		}
+	} else {
+		var err error
+		draft, original, err = s.newDraftLocked(siteID, articleID, changes)
 		if err != nil {
 			return Draft{}, err
 		}
-		normalizedSlug = validated
 	}
+	if changes.tags != nil {
+		if err := s.validateTagsLocked(siteID, draft.ArticleID, changes.tags); err != nil {
+			return Draft{}, err
+		}
+		draft.Tags = copyTags(changes.tags)
+	}
+	if changes.slug != nil {
+		validated, err := s.validateDraftSlugLocked(siteID, draft.ArticleID, *changes.slug)
+		if err != nil {
+			return Draft{}, err
+		}
+		draft.Slug, draft.SlugEdited = validated, true
+	}
+	draft.Title, draft.Content, draft.Modified = title, content, time.Now().UTC()
 	next := s.data
-	next.Drafts = append([]Draft(nil), s.data.Drafts...)
-	now := time.Now().UTC()
-	if draftID != "" {
-		for i, draft := range next.Drafts {
-			if draft.ID != draftID || draft.SiteID != siteID {
-				continue
+	next.Drafts = slices.Clone(s.data.Drafts)
+	if index >= 0 {
+		next.Drafts[index] = draft
+	} else {
+		draft.Created = draft.Modified
+		if original.Removed && len(draft.Attachments) != 0 {
+			if changes.preserve == nil {
+				return Draft{}, errors.New("请先为关联草稿保留附件")
 			}
-			if draft.ArticleID != articleID {
-				return Draft{}, errors.New("草稿关联的文章已改变")
-			}
-			draft.Title, draft.Content, draft.Modified = title, content, now
-			if tags != nil {
-				draft.Tags = copyTags(tags)
-			}
-			if slugPtr != nil {
-				draft.Slug = normalizedSlug
-				draft.SlugEdited = true
-			}
-			next.Drafts[i] = draft
-			if err := s.write(next); err != nil {
+			if err := changes.preserve(site, original, draft); err != nil {
 				return Draft{}, err
 			}
-			return cloneDraft(draft), nil
 		}
-		return Draft{}, errors.New("草稿不存在")
+		next.Drafts = append(next.Drafts, draft)
 	}
-	var base *time.Time
-	inheritedTags := map[string]string{}
-	inheritedHero, inheritedHeroManual := "", false
-	inheritedSlug := ""
-	if articleID != "" {
-		for _, article := range s.data.Articles {
-			if article.SiteID == siteID && article.ID == articleID && !article.Removed {
-				value := article.Modified
-				base = &value
-				inheritedTags = copyTags(article.Tags)
-				inheritedHero, inheritedHeroManual = article.HeroImage, article.HeroImageManual
-				inheritedSlug = article.Slug
-				break
-			}
-		}
-		if base == nil {
-			return Draft{}, errors.New("原文章不存在")
-		}
-	}
-	id, err := newID()
-	if err != nil {
-		return Draft{}, err
-	}
-	if tags != nil {
-		inheritedTags = copyTags(tags)
-	}
-	draftSlug, draftSlugEdited := inheritedSlug, false
-	if slugPtr != nil {
-		draftSlug = normalizedSlug
-		draftSlugEdited = true
-	}
-	draft := Draft{ID: id, SiteID: siteID, ArticleID: articleID, Title: title, Slug: draftSlug, SlugEdited: draftSlugEdited, Content: content, Tags: inheritedTags, Created: now, Modified: now, BaseModified: base, HeroImage: inheritedHero, HeroImageManual: inheritedHeroManual, PluginOrigin: pluginOrigin}
-	next.Drafts = append(next.Drafts, draft)
 	if err := s.write(next); err != nil {
 		return Draft{}, err
 	}
 	return cloneDraft(draft), nil
+}
+
+func (s *Store) newDraftLocked(siteID, articleID string, changes draftChanges) (Draft, Article, error) {
+	var original Article
+	if articleID != "" {
+		for _, article := range s.data.Articles {
+			if article.SiteID == siteID && article.ID == articleID {
+				original = article
+				break
+			}
+		}
+		if original.ID == "" || (original.Removed && changes.editorBase == nil) {
+			return Draft{}, Article{}, errors.New("原文章不存在")
+		}
+	}
+	id, err := newID()
+	if err != nil {
+		return Draft{}, Article{}, err
+	}
+	draft := Draft{
+		ID: id, SiteID: siteID, PluginOrigin: changes.pluginOrigin,
+		Tags: copyTags(original.Tags), Slug: original.Slug,
+		HeroImage: original.HeroImage, HeroImageManual: original.HeroImageManual,
+	}
+	if original.Removed {
+		// The user was still editing the article when it went to trash, so
+		// there was no saved draft for the delete operation to detach.
+		draft.Attachments = slices.Clone(original.Attachments)
+	} else if original.ID != "" {
+		base := original.Modified
+		if changes.editorBase != nil {
+			base = *changes.editorBase
+		}
+		draft.ArticleID, draft.BaseModified = original.ID, &base
+	}
+	return draft, original, nil
 }
 
 func (s *Store) DeleteDraft(siteID, draftID string) error {
@@ -661,6 +704,12 @@ func (s *Store) publishDraftPrepared(siteID, draftID, title, content string, pre
 // DeleteArticle moves a site article into the local trash so it can be
 // restored with its body and attachments, or permanently deleted later.
 func (s *Store) DeleteArticle(siteID, articleID string) error {
+	return s.DeleteArticlePrepared(siteID, articleID, nil)
+}
+
+// DeleteArticlePrepared preserves each edit as a standalone draft. The caller
+// stages inherited files before the metadata commit and rolls them back on error.
+func (s *Store) DeleteArticlePrepared(siteID, articleID string, stage DraftFilePreparation) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if !s.hasSite(siteID) {
@@ -673,6 +722,9 @@ func (s *Store) DeleteArticle(siteID, articleID string) error {
 	for i, article := range next.Articles {
 		if article.SiteID == siteID && article.ID == articleID && !article.Removed {
 			found = true
+			if err := prepareArticleDrafts(&next, article, Article{}, stage); err != nil {
+				return err
+			}
 			article.Removed = true
 			article.RemovedAt = &now
 			next.Articles[i] = article

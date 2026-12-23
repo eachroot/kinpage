@@ -544,19 +544,23 @@ func (a *App) viewSiteSettingsModal() {
 									})
 								})
 								macHighlightCard(pal, st.highlightID == "site-publish-ens", func() {
-									curENS := ""
 									curIPNS := ""
 									if s := a.findSiteByID(st.siteID); s != nil {
-										curENS = siteENSName(*s)
 										curIPNS = strings.TrimSpace(s.IPNS)
 									}
 									ui.Row().Style(style.AlignSelf(style.Stretch), style.Align(style.Center), style.Justify(style.SpaceBetween), style.Gap(8)).Children(func() {
 										ui.Text(a.t("siteSettings.ensTitle")).Style(style.Font(macPlanetFont), style.FontSize(13), style.FontWeight(600), style.TextColor(pal.prefsInk))
-										if curENS != "" {
-											ui.Box().Style(style.Padding(2, 8, 2, 8), style.Radius(10), style.Background(pal.accent.Alpha(0.12))).Children(func() {
-												ui.Text(curENS).Style(style.Font(macPlanetFont), style.FontSize(11), style.FontWeight(600), style.TextColor(pal.accent), style.NoWrap(true))
-											})
-										}
+										a.dialogs.live(func() {
+											site := a.findSiteByID(st.siteID)
+											if site == nil {
+												return
+											}
+											if curENS := siteENSName(*site); curENS != "" {
+												ui.Box().Style(style.Padding(2, 8, 2, 8), style.Radius(10), style.Background(pal.accent.Alpha(0.12))).Children(func() {
+													ui.Text(curENS).Style(style.Font(macPlanetFont), style.FontSize(11), style.FontWeight(600), style.TextColor(pal.accent), style.NoWrap(true))
+												})
+											}
+										})
 									})
 									macField(a.t("siteSettings.ensLabel"), a.t("siteSettings.ensHint"), pal, func() {
 										a.bindText(&st.ensName).input().

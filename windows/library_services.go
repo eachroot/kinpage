@@ -104,6 +104,10 @@ func (l *Library) configureService(siteID, kind, name, token, scriptID, server s
 	if kind == "plausible" && !store.ValidPlausibleScriptID(scriptID) {
 		return errors.New("Plausible 脚本 ID 无效，请输入 pa- 开头的站点专属 ID")
 	}
+	// An explicit disable must also work when the old credential cannot be decoded.
+	if kind == "filebase" && name == "" && token == "" {
+		return services.SaveConfig(root, siteID, kind, services.Config{})
+	}
 	// Disable tracking even when the old encrypted credential is unreadable.
 	if kind == "plausible" && token == "" {
 		var savedDomain, savedScript, savedServer string

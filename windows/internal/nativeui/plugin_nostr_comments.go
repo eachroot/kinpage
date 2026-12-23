@@ -105,49 +105,49 @@ func (a *App) viewNostrCommentsSettings(backend nostrCommentsBackend) {
 		})
 		macField(a.t("nostr.relay"), "", pal, func() {
 			a.bindText(&state.draft.Relay).input().Placeholder(state.saved.RelayURL()).Key("nostr-relay").Style(style.AlignSelf(style.Stretch))
-			macField(a.t("nostr.root"), a.t("nostr.rootHelp"), pal, func() {
-				if state.saved.Root == "" {
-					a.bindText(&state.draft.Root).input().Placeholder("https://").Key("nostr-root").Style(style.AlignSelf(style.Stretch))
+		})
+		macField(a.t("nostr.root"), a.t("nostr.rootHelp"), pal, func() {
+			if state.saved.Root == "" {
+				a.bindText(&state.draft.Root).input().Placeholder("https://").Key("nostr-root").Style(style.AlignSelf(style.Stretch))
+			} else {
+				ui.Text(state.saved.Root).Style(style.FontSize(12), style.TextColor(pal.prefsInk))
+			}
+		})
+		a.dialogs.live(func() {
+			select {
+			case result := <-state.sync:
+				state.stop()
+				if result.err != nil {
+					state.err = result.err.Error()
 				} else {
-					ui.Text(state.saved.Root).Style(style.FontSize(12), style.TextColor(pal.prefsInk))
+					state.setRows(result.records)
+					state.page = 0
+					state.msg = a.tf("nostr.synced", len(state.rows))
 				}
-			})
-			a.dialogs.live(func() {
-				select {
-				case result := <-state.sync:
-					state.stop()
-					if result.err != nil {
-						state.err = result.err.Error()
-					} else {
-						state.setRows(result.records)
-						state.page = 0
-						state.msg = a.tf("nostr.synced", len(state.rows))
+			default:
+			}
+			ui.Row().Style(style.Gap(8)).Children(func() {
+				macPrimaryButtonSmall("nostr-save", a.t("nostr.save"), pal).OnClick(a.action(func() {
+					site, err := backend.ConfigureNostrComments(siteID, state.draft)
+					if err != nil {
+						state.err, state.msg = err.Error(), ""
+					} else if site.NostrComments != nil {
+						state.stop()
+						state.saved, state.draft = *site.NostrComments, *site.NostrComments
+						state.formRevision++
+						state.err, state.msg = "", a.t("nostr.republish")
+						a.Reload()
 					}
-				default:
-				}
-				ui.Row().Style(style.Gap(8)).Children(func() {
-					macPrimaryButtonSmall("nostr-save", a.t("nostr.save"), pal).OnClick(a.action(func() {
-						site, err := backend.ConfigureNostrComments(siteID, state.draft)
-						if err != nil {
-							state.err, state.msg = err.Error(), ""
-						} else if site.NostrComments != nil {
-							state.stop()
-							state.saved, state.draft = *site.NostrComments, *site.NostrComments
-							state.formRevision++
-							state.err, state.msg = "", a.t("nostr.republish")
-							a.Reload()
-						}
+				}))
+				if state.saved.Enabled && state.sync == nil {
+					macSecondaryButton("nostr-sync", a.t("nostr.sync"), pal).OnClick(a.action(func() {
+						a.startNostrSync(backend, siteID, state)
 					}))
-					if state.saved.Enabled && state.sync == nil {
-						macSecondaryButton("nostr-sync", a.t("nostr.sync"), pal).OnClick(a.action(func() {
-							a.startNostrSync(backend, siteID, state)
-						}))
-					}
-				})
-				if state.sync != nil {
-					ui.Text(a.t("nostr.syncing")).Style(style.FontSize(12), style.TextColor(pal.prefsMuted))
 				}
 			})
+			if state.sync != nil {
+				ui.Text(a.t("nostr.syncing")).Style(style.FontSize(12), style.TextColor(pal.prefsMuted))
+			}
 			if state.err != "" {
 				ui.Text(state.err).Style(style.FontSize(12), style.TextColor(pal.danger))
 			} else if state.msg != "" {
@@ -220,22 +220,21 @@ func (a *App) viewNostrCommentRecord(backend nostrCommentsBackend, record nostrc
 	hairlineH(a.pal)
 	ui.Text(label+" · "+time.Unix(record.Event.CreatedAt, 0).Local().Format("2006-01-02 15:04")).Style(style.FontSize(11), style.TextColor(a.pal.prefsMuted))
 	ui.Text(record.Event.Content).Style(style.FontSize(13), style.TextColor(a.pal.prefsInk))
-	ui.Row().Style(style.Gap(8), style.Wrap(true)).Children(func() {
+	ui.Row().Key("nostr-actions-"+record.Event.ID).Style(style.Gap(8), style.Wrap(true)).Children(func() {
 		if record.Decision != nostrcomments.Approved {
-			macSecondaryButton("archive", a.t("nostr.archive"), a.pal).OnClick(a.action(func() {
+			macSecondaryButton("nostr-archive-"+record.Event.ID, a.t("nostr.archive"), a.pal).OnClick(a.action(func() {
 				review(nostrcomments.Approved)
 			}))
 		}
 		if record.Decision != nostrcomments.Hidden {
-			macSecondaryButton("hide", a.t("nostr.hide"), a.pal).OnClick(a.action(func() {
+			macSecondaryButton("nostr-hide-"+record.Event.ID, a.t("nostr.hide"), a.pal).OnClick(a.action(func() {
 				review(nostrcomments.Hidden)
 			}))
 		}
 		if record.Decision != nostrcomments.Pending {
-			macSecondaryButton("restore", a.t("nostr.restore"), a.pal).OnClick(a.action(func() {
+			macSecondaryButton("nostr-restore-"+record.Event.ID, a.t("nostr.restore"), a.pal).OnClick(a.action(func() {
 				review(nostrcomments.Pending)
 			}))
 		}
 	})
-
 }

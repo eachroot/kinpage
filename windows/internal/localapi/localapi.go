@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"windows/internal/applog"
+	"windows/internal/attachments"
 	"windows/internal/store"
 )
 
@@ -645,7 +646,7 @@ func (srv *Server) dispatch(w http.ResponseWriter, r *http.Request) {
 			writeJSON(w, http.StatusOK, updated)
 			return
 		case http.MethodDelete:
-			if err := s.DeleteArticle(current.ID, article.ID); err != nil {
+			if err := attachments.DeleteArticle(s.Directory(), s, current.ID, article.ID); err != nil {
 				writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
 				return
 			}

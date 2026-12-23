@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"windows/internal/attachments"
 	"windows/internal/store"
 )
 
@@ -496,7 +497,7 @@ func runCLI(rawArgs []string, out io.Writer) error {
 			if err != nil {
 				return err
 			}
-			if err := s.DeleteArticle(site.ID, art.ID); err != nil {
+			if err := attachments.DeleteArticle(s.Directory(), s, site.ID, art.ID); err != nil {
 				return err
 			}
 			return printOutput(out, opts.jsonOut, art, art.ID)

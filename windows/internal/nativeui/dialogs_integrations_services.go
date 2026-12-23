@@ -31,7 +31,6 @@ func (a *App) disableServiceButton(kind, label string) {
 		switch kind {
 		case "plausible":
 			m.saved.Plausible = false
-			delete(m.saved.ReadErrors, kind)
 			m.plausibleToken = ""
 		case "filebase":
 			m.saved.Filebase = false
@@ -41,6 +40,7 @@ func (a *App) disableServiceButton(kind, label string) {
 			m.pinnableEndpoint = ""
 		}
 		m.err = ""
+		delete(m.saved.ReadErrors, kind)
 		m.msg = a.tf("int.srv.disabled", label)
 	}))
 }
@@ -169,7 +169,7 @@ func (a *App) viewKinPinServiceCard(pal macPalette, m *integrationsModalState) {
 			m.err = ""
 			m.kinpinTestMsg = ""
 			m.kinpinTestErr = ""
-			m.kinpinModalOpen = true
+			m.openKinPinEditor()
 		}))
 		return
 	}
@@ -232,7 +232,7 @@ func (a *App) viewKinPinServiceCard(pal macPalette, m *integrationsModalState) {
 					m.err = ""
 					m.kinpinTestMsg = ""
 					m.kinpinTestErr = ""
-					m.kinpinModalOpen = true
+					m.openKinPinEditor()
 				}))
 			})
 		})
@@ -287,12 +287,22 @@ func (a *App) viewKinPinServiceCard(pal macPalette, m *integrationsModalState) {
 	})
 }
 
+func (m *integrationsModalState) openKinPinEditor() {
+	m.kinpinBeforeEdit = services.KinPinConfigInfo{Server: m.kinpinServer, Slug: m.kinpinSlug, Source: m.kinpinSource}
+	m.kinpinModalOpen = true
+}
+
 func (a *App) viewKinPinConfigSheet(pal macPalette, m *integrationsModalState) {
 	tokenPlaceholder := ""
 	if m.kinpinConfigured {
 		tokenPlaceholder = a.t("int.srv.kinpinTokenKeep")
 	}
 	a.macSheet(&m.kinpinModalOpen, macSheetProps{
+		OnCancel: func() {
+			saved := m.kinpinBeforeEdit
+			m.kinpinServer, m.kinpinSlug, m.kinpinSource = saved.Server, saved.Slug, saved.Source
+			m.kinpinToken, m.kinpinTestMsg, m.kinpinTestErr, m.err = "", "", "", ""
+		},
 		Form:         []string{m.siteID, tokenPlaceholder},
 		Title:        a.t("int.srv.kinpinModal"),
 		Width:        480,

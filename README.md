@@ -5,6 +5,11 @@
       <img src="docs/branding/kinpage-horizontal-color.svg" alt="KinPage for Windows" width="310">
     </picture>
   </a>
+  <p>
+    <a href="https://github.com/eachroot/kinpage/releases/latest"><img src="https://img.shields.io/github/v/release/eachroot/kinpage?label=release&amp;color=4f6b5b" alt="Latest stable release"></a>
+    <a href="https://github.com/eachroot/kinpage/actions/workflows/windows-ci.yml"><img src="https://github.com/eachroot/kinpage/actions/workflows/windows-ci.yml/badge.svg" alt="Windows Checks"></a>
+    <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-4f6b5b" alt="MIT"></a>
+  </p>
   <p><strong>English</strong> · <a href="README_zh.md">简体中文</a> · <a href="https://kinpage.eachroot.org/">Website</a> · <a href="https://docs.eachroot.org/">Docs</a> · <a href="#build-from-source">Build from source</a></p>
   <h1>Write your site. Follow the open web.</h1>
   <p>Write in Markdown on Windows, publish a personal site to IPFS or your own server, and read feeds offline.</p>
@@ -212,8 +217,13 @@ The Windows app uses Go, [MyGo](https://github.com/egoist/mygo) and WebView2. [C
 
 KinPage is an independent Windows app derived from [Planetable/Planet](https://github.com/Planetable/Planet) for macOS. It retains the original copyright notices under the [MIT license](LICENSE). See [third-party notices](NOTICE.md), [brand assets](docs/branding/README.md) and the [Awesome MyGo listing](https://awesomemygo.dev/apps/planet-windows).
 
+## Star History
+
 <p align="center">
-  <a href="https://github.com/eachroot/kinpage/releases/latest"><img src="https://img.shields.io/github/v/release/eachroot/kinpage?label=release&amp;color=4f6b5b" alt="Latest stable release"></a>
-  <a href="https://github.com/eachroot/kinpage/actions/workflows/windows-ci.yml"><img src="https://github.com/eachroot/kinpage/actions/workflows/windows-ci.yml/badge.svg" alt="Windows Checks"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-4f6b5b" alt="MIT"></a>
+  <a href="https://www.star-history.com/?repos=eachroot%2Fkinpage&amp;type=date&amp;legend=top-left">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=eachroot/kinpage&amp;type=date&amp;legend=top-left&amp;theme=dark">
+      <img src="https://api.star-history.com/chart?repos=eachroot/kinpage&amp;type=date&amp;legend=top-left" alt="GitHub stars for KinPage over time">
+    </picture>
+  </a>
 </p>

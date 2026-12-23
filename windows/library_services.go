@@ -8,6 +8,7 @@ import (
 
 	"github.com/egoist/mygo"
 	"windows/internal/backup"
+	"windows/internal/nativeui"
 	"windows/internal/pinnable"
 	"windows/internal/services"
 	"windows/internal/store"
@@ -146,6 +147,36 @@ func (l *Library) configureService(siteID, kind, name, token, scriptID, server s
 	return nil
 }
 
+// SiteIntegrations reads the four services together, without loading X delivery
+// records or exposing credentials or the Pinnable endpoint to the view.
+func (l *Library) SiteIntegrations(siteID string) nativeui.SiteIntegrations {
+	l.publicMu.Lock()
+	defer l.publicMu.Unlock()
+	unreadable := nativeui.SiteIntegrations{ReadErrors: map[string]bool{"plausible": true, "filebase": true, "pinnable": true, "x": true}}
+	s, err := l.open()
+	if err != nil {
+		return unreadable
+	}
+	site, _, raw, err := s.PublicationSnapshot(siteID)
+	if err != nil {
+		return unreadable
+	}
+	root, err := mygo.App.Path(mygo.PathUserData)
+	if err != nil {
+		return unreadable
+	}
+	p, pe := readServiceInfo(root, site, raw, "plausible")
+	f, fe := services.LoadConfig(root, siteID, "filebase")
+	endpoint, pine := pinnable.Load(root, siteID)
+	x, xe := services.LoadConfig(root, siteID, "x")
+	return nativeui.SiteIntegrations{
+		Plausible: p.Configured || p.TrackingEnabled, PlausibleDomain: p.Name, PlausibleServer: p.Server, PlausibleScriptID: p.ScriptID,
+		Filebase: f.Token != "", FilebaseBucket: f.Name, Pinnable: endpoint != "",
+		X: x.XCredentials != nil, XAutoSync: x.XCredentials != nil && x.AutoSync,
+		ReadErrors: map[string]bool{"plausible": pe != nil || p.TrackingWarning != "", "filebase": fe != nil, "pinnable": pine != nil, "x": xe != nil},
+	}
+}
+
 type serviceInfo struct {
 	Name            string `json:"name"`
 	Configured      bool   `json:"configured"`
@@ -173,7 +204,11 @@ func (l *Library) ServiceInfo(siteID, kind string) (serviceInfo, error) {
 	if err != nil {
 		return serviceInfo{}, err
 	}
-	cfg, err := services.LoadConfig(root, siteID, kind)
+	return readServiceInfo(root, site, raw, kind)
+}
+
+func readServiceInfo(root string, site store.Site, raw []byte, kind string) (serviceInfo, error) {
+	cfg, err := services.LoadConfig(root, site.ID, kind)
 	info := serviceInfo{Name: cfg.Name, Configured: cfg.Token != "", LastCID: cfg.LastCID, RequestID: cfg.RequestID, PendingCID: cfg.PendingCID}
 	if kind == "plausible" && site.PlausibleOverride != nil {
 		info.ScriptID = site.PlausibleOverride.ScriptID

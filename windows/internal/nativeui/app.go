@@ -132,7 +132,8 @@ type App struct {
 
 	// Unsaved draft navigation guard.
 	unsavedDialogOpen bool
-	pendingNavAction  func()
+	pendingNavAction  func(discard bool)
+	confirmation      confirmationState
 
 	// Create-site modal state.
 	createSiteOpen  bool
@@ -702,7 +703,14 @@ func (a *App) startNewDraft(siteID string) {
 		a.selectedSiteID = siteID
 		a.loadSiteItems(siteID)
 	}
+	a.resetEditor()
 	a.editing = true
+	a.setStatus(a.t("status.newDraft"))
+}
+
+func (a *App) resetEditor() {
+	a.editing = false
+	a.editorMetaOpen = false
 	a.activeDraftID = ""
 	a.activeArticleID = ""
 	a.selectedReadID = ""
@@ -716,7 +724,6 @@ func (a *App) startNewDraft(siteID string) {
 	a.editorAttachments = nil
 	a.editorHeroImage = ""
 	a.editorBuffer.Reset("")
-	a.setStatus(a.t("status.newDraft"))
 }
 
 func (a *App) openDraft(d store.Draft) {
@@ -929,7 +936,7 @@ func (a *App) anyModalOpen() bool {
 			return true
 		}
 	}
-	return a.createSiteOpen || a.composePickerOpen || a.badgeWallOpen || a.yearReviewOpen || a.articleSettingsOpen ||
+	return a.confirmation.open || a.createSiteOpen || a.composePickerOpen || a.badgeWallOpen || a.yearReviewOpen || a.articleSettingsOpen ||
 		a.moveArticleOpen || a.quickPostOpen || a.deleteArticleOpen || a.unsavedDialogOpen ||
 		a.followModalOpen || a.editSubOpen || a.unfollowOpen ||
 		a.searchModalOpen || a.relatedModalOpen ||

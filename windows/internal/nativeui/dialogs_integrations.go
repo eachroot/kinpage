@@ -53,29 +53,27 @@ type integrationsModalState struct {
 	deployModalOpen bool
 
 	// External services (Plausible / Filebase / KinPin / Pinnable).
-	plausibleDomain     string
-	plausibleToken      string
-	plausibleScriptID   string
-	plausibleServer     string
-	plausibleConfigured bool
-	plausibleModalOpen  bool
-	filebaseBucket      string
-	filebaseToken       string
-	filebaseConfigured  bool
-	filebaseModalOpen   bool
-	kinpinServer        string
-	kinpinSlug          string
-	kinpinSource        string
-	kinpinToken         string
-	kinpinLastURL       string
-	kinpinConfigured    bool
-	kinpinModalOpen     bool
-	kinpinStatus        *services.KinPinSite
-	kinpinTestMsg       string
-	kinpinTestErr       string
-	pinnableEndpoint    string
-	pinnableConfigured  bool
-	pinnableModalOpen   bool
+	saved              SiteIntegrations
+	plausibleDomain    string
+	plausibleToken     string
+	plausibleScriptID  string
+	plausibleServer    string
+	plausibleModalOpen bool
+	filebaseBucket     string
+	filebaseToken      string
+	filebaseModalOpen  bool
+	kinpinServer       string
+	kinpinSlug         string
+	kinpinSource       string
+	kinpinToken        string
+	kinpinLastURL      string
+	kinpinConfigured   bool
+	kinpinModalOpen    bool
+	kinpinStatus       *services.KinPinSite
+	kinpinTestMsg      string
+	kinpinTestErr      string
+	pinnableEndpoint   string
+	pinnableModalOpen  bool
 
 	// X sync.
 	xAPIKey       string
@@ -83,7 +81,6 @@ type integrationsModalState struct {
 	xAccessToken  string
 	xAccessSecret string
 	xAutoSync     bool
-	xConfigured   bool
 	xModalOpen    bool
 
 	// Telegram.
@@ -130,9 +127,11 @@ func (a *App) loadIntegrationsState(site store.Site) {
 			}
 		}
 	}
+	var saved SiteIntegrations
 	var kinpinInfo services.KinPinConfigInfo
 	var telegram TelegramSummary
 	if a.backend != nil {
+		saved = a.backend.SiteIntegrations(site.ID)
 		telegram, _ = a.backend.TelegramSummary(site.ID)
 		if loaded, err := a.backend.KinPinConfig(site.ID); err == nil {
 			kinpinInfo = loaded
@@ -150,26 +149,32 @@ func (a *App) loadIntegrationsState(site store.Site) {
 		}
 	}
 	a.integrations = integrationsModalState{
-		siteID:           site.ID,
-		siteName:         a.fallbackTitle(site.Name),
-		templateName:     site.TemplateName,
-		templateValues:   vals,
-		deployInfos:      deployInfos,
-		kinpinServer:     kinpinServer,
-		kinpinSlug:       kinpinSlug,
-		kinpinSource:     kinpinInfo.Source,
-		kinpinLastURL:    kinpinInfo.LastURL,
-		kinpinConfigured: kinpinInfo.Configured,
-		tgConfigured:     telegram.Configured,
-		tgPaused:         telegram.Paused,
-		tgChatID:         telegram.ChatID,
-		aggSources:       strings.Join(site.Aggregation, "\n"),
-		web3Donate:       site.AcceptsDonation,
-		web3Message:      site.AcceptsDonationMessage,
-		web3ETH:          site.AcceptsDonationETHAddress,
-		web3Juicebox:     site.JuiceboxEnabled,
-		web3JuiceboxID:   strconv.Itoa(site.JuiceboxProjectID),
-		web3Farcaster:    site.FarcasterManifestJSON,
+		siteID:            site.ID,
+		siteName:          a.fallbackTitle(site.Name),
+		templateName:      site.TemplateName,
+		templateValues:    vals,
+		deployInfos:       deployInfos,
+		saved:             saved,
+		plausibleDomain:   saved.PlausibleDomain,
+		plausibleScriptID: saved.PlausibleScriptID,
+		plausibleServer:   saved.PlausibleServer,
+		filebaseBucket:    saved.FilebaseBucket,
+		xAutoSync:         saved.XAutoSync,
+		kinpinServer:      kinpinServer,
+		kinpinSlug:        kinpinSlug,
+		kinpinSource:      kinpinInfo.Source,
+		kinpinLastURL:     kinpinInfo.LastURL,
+		kinpinConfigured:  kinpinInfo.Configured,
+		tgConfigured:      telegram.Configured,
+		tgPaused:          telegram.Paused,
+		tgChatID:          telegram.ChatID,
+		aggSources:        strings.Join(site.Aggregation, "\n"),
+		web3Donate:        site.AcceptsDonation,
+		web3Message:       site.AcceptsDonationMessage,
+		web3ETH:           site.AcceptsDonationETHAddress,
+		web3Juicebox:      site.JuiceboxEnabled,
+		web3JuiceboxID:    strconv.Itoa(site.JuiceboxProjectID),
+		web3Farcaster:     site.FarcasterManifestJSON,
 	}
 }
 
@@ -571,8 +576,11 @@ func (a *App) viewIntServices() {
 	m := &a.integrations
 
 	// 1. Plausible Analytics
-	if !m.plausibleConfigured {
-		settingsEmptyState("srv-pl-empty-add", lucide.Activity(), a.t("int.srv.plausibleEmpty"), a.t("common.add"), pal).OnClick(a.action(func() {
+	if m.saved.ReadErrors["plausible"] {
+		a.integrationReadError("Plausible")
+		a.disableServiceButton("plausible", "Plausible")
+	} else if !m.saved.Plausible {
+		settingsEmptyState("srv-pl-empty-add", lucide.Activity(), a.t("int.srv.plausibleEmpty"), a.t("common.add"), pal).Label(a.t("int.srv.plausibleModal")).OnClick(a.action(func() {
 			m.err = ""
 			m.plausibleModalOpen = true
 		}))
@@ -584,21 +592,24 @@ func (a *App) viewIntServices() {
 						ui.Box().Style(style.Width(7), style.Height(7), style.Radius(4), style.Background(pal.green), style.NoShrink(true))
 						ui.Text(a.t("int.srv.plausibleTitle")).Style(style.Font(macPlanetFont), style.FontSize(13), style.FontWeight(600), style.TextColor(pal.prefsInk))
 					})
-					if m.plausibleDomain != "" {
-						ui.Text(m.plausibleDomain).Style(style.Font(macPlanetFont), style.FontSize(11.5), style.TextColor(pal.prefsMuted))
+					if m.saved.PlausibleDomain != "" {
+						ui.Text(m.saved.PlausibleDomain).Style(style.Font(macPlanetFont), style.FontSize(11.5), style.TextColor(pal.prefsMuted))
 					}
 				})
 				macSecondaryButton("srv-pl-edit", a.t("common.edit"), pal).OnClick(a.action(func() {
 					m.err = ""
 					m.plausibleModalOpen = true
 				}))
+				a.disableServiceButton("plausible", "Plausible")
 			})
 		})
 	}
 
 	// 2. Filebase Pinning
-	if !m.filebaseConfigured {
-		settingsEmptyState("srv-fb-empty-add", lucide.HardDrive(), a.t("int.srv.filebaseEmpty"), a.t("common.add"), pal).OnClick(a.action(func() {
+	if m.saved.ReadErrors["filebase"] {
+		a.integrationReadError("Filebase")
+	} else if !m.saved.Filebase {
+		settingsEmptyState("srv-fb-empty-add", lucide.HardDrive(), a.t("int.srv.filebaseEmpty"), a.t("common.add"), pal).Label(a.t("int.srv.filebaseModal")).OnClick(a.action(func() {
 			m.err = ""
 			m.filebaseModalOpen = true
 		}))
@@ -610,8 +621,8 @@ func (a *App) viewIntServices() {
 						ui.Box().Style(style.Width(7), style.Height(7), style.Radius(4), style.Background(pal.green), style.NoShrink(true))
 						ui.Text("Filebase").Style(style.Font(macPlanetFont), style.FontSize(13), style.FontWeight(600), style.TextColor(pal.prefsInk))
 					})
-					if m.filebaseBucket != "" {
-						ui.Text(m.filebaseBucket).Style(style.Font(macPlanetFont), style.FontSize(11.5), style.TextColor(pal.prefsMuted))
+					if m.saved.FilebaseBucket != "" {
+						ui.Text(m.saved.FilebaseBucket).Style(style.Font(macPlanetFont), style.FontSize(11.5), style.TextColor(pal.prefsMuted))
 					}
 				})
 				ui.Row().Style(style.Gap(6), style.NoShrink(true)).Children(func() {
@@ -623,6 +634,7 @@ func (a *App) viewIntServices() {
 							m.msg = a.t("int.srv.reqFilebaseDone")
 						}
 					}))
+					a.disableServiceButton("filebase", "Filebase")
 					macSecondaryButton("srv-fb-edit", a.t("common.edit"), pal).OnClick(a.action(func() {
 						m.err = ""
 						m.filebaseModalOpen = true
@@ -636,8 +648,10 @@ func (a *App) viewIntServices() {
 	a.viewKinPinServiceCard(pal, m)
 
 	// 4. Pinnable Pinning
-	if !m.pinnableConfigured {
-		settingsEmptyState("srv-pin-empty-add", lucide.Pin(), a.t("int.srv.pinnableEmpty"), a.t("common.add"), pal).OnClick(a.action(func() {
+	if m.saved.ReadErrors["pinnable"] {
+		a.integrationReadError("Pinnable")
+	} else if !m.saved.Pinnable {
+		settingsEmptyState("srv-pin-empty-add", lucide.Pin(), a.t("int.srv.pinnableEmpty"), a.t("common.add"), pal).Label(a.t("int.srv.pinnableModal")).OnClick(a.action(func() {
 			m.err = ""
 			m.pinnableModalOpen = true
 		}))
@@ -649,9 +663,6 @@ func (a *App) viewIntServices() {
 						ui.Box().Style(style.Width(7), style.Height(7), style.Radius(4), style.Background(pal.green), style.NoShrink(true))
 						ui.Text("Pinnable").Style(style.Font(macPlanetFont), style.FontSize(13), style.FontWeight(600), style.TextColor(pal.prefsInk))
 					})
-					if m.pinnableEndpoint != "" {
-						ui.Text(m.pinnableEndpoint).Style(style.Font(macPlanetFont), style.FontSize(11.5), style.TextColor(pal.prefsMuted), style.MaxLines(1), style.Ellipsis("…"))
-					}
 				})
 				ui.Row().Style(style.Gap(6), style.NoShrink(true)).Children(func() {
 					macSecondaryButton("srv-pin-req", a.t("int.srv.reqPinnablePin"), pal).OnClick(a.action(func() {
@@ -662,6 +673,7 @@ func (a *App) viewIntServices() {
 							m.msg = a.t("int.srv.reqPinnableDone")
 						}
 					}))
+					a.disableServiceButton("pinnable", "Pinnable")
 					macSecondaryButton("srv-pin-edit", a.t("common.edit"), pal).OnClick(a.action(func() {
 						m.err = ""
 						m.pinnableModalOpen = true
@@ -675,7 +687,11 @@ func (a *App) viewIntServices() {
 func (a *App) viewIntX() {
 	pal := a.pal
 	m := &a.integrations
-	if !m.xConfigured {
+	if m.saved.ReadErrors["x"] {
+		a.integrationReadError("X")
+		return
+	}
+	if !m.saved.X {
 		settingsEmptyState("x-empty-add", lucide.Share2(), a.t("int.x.emptyDesc"), a.t("common.add"), pal).OnClick(a.action(func() {
 			m.err = ""
 			m.xModalOpen = true
@@ -690,7 +706,7 @@ func (a *App) viewIntX() {
 					ui.Text(a.t("int.x.configuredSummary")).Style(style.Font(macPlanetFont), style.FontSize(13), style.FontWeight(600), style.TextColor(pal.prefsInk))
 				})
 				mode := a.t("int.x.autoSyncOff")
-				if m.xAutoSync {
+				if m.saved.XAutoSync {
 					mode = a.t("int.x.autoSyncOn")
 				}
 				ui.Text(mode).Style(style.Font(macPlanetFont), style.FontSize(11.5), style.TextColor(pal.prefsMuted))
@@ -704,7 +720,8 @@ func (a *App) viewIntX() {
 					if err := a.backend.DisableXSync(m.siteID); err != nil {
 						m.err = err.Error()
 					} else {
-						m.xConfigured = false
+						m.saved.X = false
+						m.xAutoSync, m.saved.XAutoSync = false, false
 						m.err = ""
 						m.msg = a.t("int.x.disabled")
 					}

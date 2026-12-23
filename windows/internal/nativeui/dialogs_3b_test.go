@@ -190,6 +190,8 @@ func TestNativeUIIntegrationServiceSheetsSaveAndReportErrors(t *testing.T) {
 			backend := &integrationServiceTestBackend{fakeBackend: &fakeBackend{}, saveErr: saveErr}
 			app := New(backend)
 			app.integrations.siteID = "s1"
+			app.integrations.filebaseToken = "example"
+			app.integrations.pinnableEndpoint = "https://pinnable.xyz/pin/example"
 			open := tc.open(&app.integrations)
 			*open = true
 

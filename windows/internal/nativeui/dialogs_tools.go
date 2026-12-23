@@ -717,6 +717,10 @@ func (a *App) viewToolsKeys() {
 					ui.Text(name).Style(style.Font(macPlanetFont), style.FontWeight(600), style.FontSize(12.5), style.TextColor(pal.ink))
 					ui.Text(k.ID).Style(style.Font(macPlanetFont), style.FontSize(11), style.TextColor(pal.muted))
 				})
+				// Kubo reserves "self" for the node identity. It cannot be exported.
+				if name == "self" {
+					return
+				}
 				macSecondaryButton("key-exp-"+name, a.t("common.export"), pal).OnClick(a.action(func() {
 					if path, err := a.backend.ExportIPNSKey(context.Background(), name); err != nil {
 						m.err = err.Error()

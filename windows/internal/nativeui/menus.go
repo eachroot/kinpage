@@ -10,6 +10,36 @@ import (
 	"windows/internal/store"
 )
 
+func (a *App) importPlanet() {
+	if a.backend == nil {
+		return
+	}
+	site, err := a.backend.ImportPlanet(context.Background())
+	if err != nil {
+		a.setError(a.tf("status.importPlanetErr", err.Error()))
+		return
+	}
+	if site.ID == "" {
+		return
+	}
+	a.Reload()
+	a.guardUnsaved(func() {
+		a.selectSite(site.ID)
+		a.setStatus(a.tf("status.importPlanetDone", a.fallbackTitle(site.Name)))
+	})
+}
+
+func (a *App) exportSite(siteID string, export func(context.Context, string) (string, error)) bool {
+	path, err := export(context.Background(), siteID)
+	if err != nil {
+		a.setError(a.tf("status.exportSiteErr", err.Error()))
+	} else if path != "" {
+		a.setStatus(a.tf("status.exportSiteDone", path))
+		return true
+	}
+	return false
+}
+
 func (a *App) sidebarSiteContextMenu(site store.Site) func(m *ui.Menu) {
 	return func(m *ui.Menu) {
 		m.Item(a.t("toolbar.writePost")).Shortcut(ui.Ctrl, ui.KeyN).OnClick(a.action(func() {
@@ -25,10 +55,23 @@ func (a *App) sidebarSiteContextMenu(site store.Site) func(m *ui.Menu) {
 					a.setError(a.tf("status.importArtErr", err.Error()))
 				} else if art.ID != "" {
 					a.Reload()
-					a.openArticleForRead(site.ID, art.ID)
-					a.setStatus(a.tf("status.importArtDone", a.fallbackTitle(art.Title)))
+					a.guardUnsaved(func() {
+						a.openArticleForRead(site.ID, art.ID)
+						a.setStatus(a.tf("status.importArtDone", a.fallbackTitle(art.Title)))
+					})
 				}
 			}
+		}))
+		m.Item(a.t("menu.exportPlanet")).OnClick(a.action(func() {
+			a.confirmAction(a.t("menu.exportPlanet"), a.tf("confirm.exportPlanet", a.fallbackTitle(site.Name)), a.t("common.export"), func() {
+				if a.exportSite(site.ID, a.backend.ExportPlanet) {
+					// The first backup may provision an IPNS identity.
+					a.Reload()
+				}
+			})
+		}))
+		m.Item(a.t("menu.exportWebsite")).OnClick(a.action(func() {
+			a.exportSite(site.ID, a.backend.ExportWebsite)
 		}))
 		m.Item(a.t("menu.siteSettings")).OnClick(a.action(func() {
 			a.openSiteSettings(site)

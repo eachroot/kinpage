@@ -13,7 +13,11 @@ import (
 
 func (a *App) viewXSyncConfigSheet(pal macPalette, m *integrationsModalState) {
 	a.macSheet(&m.xModalOpen, macSheetProps{
-		Form:         []string{m.siteID, strconv.FormatBool(m.xAutoSync)},
+		Form: []string{m.siteID, strconv.FormatBool(m.xAutoSync)},
+		OnCancel: func() {
+			m.xAPIKey, m.xAPISecret, m.xAccessToken, m.xAccessSecret = "", "", "", ""
+			m.xAutoSync = m.saved.XAutoSync
+		},
 		Title:        a.t("int.x.modalTitle"),
 		Width:        500,
 		PrimaryText:  a.t("int.x.save"),
@@ -24,24 +28,24 @@ func (a *App) viewXSyncConfigSheet(pal macPalette, m *integrationsModalState) {
 			ui.Row().Style(style.Gap(12), style.AlignSelf(style.Stretch)).Children(func() {
 				ui.Box().Style(style.Grow(1), style.MinWidth(0)).Children(func() {
 					macField("API Key", "", pal, func() {
-						a.bindText(&m.xAPIKey).input().Password(true).Key("x-ak").Style(style.AlignSelf(style.Stretch))
+						a.bindText(&m.xAPIKey).input().Password(true).Label("X API Key").Key("x-ak").Style(style.AlignSelf(style.Stretch))
 					})
 				})
 				ui.Box().Style(style.Grow(1), style.MinWidth(0)).Children(func() {
 					macField("API Secret", "", pal, func() {
-						a.bindText(&m.xAPISecret).input().Password(true).Key("x-as").Style(style.AlignSelf(style.Stretch))
+						a.bindText(&m.xAPISecret).input().Password(true).Label("X API Secret").Key("x-as").Style(style.AlignSelf(style.Stretch))
 					})
 				})
 			})
 			ui.Row().Style(style.Gap(12), style.AlignSelf(style.Stretch)).Children(func() {
 				ui.Box().Style(style.Grow(1), style.MinWidth(0)).Children(func() {
 					macField("Access Token", "", pal, func() {
-						a.bindText(&m.xAccessToken).input().Password(true).Key("x-at").Style(style.AlignSelf(style.Stretch))
+						a.bindText(&m.xAccessToken).input().Password(true).Label("X Access Token").Key("x-at").Style(style.AlignSelf(style.Stretch))
 					})
 				})
 				ui.Box().Style(style.Grow(1), style.MinWidth(0)).Children(func() {
 					macField("Access Secret", "", pal, func() {
-						a.bindText(&m.xAccessSecret).input().Password(true).Key("x-ats").Style(style.AlignSelf(style.Stretch))
+						a.bindText(&m.xAccessSecret).input().Password(true).Label("X Access Secret").Key("x-ats").Style(style.AlignSelf(style.Stretch))
 					})
 				})
 			})
@@ -52,7 +56,9 @@ func (a *App) viewXSyncConfigSheet(pal macPalette, m *integrationsModalState) {
 		if err := a.backend.ConfigureXSync(m.siteID, m.xAPIKey, m.xAPISecret, m.xAccessToken, m.xAccessSecret, m.xAutoSync); err != nil {
 			m.err = err.Error()
 		} else {
-			m.xConfigured = true
+			m.saved.X = true
+			m.saved.XAutoSync = m.xAutoSync
+			m.xAPIKey, m.xAPISecret, m.xAccessToken, m.xAccessSecret = "", "", "", ""
 			m.err = ""
 			m.msg = a.t("int.x.saved")
 			m.xModalOpen = false

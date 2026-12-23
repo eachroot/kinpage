@@ -668,16 +668,28 @@ func (a *App) viewSiteSettingsModal() {
 		a.t("siteSettings.trashConfirmTitle"),
 		a.tf("siteSettings.trashConfirmMsg", a.fallbackTitle(st.removeSiteName)),
 		a.t("common.cancel"), a.t("siteSettings.moveToTrashBtn"), true, pal, func() {
-			if err := a.backend.RemoveSite(st.siteID); err != nil {
-				st.err = err.Error()
-			} else {
+			remove := func(_ bool) {
+				if err := a.backend.RemoveSite(st.siteID); err != nil {
+					st.err = err.Error()
+					return
+				}
 				st.open = false
+				if task := a.videoCompression; task != nil && task.siteID == st.siteID {
+					a.cancelVideoCompression()
+				}
 				if a.selectedSiteID == st.siteID {
+					a.resetEditor()
 					a.selectedSiteID = ""
 					a.mode = viewOverview
+					a.drafts, a.articles = nil, nil
 				}
 				a.Reload()
 				a.setStatus(a.t("status.siteMovedToTrash"))
+			}
+			if a.selectedSiteID == st.siteID {
+				a.resolveUnsaved(remove)
+			} else {
+				remove(false)
 			}
 		})
 	a.viewIntegrationsSecondarySheets()

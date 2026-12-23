@@ -11,9 +11,49 @@ import (
 	"windows/internal/services"
 )
 
+func (a *App) integrationReadError(name string) {
+	ui.Text(a.tf("int.srv.loadErr", name)).Style(s.Font(macPlanetFont), s.FontSize(12), s.TextColor(a.pal.danger))
+}
+
+func (a *App) disableServiceButton(kind, label string) {
+	m := &a.integrations
+	macSecondaryButton("srv-disable-"+kind, a.t("int.srv.disable")+" "+label, a.pal).OnClick(a.action(func() {
+		var err error
+		if kind == "pinnable" {
+			err = a.backend.ConfigurePinnable(m.siteID, "")
+		} else {
+			err = a.backend.ConfigureService(m.siteID, kind, "", "")
+		}
+		if err != nil {
+			m.err = err.Error()
+			return
+		}
+		switch kind {
+		case "plausible":
+			m.saved.Plausible = false
+			delete(m.saved.ReadErrors, kind)
+			m.plausibleToken = ""
+		case "filebase":
+			m.saved.Filebase = false
+			m.filebaseToken = ""
+		case "pinnable":
+			m.saved.Pinnable = false
+			m.pinnableEndpoint = ""
+		}
+		m.err = ""
+		m.msg = a.tf("int.srv.disabled", label)
+	}))
+}
+
 func (a *App) viewPlausibleConfigSheet(pal macPalette, m *integrationsModalState) {
 	a.macSheet(&m.plausibleModalOpen, macSheetProps{
-		Form:         []string{m.siteID},
+		Form: []string{m.siteID},
+		OnCancel: func() {
+			m.plausibleToken = ""
+			m.plausibleDomain = m.saved.PlausibleDomain
+			m.plausibleScriptID = m.saved.PlausibleScriptID
+			m.plausibleServer = m.saved.PlausibleServer
+		},
 		Title:        a.t("int.srv.plausibleModal"),
 		Width:        480,
 		PrimaryText:  a.t("int.srv.savePlausible"),
@@ -24,7 +64,7 @@ func (a *App) viewPlausibleConfigSheet(pal macPalette, m *integrationsModalState
 			ui.Row().Style(s.Gap(12), s.AlignSelf(s.Stretch)).Children(func() {
 				ui.Box().Style(s.Grow(1), s.MinWidth(0)).Children(func() {
 					macField(a.t("int.srv.domain"), "", pal, func() {
-						a.bindText(&m.plausibleDomain).input().Key("srv-pl-dom").Style(s.AlignSelf(s.Stretch))
+						a.bindText(&m.plausibleDomain).input().Label("Plausible " + a.t("int.srv.domain")).Key("srv-pl-dom").Style(s.AlignSelf(s.Stretch))
 					})
 				})
 				ui.Box().Style(s.Grow(1), s.MinWidth(0)).Children(func() {
@@ -36,12 +76,12 @@ func (a *App) viewPlausibleConfigSheet(pal macPalette, m *integrationsModalState
 			ui.Row().Style(s.Gap(12), s.AlignSelf(s.Stretch)).Children(func() {
 				ui.Box().Style(s.Grow(1), s.MinWidth(0)).Children(func() {
 					macField("API Key", "", pal, func() {
-						a.bindText(&m.plausibleToken).input().Password(true).Key("srv-pl-tok").Style(s.AlignSelf(s.Stretch))
+						a.bindText(&m.plausibleToken).input().Password(true).Label("Plausible API Key").Key("srv-pl-tok").Style(s.AlignSelf(s.Stretch))
 					})
 				})
 				ui.Box().Style(s.Grow(1), s.MinWidth(0)).Children(func() {
 					macField(a.t("int.srv.server"), "", pal, func() {
-						a.bindText(&m.plausibleServer).input().Placeholder("https://plausible.io").Key("srv-pl-srv").Style(s.AlignSelf(s.Stretch))
+						a.bindText(&m.plausibleServer).input().Placeholder("https://plausible.io").Label("Plausible " + a.t("int.srv.server")).Key("srv-pl-srv").Style(s.AlignSelf(s.Stretch))
 					})
 				})
 			})
@@ -51,7 +91,11 @@ func (a *App) viewPlausibleConfigSheet(pal macPalette, m *integrationsModalState
 		if err := a.backend.ConfigurePlausibleAt(m.siteID, strings.TrimSpace(m.plausibleDomain), strings.TrimSpace(m.plausibleToken), strings.TrimSpace(m.plausibleScriptID), strings.TrimSpace(m.plausibleServer)); err != nil {
 			m.err = err.Error()
 		} else {
-			m.plausibleConfigured = true
+			m.saved.Plausible = true
+			m.saved.PlausibleDomain = strings.TrimSpace(m.plausibleDomain)
+			m.saved.PlausibleServer = strings.TrimSpace(m.plausibleServer)
+			m.saved.PlausibleScriptID = strings.TrimSpace(m.plausibleScriptID)
+			m.plausibleToken = ""
 			m.err = ""
 			m.msg = a.t("int.srv.savedPlausible")
 			m.plausibleModalOpen = false
@@ -62,6 +106,7 @@ func (a *App) viewPlausibleConfigSheet(pal macPalette, m *integrationsModalState
 func (a *App) viewFilebaseConfigSheet(pal macPalette, m *integrationsModalState) {
 	a.macSheet(&m.filebaseModalOpen, macSheetProps{
 		Form:         []string{m.siteID},
+		OnCancel:     func() { m.filebaseToken = ""; m.filebaseBucket = m.saved.FilebaseBucket },
 		Title:        a.t("int.srv.filebaseModal"),
 		Width:        460,
 		PrimaryText:  a.t("int.srv.saveFilebase"),
@@ -70,18 +115,29 @@ func (a *App) viewFilebaseConfigSheet(pal macPalette, m *integrationsModalState)
 	}, pal, func() {
 		macInsetCard(pal, func() {
 			macField(a.t("int.srv.filebasePinName"), "", pal, func() {
-				a.bindText(&m.filebaseBucket).input().Key("srv-fb-name").Style(s.AlignSelf(s.Stretch))
+				a.bindText(&m.filebaseBucket).input().Label(a.t("int.srv.filebasePinName")).Key("srv-fb-name").Style(s.AlignSelf(s.Stretch))
 			})
 			macField("Filebase Token", "", pal, func() {
-				a.bindText(&m.filebaseToken).input().Password(true).Key("srv-fb-tok").Style(s.AlignSelf(s.Stretch))
+				a.bindText(&m.filebaseToken).input().Password(true).Label("Filebase Token").Key("srv-fb-tok").Style(s.AlignSelf(s.Stretch))
 			})
 		})
 		a.formError(&m.err)
 	}, func() {
+		if strings.TrimSpace(m.filebaseToken) == "" {
+			if m.saved.Filebase && strings.TrimSpace(m.filebaseBucket) == m.saved.FilebaseBucket {
+				m.filebaseModalOpen = false
+				m.err = ""
+				return
+			}
+			m.err = a.t("int.srv.secretRequired")
+			return
+		}
 		if err := a.backend.ConfigureService(m.siteID, "filebase", strings.TrimSpace(m.filebaseBucket), strings.TrimSpace(m.filebaseToken)); err != nil {
 			m.err = err.Error()
 		} else {
-			m.filebaseConfigured = true
+			m.saved.Filebase = true
+			m.saved.FilebaseBucket = strings.TrimSpace(m.filebaseBucket)
+			m.filebaseToken = ""
 			m.err = ""
 			m.msg = a.t("int.srv.savedFilebase")
 			m.filebaseModalOpen = false
@@ -324,6 +380,7 @@ func (a *App) viewKinPinConfigSheet(pal macPalette, m *integrationsModalState) {
 func (a *App) viewPinnableConfigSheet(pal macPalette, m *integrationsModalState) {
 	a.macSheet(&m.pinnableModalOpen, macSheetProps{
 		Form:         []string{m.siteID},
+		OnCancel:     func() { m.pinnableEndpoint = "" },
 		Title:        a.t("int.srv.pinnableModal"),
 		Width:        460,
 		PrimaryText:  a.t("int.srv.savePinnable"),
@@ -332,15 +389,25 @@ func (a *App) viewPinnableConfigSheet(pal macPalette, m *integrationsModalState)
 	}, pal, func() {
 		macInsetCard(pal, func() {
 			macField("Pinnable Endpoint", "", pal, func() {
-				a.bindText(&m.pinnableEndpoint).input().Label("Pinnable Endpoint").Key("srv-pin-ep").Style(s.AlignSelf(s.Stretch))
+				a.bindText(&m.pinnableEndpoint).input().Password(true).Label("Pinnable Endpoint").Key("srv-pin-ep").Style(s.AlignSelf(s.Stretch))
 			})
 		})
 		a.formError(&m.err)
 	}, func() {
+		if strings.TrimSpace(m.pinnableEndpoint) == "" {
+			if m.saved.Pinnable {
+				m.pinnableModalOpen = false
+				m.err = ""
+				return
+			}
+			m.err = a.t("int.srv.secretRequired")
+			return
+		}
 		if err := a.backend.ConfigurePinnable(m.siteID, strings.TrimSpace(m.pinnableEndpoint)); err != nil {
 			m.err = err.Error()
 		} else {
-			m.pinnableConfigured = true
+			m.saved.Pinnable = true
+			m.pinnableEndpoint = ""
 			m.err = ""
 			m.msg = a.t("int.srv.savedPinnable")
 			m.pinnableModalOpen = false

@@ -55,9 +55,12 @@ func (a *App) viewSidebarHeader() {
 			})
 			ui.Text("KinPage").Style(s.Font(macPlanetFont), s.FontSize(14), s.FontWeight(600), s.TextColor(pal.ink), s.NoWrap(true))
 		})
-		toolbarIconBtn("tb-toggle-sidebar", lucide.PanelLeftClose(), a.t("nav.collapseSidebar")).OnClick(a.action(func() {
-			a.sidebarCollapsed = true
-		}))
+		ui.Row().Style(s.Align(s.Center), s.Gap(2)).Children(func() {
+			toolbarIconBtn("tb-import-site", lucide.FolderOpen(), a.t("menu.importPlanet")).OnClick(a.action(a.importPlanet))
+			toolbarIconBtn("tb-toggle-sidebar", lucide.PanelLeftClose(), a.t("nav.collapseSidebar")).OnClick(a.action(func() {
+				a.sidebarCollapsed = true
+			}))
+		})
 	})
 }
 

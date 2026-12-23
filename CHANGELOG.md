@@ -4,6 +4,10 @@ User-facing changes are recorded here. Release entries use `MAJOR.MINOR.PATCH` w
 
 ## [Unreleased]
 
+### Added
+
+- 可从工具栏导入站点备份，从站点菜单导出备份或静态网站。导出含私钥的备份前会提示妥善保管。
+
 ### Changed
 
 - 调整简繁中文界面、网站和使用说明。年度回顾按字数展示最长文章，灵感输入和托管核验提示也更清楚。
@@ -12,6 +16,11 @@ User-facing changes are recorded here. Release entries use `MAJOR.MINOR.PATCH` w
 - Clarify how local drafts, optional online services and guest comments work in the privacy policy and ecosystem guide.
 
 ### Fixed
+
+- 新建或导入站点、导入文章和移除站点时保护未保存的编辑内容。
+- 重开站点设置时恢复 Plausible、Filebase、Pinnable 和 X 同步的状态，可直接停用已配置的服务。
+- 再次启动应用会唤回托盘中的窗口。退出确认期间关闭窗口不会隐藏提示。
+- 密钥管理中隐藏 Kubo 节点身份 `self` 不支持的导出操作。
 
 - 快捷发文默认使用当前站点，发布后保留正在编辑的未保存内容。放弃编辑后跳转至订阅文章，不再重复提示或误存草稿。
 - 修复已发布文章再次编辑时附件消失、无法更换封面或移除附件的问题。视频压缩先保存到草稿，重新发布前保留原视频。

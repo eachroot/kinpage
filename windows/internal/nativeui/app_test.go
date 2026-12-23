@@ -429,6 +429,8 @@ func (f *fakeBackend) DeploymentSummary(siteID, kind string) (DeploymentSummary,
 	}
 	return DeploymentSummary{}, nil
 }
+func (*fakeBackend) SiteIntegrations(string) SiteIntegrations { return SiteIntegrations{} }
+
 func (f *fakeBackend) ConfigureDeployment(siteID, kind, name, server, token string, auto, deleteRemote bool) error {
 	f.deployCalls = append(f.deployCalls, "cfg:"+kind)
 	if f.deployInfos == nil {
@@ -869,6 +871,10 @@ func (f *fakeBackend) MoveArticle(fromSiteID, articleID, toSiteID string) (store
 func (f *fakeBackend) ExportArticle(_ context.Context, _, articleID string) (string, error) {
 	return `D:\exports\` + articleID + ".article.zip", nil
 }
+
+func (*fakeBackend) ImportPlanet(context.Context) (store.Site, error)      { return store.Site{}, nil }
+func (*fakeBackend) ExportPlanet(context.Context, string) (string, error)  { return "", nil }
+func (*fakeBackend) ExportWebsite(context.Context, string) (string, error) { return "", nil }
 
 func (f *fakeBackend) ImportArticle(_ context.Context, siteID string) (store.Article, error) {
 	f.nextID++

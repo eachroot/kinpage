@@ -21,6 +21,8 @@ import (
 
 // Library exposes the local authoring functions to the application window.
 type Library struct {
+	// Desktop shell operations are replaceable independently of the store.
+	pickPaths           func(mygo.OpenDialogOptions) ([]string, error)
 	once                sync.Once
 	store               *store.Store
 	err                 error

@@ -12,6 +12,9 @@ import (
 	"windows/internal/store"
 )
 
+// NavigationPending protects an active save/discard prompt from other close requests.
+func (a *App) NavigationPending() bool { return a.unsavedDialogOpen }
+
 // RequestExit uses the same dirty-editor guard as opening another document.
 // Window callbacks invoke it on the UI thread.
 func (a *App) RequestExit(leave func()) {
@@ -20,8 +23,21 @@ func (a *App) RequestExit(leave func()) {
 }
 
 func (a *App) guardUnsaved(action func()) {
-	if !a.isEditorDirty() {
+	a.resolveUnsaved(func(discard bool) {
+		if discard {
+			a.editorBuffer.MarkSaved()
+			a.savedTitle = a.editorTitle
+			a.savedSlug = a.editorSlug
+			a.editorTagsDirty = false
+		}
 		action()
+	})
+}
+
+// A fallible operation that removes the editor must keep its dirty state until it succeeds.
+func (a *App) resolveUnsaved(action func(discard bool)) {
+	if !a.isEditorDirty() {
+		action(false)
 		return
 	}
 	a.pendingNavAction = action
@@ -36,21 +52,16 @@ func (a *App) viewUnsavedDialog() {
 			// Every dismissal consumes the request, including a failed save.
 			act := a.pendingNavAction
 			a.pendingNavAction = nil
-			switch result {
-			case 1:
-				a.editorBuffer.MarkSaved()
-				a.savedTitle = a.editorTitle
-				a.savedSlug = a.editorSlug
-				a.editorTagsDirty = false
-			case 2:
-				if !a.saveCurrentDraft() {
-					return
-				}
-			default:
+			if act == nil {
 				return
 			}
-			if act != nil {
-				act()
+			switch result {
+			case 1:
+				act(true)
+			case 2:
+				if a.saveCurrentDraft() {
+					act(false)
+				}
 			}
 		})
 }

@@ -219,6 +219,7 @@ func (a *App) viewDialogs() {
 		}
 	}
 	a.viewTemplatePreviewSheet()
+	a.viewConfirmation()
 	a.viewUnsavedDialog()
 }
 
@@ -249,7 +250,9 @@ func (a *App) viewCreateSiteModal() {
 		a.createSiteOpen = false
 		a.createSiteError = ""
 		a.Reload()
-		a.selectSite(site.ID)
-		a.setStatus(a.tf("status.siteCreated", site.Name))
+		a.guardUnsaved(func() {
+			a.selectSite(site.ID)
+			a.setStatus(a.tf("status.siteCreated", site.Name))
+		})
 	})
 }

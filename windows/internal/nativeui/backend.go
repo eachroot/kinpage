@@ -15,13 +15,21 @@ import (
 	"windows/internal/updates"
 )
 
-// DeploymentSummary mirrors the backend's persisted deployment configuration
-// and status for a single site and target kind ("cloudflare" or "ssh").
+// SiteIntegrations is the non-secret portion of the saved site services.
+// A read failure must not present a configured service as unconfigured.
+type SiteIntegrations struct {
+	PlausibleDomain, PlausibleScriptID, PlausibleServer string
+	FilebaseBucket                                      string
+	Plausible, Filebase, Pinnable, X, XAutoSync         bool
+	ReadErrors                                          map[string]bool
+}
+
 type TelegramSummary struct {
 	Configured, Paused bool
 	ChatID             string
 }
 
+// DeploymentSummary describes the saved settings of one publication target.
 type DeploymentSummary struct {
 	Configured   bool
 	Name         string
@@ -85,6 +93,7 @@ type Backend interface {
 	TemplateSettings(siteID string) (map[string]string, error)
 	SaveTemplateSettings(siteID, values string) (store.Site, error)
 	DeploymentSummary(siteID, kind string) (DeploymentSummary, error)
+	SiteIntegrations(siteID string) SiteIntegrations
 	ConfigureDeployment(siteID, kind, name, server, token string, auto, deleteRemote bool) error
 	DisableDeployment(siteID, kind string) error
 	DeploySite(siteID, kind string) (string, error)
@@ -145,6 +154,9 @@ type Backend interface {
 	MoveArticle(fromSiteID, articleID, toSiteID string) (store.Article, error)
 	ExportArticle(ctx context.Context, siteID, articleID string) (string, error)
 	ImportArticle(ctx context.Context, siteID string) (store.Article, error)
+	ImportPlanet(ctx context.Context) (store.Site, error)
+	ExportPlanet(ctx context.Context, siteID string) (string, error)
+	ExportWebsite(ctx context.Context, siteID string) (string, error)
 	DeleteArticle(siteID, articleID string) error
 	RemovedArticles() ([]store.Article, error)
 	RestoreArticle(siteID, articleID string) (store.Article, error)

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/egoist/mygo"
@@ -17,7 +18,7 @@ import (
 )
 
 func (l *Library) AddDraftAttachment(ctx context.Context, siteID, draftID string) (store.Draft, error) {
-	paths, err := mygo.Dialog.Open(mygo.OpenDialogOptions{
+	paths, err := l.choosePaths(mygo.OpenDialogOptions{
 		Parent:   mygo.CallerWindow(ctx),
 		Title:    "选择草稿附件",
 		Multiple: true,
@@ -43,30 +44,42 @@ func (l *Library) AddDraftAttachmentsFromPaths(siteID, draftID string, paths []s
 	if err != nil {
 		return store.Draft{}, nil, err
 	}
-	var (
-		draft store.Draft
-		added []string
-	)
+	// Preserve successful additions even if another dropped file is unreadable.
+	// Only link attachments that survive the entire batch (media may replace
+	// an earlier audio/video file).
+	var draft store.Draft
+	var added []string
+	var firstErr error
+	seen := make(map[string]bool)
 	for _, raw := range paths {
-		p := strings.TrimSpace(raw)
-		if p == "" {
+		path := strings.TrimSpace(raw)
+		key := strings.ToLower(filepath.Clean(path))
+		if path == "" || seen[key] {
 			continue
 		}
-		info, statErr := os.Stat(p)
-		if statErr != nil {
-			return draft, added, statErr
-		}
-		if info.IsDir() {
+		seen[key] = true
+		info, err := os.Stat(path)
+		if err == nil && info.IsDir() {
 			continue
 		}
-		d, addErr := attachments.AddDraft(root, s, siteID, draftID, p)
-		if addErr != nil {
-			return draft, added, addErr
+		if err == nil {
+			var next store.Draft
+			next, err = attachments.AddDraft(root, s, siteID, draftID, path)
+			if err == nil {
+				draft = next
+				name := filepath.Base(path)
+				if !slices.Contains(added, name) {
+					added = append(added, name)
+				}
+				continue
+			}
 		}
-		draft = d
-		added = append(added, filepath.Base(p))
+		if firstErr == nil {
+			firstErr = err
+		}
 	}
-	return draft, added, nil
+	added = slices.DeleteFunc(added, func(name string) bool { return !slices.Contains(draft.Attachments, name) })
+	return draft, added, firstErr
 }
 
 func (l *Library) AddDraftAttachmentBytes(siteID, draftID, name, dataBase64 string) (store.Draft, error) {

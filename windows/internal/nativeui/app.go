@@ -892,18 +892,23 @@ func (a *App) publishCurrentDraft() {
 }
 
 func (a *App) deleteCurrentDraft() {
-	if !a.editing || a.selectedSiteID == "" || a.activeDraftID == "" || a.backend == nil {
+	if a.editing {
+		a.deleteDraft(a.selectedSiteID, a.activeDraftID)
+	}
+}
+
+func (a *App) deleteDraft(siteID, draftID string) {
+	if siteID == "" || draftID == "" || a.backend == nil {
 		return
 	}
-	if err := a.backend.DeleteDraft(a.selectedSiteID, a.activeDraftID); err != nil {
+	if err := a.backend.DeleteDraft(siteID, draftID); err != nil {
 		a.setError(a.tf("status.deleteDraftErr", err.Error()))
 		return
 	}
-	a.cancelDraftVideoCompression(a.selectedSiteID, a.activeDraftID, "")
-	a.editing = false
-	a.activeDraftID = ""
-	a.activeArticleID = ""
-	a.editorTagsDirty = false
+	a.cancelDraftVideoCompression(siteID, draftID, "")
+	if a.selectedSiteID == siteID && a.activeDraftID == draftID {
+		a.resetEditor()
+	}
 	a.Reload()
 	a.setStatus(a.t("status.draftDeleted"))
 }

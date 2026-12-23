@@ -276,23 +276,8 @@ func (a *App) viewDetailToolbar(fields *editorFields) {
 		// publishing), TTS marquee (while speaking), sticky article title (when
 		// scrolled), or subtle context title.
 		ui.Row().Style(s.Grow(1), s.MinWidth(12), s.Height(h), s.Align(s.Center), s.Justify(s.Center), s.Gap(8), s.Padding(0, 4, 0, 4), s.Overflow(s.Clip)).DragWindow().Children(func() {
-			if a.viewPublishStatusPill() {
-				if a.pluginEnabledByID(articleSpeechPluginID) && a.speaker != nil && a.speaker.Speaking() {
-					if speakingTitle := a.activeSpeakingTitle(); speakingTitle != "" {
-						a.viewTTSMarqueePill(speakingTitle)
-					}
-				} else if a.ttsTitle != "" {
-					a.ttsTitle = ""
-				}
+			if a.viewToolbarStatus() {
 				return
-			}
-			if a.pluginEnabledByID(articleSpeechPluginID) && a.speaker != nil && a.speaker.Speaking() {
-				if speakingTitle := a.activeSpeakingTitle(); speakingTitle != "" {
-					a.viewTTSMarqueePill(speakingTitle)
-					return
-				}
-			} else if a.ttsTitle != "" {
-				a.ttsTitle = ""
 			}
 			ui.DynamicOn(func() string { title, _ := a.activeReadingProgress(); return title }, func(stickyTitle string) {
 				if stickyTitle != "" {
@@ -372,16 +357,15 @@ func (a *App) activeReadingProgress() (stickyTitle string, progress float32) {
 	return stickyTitle, progress
 }
 
-func (a *App) activeSpeakingTitle() string {
-	if a.mode == viewSite && !a.editing {
-		if art := a.currentArticle(); art != nil {
-			return a.fallbackTitle(art.Title)
-		}
+// Speech continues across navigation. Only a new utterance changes its title.
+func (a *App) viewToolbarStatus() bool {
+	publishing := a.viewPublishStatusPill()
+	if a.pluginEnabledByID(articleSpeechPluginID) && a.speaker != nil && a.speaker.Speaking() {
+		a.viewTTSMarqueePill(a.fallbackTitle(a.ttsTitle))
+		return true
 	}
-	if cur, ok := a.currentSubItem(); ok {
-		return a.fallbackTitle(cur.item.Title)
-	}
-	return ""
+	a.ttsTitle = ""
+	return publishing
 }
 
 func spinningLoaderIcon(key string, size float32, color s.Color) ui.Element {
@@ -490,7 +474,6 @@ func resumeMarquee(tl *ui.Timeline, start *time.Time) {
 func (a *App) viewTTSMarqueePill(title string) {
 	c := ui.Current()
 	pal := a.pal
-	a.ttsTitle = title
 	const (
 		viewportW = float32(180)
 		speedPx   = float32(32)
@@ -543,6 +526,39 @@ func (a *App) viewTTSMarqueePill(title string) {
 	}))
 }
 
+func (a *App) readerArticleMenu(art *store.Article) func(*ui.Menu) {
+	return func(m *ui.Menu) {
+		speakLabel := a.t("toolbar.speak")
+		if a.speaker != nil && a.speaker.Speaking() {
+			speakLabel = a.t("toolbar.stopSpeak")
+		}
+		pinLabel := a.t("toolbar.pin")
+		if art.Pinned != nil {
+			pinLabel = a.t("toolbar.unpin")
+		}
+		m.Item(pinLabel).OnClick(a.action(func() {
+			a.toggleArticlePinned(*art)
+		}))
+		m.Item(a.t("toolbar.articleSettings")).OnClick(a.action(func() {
+			a.openArticleSettings(*art)
+		}))
+		m.Item(a.t("toolbar.relatedArticles")).OnClick(a.action(func() {
+			a.openRelatedArticles(art.SiteID, art.ID, "", "", art.Title)
+		}))
+		if a.pluginEnabledByID(articleSpeechPluginID) {
+			m.Item(speakLabel).OnClick(a.action(func() {
+				a.toggleSpeak(art.Title, art.Content)
+			}))
+		}
+		m.Separator()
+		m.Item(a.t("menu.artDelete")).OnClick(a.action(func() {
+			a.deleteArticleID = art.ID
+			a.deleteArticleTitle = art.Title
+			a.deleteArticleOpen = true
+		}))
+	}
+}
+
 func (a *App) viewDetailToolbarActions() {
 	pal := a.pal
 	if a.mode == viewSite {
@@ -557,7 +573,7 @@ func (a *App) viewDetailToolbarActions() {
 			}))
 			if a.activeDraftID != "" {
 				toolbarIconBtn("editor-delete", lucide.Trash2(), a.t("toolbar.deleteDraft")).OnClick(a.action(func() {
-					a.deleteCurrentDraft()
+					a.confirmDeleteDraft(a.selectedSiteID, a.activeDraftID, a.editorTitle)
 				}))
 			}
 			if job, ok := a.isCurrentArticlePublishInFlight(); ok {
@@ -620,36 +636,7 @@ func (a *App) viewDetailToolbarActions() {
 					}
 				}))
 			})
-			speakLabel := a.t("toolbar.speak")
-			if a.speaker != nil && a.speaker.Speaking() {
-				speakLabel = a.t("toolbar.stopSpeak")
-			}
-			pinLabel := a.t("toolbar.pin")
-			if art.Pinned != nil {
-				pinLabel = a.t("toolbar.unpin")
-			}
-			toolbarIconBtn("reader-more", lucide.Ellipsis(), a.t("toolbar.moreArticleActions")).Menu(func(m *ui.Menu) {
-				m.Item(pinLabel).OnClick(a.action(func() {
-					a.toggleArticlePinned(*art)
-				}))
-				m.Item(a.t("toolbar.articleSettings")).OnClick(a.action(func() {
-					a.openArticleSettings(*art)
-				}))
-				m.Item(a.t("toolbar.relatedArticles")).OnClick(a.action(func() {
-					a.openRelatedArticles(art.SiteID, art.ID, "", "", art.Title)
-				}))
-				if a.pluginEnabledByID(articleSpeechPluginID) {
-					m.Item(speakLabel).OnClick(a.action(func() {
-						a.toggleSpeak(art.Title, art.Content)
-					}))
-				}
-				m.Separator()
-				m.Item(a.t("menu.artDelete")).OnClick(a.action(func() {
-					a.deleteArticleID = art.ID
-					a.deleteArticleTitle = art.Title
-					a.deleteArticleOpen = true
-				}))
-			})
+			toolbarIconBtn("reader-more", lucide.Ellipsis(), a.t("toolbar.moreArticleActions")).Menu(a.readerArticleMenu(art))
 		}
 		return
 	}

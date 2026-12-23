@@ -235,8 +235,9 @@ func (a *App) readerProgressFraction(content string) float32 {
 
 func (a *App) viewReaderSideButtons(pal macPalette) {
 	ui.Row().Key("reader-side-actions").Style(style.Gap(6), style.Align(style.Center), style.Padding(3, 5, 3, 5), style.Radius(8), style.Background(pal.canvas.Alpha(0.92))).Children(func() {
-		// 1. More (更多) — visual placeholder for now.
-		_ = toolbarIconBtnColored("reader-side-more", lucide.Ellipsis(), pal.secondary, a.t("reader.side.more"), pal)
+		if art := a.currentArticle(); art != nil {
+			toolbarIconBtnColored("reader-side-more", lucide.Ellipsis(), pal.secondary, a.t("reader.side.more"), pal).Menu(a.readerArticleMenu(art))
+		}
 		// 2. Outline / Summary (摘要) — toggles the TOC + reading progress panel.
 		outlineBtn := ui.ButtonBase().Key("reader-side-outline").
 			Label(a.t("reader.side.outline")).Style(style.Width(28), style.Height(28), style.Radius(6), style.Align(style.Center), style.Justify(style.Center), style.Cursor(style.CursorPointer)).Tooltip(a.t("reader.side.outline")).Style(rowHoverTransition)
@@ -252,8 +253,17 @@ func (a *App) viewReaderSideButtons(pal macPalette) {
 		outlineBtn.OnClick(a.action(func() {
 			a.readerOutlineOpen = !a.readerOutlineOpen
 		}))
-		// 3. Show Tabs (显示标签页) — visual placeholder for now.
-		_ = toolbarIconBtnColored("reader-side-tabs", lucide.PanelRight(), pal.secondary, a.t("reader.side.tabs"), pal)
+		// Keep the article switcher accessible even when the list pane is collapsed.
+		toolbarIconBtnColored("reader-side-tabs", lucide.PanelRight(), pal.secondary, a.t("reader.side.tabs"), pal).Menu(func(m *ui.Menu) {
+			for _, art := range a.articles {
+				selected := art.ID == a.selectedReadID
+				m.Item(a.fallbackTitle(art.Title)).Radio(selected).OnClick(a.action(func() {
+					if !selected {
+						a.guardUnsaved(func() { a.openArticleForRead(art.SiteID, art.ID) })
+					}
+				}))
+			}
+		})
 	})
 }
 

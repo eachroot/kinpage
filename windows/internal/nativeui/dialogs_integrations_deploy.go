@@ -1,6 +1,7 @@
 package nativeui
 
 import (
+	"context"
 	"strconv"
 	"strings"
 
@@ -42,7 +43,20 @@ func (a *App) viewDeployConfigSheet(pal macPalette, m *integrationsModalState) {
 				})
 				ui.Box().Style(s.Grow(1), s.MinWidth(0)).Children(func() {
 					macField(serverField, "", pal, func() {
-						a.bindText(&m.deployServer).input().Key("dep-server").Label(a.t("int.deploy.serverLabel")).Style(s.AlignSelf(s.Stretch))
+						server := a.bindText(&m.deployServer)
+						server.input().Key("dep-server").Label(a.t("int.deploy.serverLabel")).Style(s.AlignSelf(s.Stretch))
+						if !isCloudflare {
+							macSecondaryButton("dep-select-key", a.t("deploy.pickSSH"), pal).OnClick(a.action(func() {
+								path, err := a.backend.SelectSSHKey(context.Background())
+								if err != nil {
+									m.err = err.Error()
+								} else if path != "" {
+									m.deployServer = path
+									server.Set(path)
+									m.err = ""
+								}
+							}))
+						}
 					})
 				})
 			})
@@ -67,6 +81,7 @@ func (a *App) viewDeployConfigSheet(pal macPalette, m *integrationsModalState) {
 		if err := a.backend.ConfigureDeployment(m.siteID, kind, strings.TrimSpace(m.deployName), strings.TrimSpace(m.deployServer), strings.TrimSpace(m.deployToken), m.deployAuto, m.deployDelete); err != nil {
 			m.err = err.Error()
 		} else {
+			m.deployToken = ""
 			a.refreshDeploySummary(kind)
 			m.err = ""
 			m.msg = a.tf("int.deploy.saved", label)

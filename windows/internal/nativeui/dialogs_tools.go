@@ -553,6 +553,20 @@ func (a *App) viewToolsFolders() {
 	})
 }
 
+func (a *App) addPublishedFolder() bool {
+	m := &a.foldersModal
+	folder, err := a.backend.AddPublishedFolder(context.Background(), strings.TrimSpace(m.newName), m.autoPublish)
+	if err != nil {
+		m.err = err.Error()
+		return false
+	}
+	if folder.ID == "" {
+		return false
+	}
+	m.newName, m.err = "", ""
+	return true
+}
+
 func (a *App) viewToolsFolderAddSheet() {
 	pal := a.pal
 	m := &a.toolsModal
@@ -573,12 +587,9 @@ func (a *App) viewToolsFolderAddSheet() {
 		})
 		a.formError(&fm.err)
 	}, func() {
-		if _, err := a.backend.AddPublishedFolder(context.Background(), strings.TrimSpace(fm.newName), fm.autoPublish); err != nil {
-			fm.err = err.Error()
+		if !a.addPublishedFolder() {
 			return
 		}
-		fm.newName = ""
-		fm.err = ""
 		m.folderModalOpen = false
 		a.refreshToolsTab(toolsTabFolders)
 	})
@@ -639,12 +650,7 @@ func (a *App) viewToolsTrash() {
 						}
 					}))
 					macSecondaryButton("settings-purge-site-"+sid, a.t("dialog.removedSites.purgeBtn"), pal).OnClick(a.action(func() {
-						if err := a.backend.PermanentlyDeleteSite(sid); err != nil {
-							m.err = err.Error()
-						} else {
-							m.err = ""
-							a.refreshToolsTab(toolsTabTrash)
-						}
+						a.confirmPurgeSite(sid, s.Name)
 					}))
 				})
 			}
@@ -674,13 +680,7 @@ func (a *App) viewToolsTrash() {
 						}
 					}))
 					macSecondaryButton("settings-purge-art-"+aid, a.t("dialog.removedSites.purgeBtn"), pal).OnClick(a.action(func() {
-						if err := a.backend.PermanentlyDeleteArticle(sid, aid); err != nil {
-							m.err = err.Error()
-						} else {
-							m.err = ""
-							a.refreshToolsTab(toolsTabTrash)
-							a.setStatus(a.t("status.artPurged"))
-						}
+						a.confirmPurgeArticle(sid, aid, art.Title)
 					}))
 				})
 			}
@@ -760,6 +760,9 @@ func (a *App) viewToolsKeyImportSheet() {
 		id, err := a.backend.ImportIPNSKey(context.Background(), name)
 		if err != nil {
 			m.err = err.Error()
+			return
+		}
+		if id == "" {
 			return
 		}
 		m.importKeyName = ""

@@ -47,7 +47,7 @@ func (l *Library) DataDir() string {
 }
 
 func (l *Library) MoveDataDir(ctx context.Context) (string, error) {
-	dirs, err := mygo.Dialog.Open(mygo.OpenDialogOptions{Parent: mygo.CallerWindow(ctx), Title: "选择新的空数据仓库目录", Directory: true})
+	dirs, err := l.choosePaths(mygo.OpenDialogOptions{Parent: mygo.CallerWindow(ctx), Title: "选择新的空数据仓库目录", Directory: true})
 	if err != nil || len(dirs) == 0 {
 		return "", err
 	}
@@ -200,7 +200,7 @@ func (l *Library) PublishedFolders() ([]store.PublishedFolder, error) {
 }
 
 func (l *Library) AddPublishedFolder(ctx context.Context, name string, autoPublish bool) (store.PublishedFolder, error) {
-	paths, err := mygo.Dialog.Open(mygo.OpenDialogOptions{Parent: mygo.CallerWindow(ctx), Title: "选择要发布到 IPFS 的本地文件夹", Directory: true})
+	paths, err := l.choosePaths(mygo.OpenDialogOptions{Parent: mygo.CallerWindow(ctx), Title: "选择要发布到 IPFS 的本地文件夹", Directory: true})
 	if err != nil || len(paths) == 0 {
 		return store.PublishedFolder{}, err
 	}

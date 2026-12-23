@@ -1,7 +1,6 @@
 package nativeui
 
 import (
-	"context"
 	"fmt"
 	"strings"
 
@@ -338,6 +337,7 @@ func (a *App) viewFoldersModal() {
 	pal := a.pal
 	m := &a.foldersModal
 	a.macSheet(&m.open, macSheetProps{
+		Form:         []string{},
 		Title:        a.t("dialog.folders.title"),
 		Width:        520,
 		CancelText:   a.t("common.close"),
@@ -347,45 +347,42 @@ func (a *App) viewFoldersModal() {
 			a.bindText(&m.newName).input().Placeholder(a.t("dialog.folders.namePlaceholder")).Key("folder-new-name").Label(a.t("dialog.folders.nameLabel")).Style(style.Grow(1))
 			ui.Checkbox(bindValue(&m.autoPublish, a.Refresh), a.t("dialog.folders.autoPublish")).Key("folder-auto")
 			macPrimaryButtonSmall("folder-add", a.t("dialog.folders.addBtn"), pal).OnClick(a.action(func() {
-				if _, err := a.backend.AddPublishedFolder(context.Background(), strings.TrimSpace(m.newName), m.autoPublish); err != nil {
-					m.err = err.Error()
-				} else {
-					m.newName = ""
+				if a.addPublishedFolder() {
 					a.openFoldersModal()
 				}
 			}))
 		})
-		if m.err != "" {
-			ui.Text(m.err).Style(style.Font(macPlanetFont), style.FontSize(12), style.TextColor(pal.danger))
-		}
-		a.scrollView(scrollKey{panel: "folders"}).Style(style.Height(220), style.AlignSelf(style.Stretch)).Children(func() {
-			ui.Column().Style(style.Gap(6)).Children(func() {
-				if len(m.folders) == 0 {
-					ui.Text(a.t("dialog.folders.empty")).Style(style.Font(macPlanetFont), style.FontSize(12), style.TextColor(pal.muted))
-				}
-				for _, f := range m.folders {
-					fid := f.ID
-					ui.Row().Key("folder-row-"+fid).Style(style.Padding(8), style.Gap(8), style.Align(style.Center), style.Background(pal.subtle), style.BorderWidth(0.5), style.BorderColor(pal.line), style.Radius(6), style.AlignSelf(style.Stretch)).Children(func() {
-						ui.Column().Style(style.Gap(2), style.Grow(1), style.MinWidth(0)).Children(func() {
-							ui.Text(a.fallbackTitle(f.Name)).Style(style.Font(macPlanetFont), style.FontWeight(600), style.FontSize(12), style.TextColor(pal.ink))
-							ui.Text(f.Path).Style(style.Font(macPlanetFont), style.FontSize(11), style.TextColor(pal.muted))
+		a.formError(&m.err)
+		a.dialogs.live(func() {
+			a.scrollView(scrollKey{panel: "folders"}).Style(style.Height(220), style.AlignSelf(style.Stretch)).Children(func() {
+				ui.Column().Style(style.Gap(6)).Children(func() {
+					if len(m.folders) == 0 {
+						ui.Text(a.t("dialog.folders.empty")).Style(style.Font(macPlanetFont), style.FontSize(12), style.TextColor(pal.muted))
+					}
+					for _, f := range m.folders {
+						fid := f.ID
+						ui.Row().Key("folder-row-"+fid).Style(style.Padding(8), style.Gap(8), style.Align(style.Center), style.Background(pal.subtle), style.BorderWidth(0.5), style.BorderColor(pal.line), style.Radius(6), style.AlignSelf(style.Stretch)).Children(func() {
+							ui.Column().Style(style.Gap(2), style.Grow(1), style.MinWidth(0)).Children(func() {
+								ui.Text(a.fallbackTitle(f.Name)).Style(style.Font(macPlanetFont), style.FontWeight(600), style.FontSize(12), style.TextColor(pal.ink))
+								ui.Text(f.Path).Style(style.Font(macPlanetFont), style.FontSize(11), style.TextColor(pal.muted))
+							})
+							macSecondaryButton("folder-pub-"+fid, a.t("common.publish"), pal).OnClick(a.action(func() {
+								if _, err := a.backend.PublishFolder(fid); err != nil {
+									m.err = err.Error()
+								} else {
+									a.openFoldersModal()
+								}
+							}))
+							macSecondaryButton("folder-rm-"+fid, a.t("common.remove"), pal).OnClick(a.action(func() {
+								if err := a.backend.RemovePublishedFolder(fid); err != nil {
+									m.err = err.Error()
+								} else {
+									a.openFoldersModal()
+								}
+							}))
 						})
-						macSecondaryButton("folder-pub-"+fid, a.t("common.publish"), pal).OnClick(a.action(func() {
-							if _, err := a.backend.PublishFolder(fid); err != nil {
-								m.err = err.Error()
-							} else {
-								a.openFoldersModal()
-							}
-						}))
-						macSecondaryButton("folder-rm-"+fid, a.t("common.remove"), pal).OnClick(a.action(func() {
-							if err := a.backend.RemovePublishedFolder(fid); err != nil {
-								m.err = err.Error()
-							} else {
-								a.openFoldersModal()
-							}
-						}))
-					})
-				}
+					}
+				})
 			})
 		})
 	})
@@ -456,11 +453,7 @@ func (a *App) viewRemovedSitesModal() {
 								}
 							}))
 							macSecondaryButton("purge-site-"+sid, a.t("dialog.removedSites.purgeBtn"), pal).OnClick(a.action(func() {
-								if err := a.backend.PermanentlyDeleteSite(sid); err != nil {
-									m.err = err.Error()
-								} else {
-									a.openRemovedSitesModal()
-								}
+								a.confirmPurgeSite(sid, s.Name)
 							}))
 						})
 					}
@@ -484,12 +477,7 @@ func (a *App) viewRemovedSitesModal() {
 								}
 							}))
 							macSecondaryButton("purge-art-"+aid, a.t("dialog.removedSites.purgeBtn"), pal).OnClick(a.action(func() {
-								if err := a.backend.PermanentlyDeleteArticle(sid, aid); err != nil {
-									m.err = err.Error()
-								} else {
-									a.openRemovedSitesModal()
-									a.setStatus(a.t("status.artPurged"))
-								}
+								a.confirmPurgeArticle(sid, aid, art.Title)
 							}))
 						})
 					}

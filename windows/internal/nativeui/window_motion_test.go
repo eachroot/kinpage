@@ -159,7 +159,8 @@ func TestWindowMotionSpeechTitleKeepsProgress(t *testing.T) {
 	t.Cleanup(a.Close)
 	a.openArticleForRead("s", "a")
 	a.postsCollapsed = true
-	a.speaker = &fakeSpeaker{speaking: true}
+	a.speaker = &fakeSpeaker{}
+	a.toggleSpeak(title, "正文")
 	tt := ui.NewTester(a.View, 1360, 860)
 	tt.Frame()
 	start, ok := tt.Find(title)

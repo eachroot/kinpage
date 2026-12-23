@@ -66,6 +66,7 @@ func (a *App) updateWindow() {
 		a.reloadSubscriptions()
 	}
 	a.finishSubscriptionTask()
+	a.syncSubscriptionWebView()
 	a.finishIdeaAction()
 	a.finishVideoCompression()
 	a.refreshIPFSStatusIfDirty()
@@ -164,11 +165,6 @@ func (a *App) renderWindow(dark bool) {
 		})
 	})
 	a.viewBadgeWallModal()
-	// Release embedded subscription WebView when leaving subscription mode or returning to Reader View.
-	inSubMode := a.mode == viewToday || a.mode == viewUnread || a.mode == viewStarred || a.mode == viewSubscription
-	if (!inSubMode || !a.subShowWebView) && a.subWebView != nil {
-		a.destroySubWebView()
-	}
 	a.scheduleLayoutPrefsSave()
 	for key, doc := range a.markdownDocuments {
 		if doc.frame != a.markdownFrame {

@@ -93,6 +93,7 @@ type Backend interface {
 	TemplateSettings(siteID string) (map[string]string, error)
 	SaveTemplateSettings(siteID, values string) (store.Site, error)
 	DeploymentSummary(siteID, kind string) (DeploymentSummary, error)
+	SelectSSHKey(context.Context) (string, error)
 	SiteIntegrations(siteID string) SiteIntegrations
 	ConfigureDeployment(siteID, kind, name, server, token string, auto, deleteRemote bool) error
 	DisableDeployment(siteID, kind string) error

@@ -23,6 +23,7 @@ import (
 type Library struct {
 	// Desktop shell operations are replaceable independently of the store.
 	pickPaths           func(mygo.OpenDialogOptions) ([]string, error)
+	revealUpdate        func(string)
 	once                sync.Once
 	store               *store.Store
 	err                 error

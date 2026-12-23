@@ -283,20 +283,7 @@ func (a *App) draftContextMenu(draft store.Draft) func(m *ui.Menu) {
 		}))
 		m.Separator()
 		m.Item(a.t("menu.draftDelete")).Danger().OnClick(a.action(func() {
-			if a.backend != nil {
-				if err := a.backend.DeleteDraft(draft.SiteID, draft.ID); err != nil {
-					a.setError(a.tf("status.deleteDraftErr", err.Error()))
-				} else {
-					a.cancelDraftVideoCompression(draft.SiteID, draft.ID, "")
-					if a.editing && a.activeDraftID == draft.ID {
-						a.editing = false
-						a.activeDraftID = ""
-						a.activeArticleID = ""
-					}
-					a.Reload()
-					a.setStatus(a.t("status.draftDeleted"))
-				}
-			}
+			a.confirmDeleteDraft(draft.SiteID, draft.ID, draft.Title)
 		}))
 	}
 }

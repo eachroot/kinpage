@@ -141,7 +141,7 @@ func (a *App) viewDashboardToolbar() {
 				}
 			})
 			ui.Row().Style(style.Grow(1), style.MinWidth(12), style.Height(h), style.Align(style.Center), style.Justify(style.Center), style.Padding(0, 8, 0, 8)).DragWindow().Children(func() {
-				a.viewPublishStatusPill()
+				a.viewToolbarStatus()
 			})
 			ui.Row().Style(style.Align(style.Center), style.Gap(8), style.NoShrink(true)).Children(func() {
 				a.viewPublishHistoryButton("dash-tb-publish-tasks")

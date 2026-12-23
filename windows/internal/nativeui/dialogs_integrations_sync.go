@@ -13,7 +13,7 @@ import (
 
 func (a *App) viewXSyncConfigSheet(pal macPalette, m *integrationsModalState) {
 	a.macSheet(&m.xModalOpen, macSheetProps{
-		Form: []string{m.siteID, strconv.FormatBool(m.xAutoSync)},
+		Form: []string{m.siteID},
 		OnCancel: func() {
 			m.xAPIKey, m.xAPISecret, m.xAccessToken, m.xAccessSecret = "", "", "", ""
 			m.xAutoSync = m.saved.XAutoSync
@@ -126,7 +126,7 @@ func (a *App) viewAggregationConfigSheet(pal macPalette, m *integrationsModalSta
 
 func (a *App) viewWeb3ConfigSheet(pal macPalette, m *integrationsModalState) {
 	a.macSheet(&m.web3ModalOpen, macSheetProps{
-		Form:         []string{m.siteID, strconv.FormatBool(m.web3Donate), strconv.FormatBool(m.web3Juicebox)},
+		Form:         []string{m.siteID},
 		Title:        a.t("int.web3.modalTitle"),
 		Width:        520,
 		PrimaryText:  a.t("int.web3.save"),

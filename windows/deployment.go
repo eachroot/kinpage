@@ -125,7 +125,7 @@ func (l *Library) DisableDeployment(siteID, kind string) error {
 }
 
 func (l *Library) SelectSSHKey(ctx context.Context) (string, error) {
-	paths, err := mygo.Dialog.Open(mygo.OpenDialogOptions{Parent: mygo.CallerWindow(ctx), Title: "选择 SSH 私钥"})
+	paths, err := l.choosePaths(mygo.OpenDialogOptions{Parent: mygo.CallerWindow(ctx), Title: "选择 SSH 私钥"})
 	if err != nil || len(paths) == 0 {
 		return "", err
 	}

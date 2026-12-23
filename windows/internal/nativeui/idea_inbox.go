@@ -291,6 +291,7 @@ func (a *App) viewIdeaCapture() {
 		primary = a.t("idea.fetch")
 	}
 	a.macSheet(&s.captureOpen, macSheetProps{
+		Form:  []string{s.completeIdea, primary},
 		Title: a.t("idea.capture"), Width: 460, PrimaryText: primary,
 		CancelText: a.t("common.cancel"), CloseTooltip: a.t("common.close"),
 	}, pal, func() {
@@ -302,9 +303,11 @@ func (a *App) viewIdeaCapture() {
 		} else {
 			a.bindText(&s.captureText).area().Lines(5, 10).Key("idea-text").Label(a.t("idea.note")).Style(style.AlignSelf(style.Stretch))
 		}
-		if s.validation != "" {
-			ui.Text(a.t(s.validation)).Style(style.Font(macPlanetFont), style.FontSize(12), style.TextColor(pal.danger))
-		}
+		ui.DynamicOn(func() string { a.dialogs.window.Get(); return s.validation }, func(key string) {
+			if key != "" {
+				ui.Text(a.t(key)).Style(style.Font(macPlanetFont), style.FontSize(12), style.TextColor(pal.danger))
+			}
+		})
 	}, func() {
 		s.validation = ""
 		request := ideainbox.Request{Action: "add-idea", Text: strings.TrimSpace(s.captureText), IdeaID: s.completeIdea}

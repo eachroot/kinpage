@@ -54,6 +54,7 @@ type integrationsModalState struct {
 
 	// External services (Plausible / Filebase / KinPin / Pinnable).
 	saved              SiteIntegrations
+	templateRevision   int
 	plausibleDomain    string
 	plausibleToken     string
 	plausibleScriptID  string
@@ -202,6 +203,7 @@ func (a *App) viewIntTemplates() {
 				} else if site.ID != "" {
 					m.templateName = site.TemplateName
 					m.templateValues, _ = a.backend.TemplateSettings(m.siteID)
+					m.templateRevision++
 					m.err = ""
 					m.msg = a.tf("int.tpl.imported", site.TemplateName)
 					a.Reload()
@@ -238,6 +240,7 @@ func (a *App) viewIntTemplates() {
 							m.err = ""
 							m.msg = a.tf("int.tpl.applied", tpl.Name)
 							m.templateValues, _ = a.backend.TemplateSettings(m.siteID)
+							m.templateRevision++
 							a.Reload()
 						}
 					}))

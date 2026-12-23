@@ -339,7 +339,9 @@ func (f *fakeBackend) RevealDownloadedUpdate() error {
 func (f *fakeBackend) OfflineMediaUsage() (offline.Usage, error) { return f.offlineUsage, nil }
 func (f *fakeBackend) CleanupOfflineMedia() (offline.Usage, error) {
 	u := f.offlineUsage
-	u.ReclaimedBytes = u.ReclaimableBytes
+	u.ReclaimedFiles, u.ReclaimedBytes = u.ReclaimableFiles, u.ReclaimableBytes
+	u.TotalBytes -= u.ReclaimableBytes
+	u.ManagedFiles -= u.ReclaimableFiles
 	u.ReclaimableBytes = 0
 	u.ReclaimableFiles = 0
 	f.offlineUsage = u
@@ -429,7 +431,8 @@ func (f *fakeBackend) DeploymentSummary(siteID, kind string) (DeploymentSummary,
 	}
 	return DeploymentSummary{}, nil
 }
-func (*fakeBackend) SiteIntegrations(string) SiteIntegrations { return SiteIntegrations{} }
+func (*fakeBackend) SelectSSHKey(context.Context) (string, error) { return "", nil }
+func (*fakeBackend) SiteIntegrations(string) SiteIntegrations     { return SiteIntegrations{} }
 
 func (f *fakeBackend) ConfigureDeployment(siteID, kind, name, server, token string, auto, deleteRemote bool) error {
 	f.deployCalls = append(f.deployCalls, "cfg:"+kind)

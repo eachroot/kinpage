@@ -371,7 +371,7 @@ func (h *mygoWebViewHost) LoadHTML(html, baseURL string) {
 
 func (h *mygoWebViewHost) LoadURL(rawURL string) error {
 	if h == nil || h.wv == nil || h.wv.IsDestroyed() {
-		return nil
+		return fmt.Errorf("WebView2 unavailable")
 	}
 	return h.wv.Page().LoadURL(rawURL)
 }

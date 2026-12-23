@@ -113,25 +113,22 @@ func (a *App) openSiteSettings(site store.Site) {
 	a.loadIntegrationsState(site)
 }
 
-// Only the local, editable tabs have self-contained options. Network
-// and plugin panels must keep receiving fresh backend data.
+// Only structural changes should remount the form. Results and errors update separately.
 func (a *App) siteForm() []string {
 	st := &a.siteSettings
 	if !st.open {
 		return nil
 	}
-	var options []string
+	options := []string{fmt.Sprint(st.tab)}
 	switch st.tab {
 	case siteSettingsTabBasic:
-		options = []string{"basic", fmt.Sprint(st.roundAvatar, st.doNotIndex)}
-	case siteSettingsTabProfile:
-		options = []string{"profile"}
+		options = append(options, fmt.Sprint(st.roundAvatar))
 	case siteSettingsTabCustomCode:
-		options = []string{"code", fmt.Sprint(st.headEnabled, st.headExpanded, st.bodyStartOn, st.bodyStartExp, st.bodyEndOn, st.bodyEndExp)}
-	case siteSettingsTabPodcast:
-		options = []string{"podcast", fmt.Sprint(st.podcastExp)}
-	default:
-		return nil
+		options = append(options, fmt.Sprint(st.headExpanded, st.bodyStartExp, st.bodyEndExp))
+	case siteSettingsTabTemplates:
+		options = append(options, a.integrations.templateName, fmt.Sprint(a.integrations.templateRevision))
+	case siteSettingsTabNostrComments:
+		options = append(options, fmt.Sprint(st.nostrComments.formRevision))
 	}
 	if site := a.findSiteByID(st.siteID); site != nil {
 		options = append(options, site.Name, site.AvatarPNG)
@@ -141,7 +138,7 @@ func (a *App) siteForm() []string {
 			options = append(options, plugin.title)
 		}
 	}
-	return append(options, st.siteID, st.err, st.returnSearch, st.highlightID, a.integrations.err, a.integrations.msg)
+	return append(options, st.siteID, st.returnSearch, st.highlightID)
 }
 
 func (a *App) viewSiteSettingsModal() {
@@ -489,59 +486,61 @@ func (a *App) viewSiteSettingsModal() {
 									codeSection("ss-be", a.t("siteSettings.bodyEndCheck"), a.t("siteSettings.bodyEndLabel"), &st.bodyEndOn, &st.bodyEndExp, &st.bodyEnd)
 								})
 							case siteSettingsTabPublish:
-								var curSite store.Site
-								for _, s := range a.sites {
-									if s.ID == st.siteID {
-										curSite = s
-										break
+								a.dialogs.live(func() {
+									var curSite store.Site
+									for _, s := range a.sites {
+										if s.ID == st.siteID {
+											curSite = s
+											break
+										}
 									}
-								}
-								macHighlightCard(pal, st.highlightID == "site-publish-address", func() {
-									ui.Column().Style(style.Gap(8), style.AlignSelf(style.Stretch)).Children(func() {
-										ui.Column().Style(style.Gap(2), style.AlignSelf(style.Stretch)).Children(func() {
-											ui.Text(a.t("siteSettings.addressTitle")).Style(style.Font(macPlanetFont), style.FontSize(13), style.FontWeight(600), style.TextColor(pal.prefsInk))
-											ui.Text(a.tf("siteSettings.addressGatewayNote", publicGatewayLabel(a.PublicGateway()))).Style(style.Font(macPlanetFont), style.FontSize(11.5), style.TextColor(pal.prefsMuted))
-										})
-										pubURL := publicgateway.SiteURL(a.PublicGateway(), curSite)
-										localURL := siteLocalGatewayURL(a.ipfsModal.status.Gateway, curSite)
-										cfURL := ""
-										if outcome, ok := a.publicationResults[st.siteID]; ok {
-											for _, dep := range outcome.result.Deployments {
-												if dep.Error == "" && strings.TrimSpace(dep.URL) != "" {
-													cfURL = strings.TrimSpace(dep.URL)
-													break
+									macHighlightCard(pal, st.highlightID == "site-publish-address", func() {
+										ui.Column().Style(style.Gap(8), style.AlignSelf(style.Stretch)).Children(func() {
+											ui.Column().Style(style.Gap(2), style.AlignSelf(style.Stretch)).Children(func() {
+												ui.Text(a.t("siteSettings.addressTitle")).Style(style.Font(macPlanetFont), style.FontSize(13), style.FontWeight(600), style.TextColor(pal.prefsInk))
+												ui.Text(a.tf("siteSettings.addressGatewayNote", publicGatewayLabel(a.PublicGateway()))).Style(style.Font(macPlanetFont), style.FontSize(11.5), style.TextColor(pal.prefsMuted))
+											})
+											pubURL := publicgateway.SiteURL(a.PublicGateway(), curSite)
+											localURL := siteLocalGatewayURL(a.ipfsModal.status.Gateway, curSite)
+											cfURL := ""
+											if outcome, ok := a.publicationResults[st.siteID]; ok {
+												for _, dep := range outcome.result.Deployments {
+													if dep.Error == "" && strings.TrimSpace(dep.URL) != "" {
+														cfURL = strings.TrimSpace(dep.URL)
+														break
+													}
 												}
 											}
-										}
-										ens := siteENSName(curSite)
-										ipnsDisplay := formatIPNSDisplay(curSite.IPNS, ens)
-										ipnsCopy := strings.TrimSpace(curSite.IPNS)
-										if ipnsCopy == "" && ens != "" {
-											ipnsCopy = "ipns://" + ens
-										}
-										if pubURL == "" && localURL == "" && cfURL == "" && ipnsDisplay == "" && curSite.LastPublishedCID == "" {
-											ui.Text(a.t("siteSettings.addressUnpublished")).Style(style.Font(macPlanetFont), style.FontSize(12), style.TextColor(pal.prefsMuted))
-										} else {
-											if pubURL != "" {
-												a.viewAddressRow("ss-addr-pub", a.t("siteSettings.publicAddress"), pubURL, true, pal)
+											ens := siteENSName(curSite)
+											ipnsDisplay := formatIPNSDisplay(curSite.IPNS, ens)
+											ipnsCopy := strings.TrimSpace(curSite.IPNS)
+											if ipnsCopy == "" && ens != "" {
+												ipnsCopy = "ipns://" + ens
 											}
-											if localURL != "" {
-												prefsHairlineH(pal)
-												a.viewAddressRow("ss-addr-local", a.t("siteSettings.localAddress"), localURL, true, pal)
+											if pubURL == "" && localURL == "" && cfURL == "" && ipnsDisplay == "" && curSite.LastPublishedCID == "" {
+												ui.Text(a.t("siteSettings.addressUnpublished")).Style(style.Font(macPlanetFont), style.FontSize(12), style.TextColor(pal.prefsMuted))
+											} else {
+												if pubURL != "" {
+													a.viewAddressRow("ss-addr-pub", a.t("siteSettings.publicAddress"), pubURL, true, pal)
+												}
+												if localURL != "" {
+													prefsHairlineH(pal)
+													a.viewAddressRow("ss-addr-local", a.t("siteSettings.localAddress"), localURL, true, pal)
+												}
+												if cfURL != "" {
+													prefsHairlineH(pal)
+													a.viewAddressRow("ss-addr-cf", "Cloudflare Pages", cfURL, true, pal)
+												}
+												if ipnsDisplay != "" {
+													prefsHairlineH(pal)
+													a.viewAddressRowWithCopy("ss-addr-ipns", "IPNS", ipnsDisplay, ipnsCopy, false, pal)
+												}
+												if curSite.LastPublishedCID != "" {
+													prefsHairlineH(pal)
+													a.viewAddressRow("ss-addr-cid", "CID", curSite.LastPublishedCID, false, pal)
+												}
 											}
-											if cfURL != "" {
-												prefsHairlineH(pal)
-												a.viewAddressRow("ss-addr-cf", "Cloudflare Pages", cfURL, true, pal)
-											}
-											if ipnsDisplay != "" {
-												prefsHairlineH(pal)
-												a.viewAddressRowWithCopy("ss-addr-ipns", "IPNS", ipnsDisplay, ipnsCopy, false, pal)
-											}
-											if curSite.LastPublishedCID != "" {
-												prefsHairlineH(pal)
-												a.viewAddressRow("ss-addr-cid", "CID", curSite.LastPublishedCID, false, pal)
-											}
-										}
+										})
 									})
 								})
 								macHighlightCard(pal, st.highlightID == "site-publish-ens", func() {
@@ -574,11 +573,13 @@ func (a *App) viewSiteSettingsModal() {
 										} else {
 											ui.Box()
 										}
-										if strings.TrimSpace(st.ensName) != "" {
-											macSecondaryButton("ss-ens-clear", a.t("siteSettings.ensUnbind"), pal).OnClick(a.action(func() {
-												st.ensName = ""
-											}))
-										}
+										a.dialogs.live(func() {
+											if strings.TrimSpace(st.ensName) != "" {
+												macSecondaryButton("ss-ens-clear", a.t("siteSettings.ensUnbind"), pal).OnClick(a.action(func() {
+													st.ensName = ""
+												}))
+											}
+										})
 									})
 								})
 								macHighlightCard(pal, st.highlightID == "site-publish-behavior", func() {
@@ -610,29 +611,35 @@ func (a *App) viewSiteSettingsModal() {
 							case siteSettingsTabTemplates:
 								a.viewIntTemplates()
 							case siteSettingsTabDeploy:
-								a.viewIntDeploy()
+								a.dialogs.live(a.viewIntDeploy)
 							case siteSettingsTabServices:
-								a.viewIntServices()
+								a.dialogs.live(a.viewIntServices)
 							case siteSettingsTabX:
-								a.viewIntX()
+								a.dialogs.live(a.viewIntX)
 							case siteSettingsTabTelegram:
-								a.viewIntTelegram()
+								a.dialogs.live(a.viewIntTelegram)
 							case siteSettingsTabAggregate:
-								a.viewIntAggregate()
+								a.dialogs.live(a.viewIntAggregate)
 							case siteSettingsTabWeb3:
-								a.viewIntWeb3()
+								a.dialogs.live(a.viewIntWeb3)
 							default:
 								if plugin, ok := a.siteSettingsPlugin(st.tab); ok {
-									plugin.siteSettings.view()
+									if st.tab == siteSettingsTabNostrComments {
+										plugin.siteSettings.view()
+									} else {
+										a.dialogs.live(plugin.siteSettings.view)
+									}
 								}
 							}
-							if st.err != "" {
-								ui.Text(st.err).Style(style.Font(macPlanetFont), style.FontSize(12), style.TextColor(pal.danger))
-							} else if m.err != "" {
-								ui.Text(m.err).Style(style.Font(macPlanetFont), style.FontSize(12), style.TextColor(pal.danger))
-							} else if m.msg != "" {
-								ui.Text(m.msg).Style(style.Font(macPlanetFont), style.FontSize(12), style.TextColor(pal.prefsMuted))
-							}
+							a.dialogs.live(func() {
+								if st.err != "" {
+									ui.Text(st.err).Style(style.Font(macPlanetFont), style.FontSize(12), style.TextColor(pal.danger))
+								} else if m.err != "" {
+									ui.Text(m.err).Style(style.Font(macPlanetFont), style.FontSize(12), style.TextColor(pal.danger))
+								} else if m.msg != "" {
+									ui.Text(m.msg).Style(style.Font(macPlanetFont), style.FontSize(12), style.TextColor(pal.prefsMuted))
+								}
+							})
 						})
 					})
 					// Mac Sheet bottom action bar with 0.5px top border.

@@ -344,32 +344,18 @@ func (a *App) viewSubscriptionReader() {
 			return
 		}
 		baseURL := a.subscriptionBaseURL(*cur)
-		// Optional embedded WebView original webpage mode (matching macOS Planet).
-		if a.subShowWebView && a.newWebView != nil && strings.TrimSpace(cur.item.Link) != "" {
-			if a.subWebView == nil {
-				if wv, err := a.newWebView(); err == nil && wv != nil {
-					a.subWebView = wv
+		if a.subWebView != nil {
+			targetURL := a.subWebViewURL
+			ui.Box().Style(style.Grow(1), style.MinHeight(0), style.AlignSelf(style.Stretch), style.Background(pal.canvas)).Children(func() {
+				if a.subWebView.Native() != nil {
+					ui.WebView(a.subWebView.Native()).Style(style.Width(style.Fill), style.Height(style.Fill))
 				} else {
-					a.subShowWebView = false
+					ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill), style.Align(style.Center), style.Justify(style.Center)).Children(func() {
+						ui.Text(a.tf("reader.webPreviewPrefix", targetURL)).Style(style.Font(macPlanetFont), style.FontSize(13), style.TextColor(pal.muted))
+					})
 				}
-			}
-			if a.subWebView != nil {
-				targetURL := strings.TrimSpace(cur.item.Link)
-				if a.subWebViewURL != targetURL {
-					a.subWebViewURL = targetURL
-					_ = a.subWebView.LoadURL(targetURL)
-				}
-				ui.Box().Style(style.Grow(1), style.MinHeight(0), style.AlignSelf(style.Stretch), style.Background(pal.canvas)).Children(func() {
-					if a.subWebView.Native() != nil {
-						ui.WebView(a.subWebView.Native()).Style(style.Width(style.Fill), style.Height(style.Fill))
-					} else {
-						ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill), style.Align(style.Center), style.Justify(style.Center)).Children(func() {
-							ui.Text(a.tf("reader.webPreviewPrefix", targetURL)).Style(style.Font(macPlanetFont), style.FontSize(13), style.TextColor(pal.muted))
-						})
-					}
-				})
-				return
-			}
+			})
+			return
 		}
 		mdBody := a.subscriptionReaderContent(*cur, baseURL)
 		colW := a.detailColumnWidth(740)

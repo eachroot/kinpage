@@ -42,6 +42,8 @@ type nostrCommentSiteState struct {
 	err                   string
 	msg                   string
 	legacyCheckedRevision uint64
+	legacyChecked         bool
+	formRevision          uint64
 	legacyComments        bool
 }
 
@@ -81,10 +83,6 @@ func (a *App) registerNostrCommentsPlugin(backend nostrCommentsBackend) {
 
 func (a *App) viewNostrCommentsSettings(backend nostrCommentsBackend) {
 	siteID, state, pal := a.siteSettings.siteID, &a.siteSettings.nostrComments, a.pal
-	if site := a.findSiteByID(siteID); site != nil && (!state.loaded || state.legacyCheckedRevision != site.ContentRevision) {
-		_, state.legacyComments = sitegen.WithoutKinPinComments(*site)
-		state.legacyCheckedRevision = site.ContentRevision
-	}
 	if !state.loaded {
 		config, records, err := backend.NostrComments(siteID)
 		if err != nil {
@@ -93,61 +91,71 @@ func (a *App) viewNostrCommentsSettings(backend nostrCommentsBackend) {
 		state.saved, state.draft, state.loaded = config, config, true
 		state.setRows(records)
 	}
-	select {
-	case result := <-state.sync:
-		state.stop()
-		if result.err != nil {
-			state.err = result.err.Error()
-		} else {
-			state.setRows(result.records)
-			state.page = 0
-			state.msg = a.tf("nostr.synced", len(state.rows))
-		}
-	default:
-	}
 	macInsetCard(pal, func() {
 		ui.Checkbox(bindValue(&state.draft.Enabled, a.Refresh), a.t("nostr.enableSite")).Key("nostr-enabled")
-		if state.legacyComments {
-			ui.Text(a.t("nostr.legacyComments")).Style(style.FontSize(12), style.TextColor(pal.prefsInk))
-		}
+		a.dialogs.live(func() {
+			if site := a.findSiteByID(siteID); site != nil && (!state.legacyChecked || state.legacyCheckedRevision != site.ContentRevision) {
+				_, state.legacyComments = sitegen.WithoutKinPinComments(*site)
+				state.legacyCheckedRevision = site.ContentRevision
+				state.legacyChecked = true
+			}
+			if state.legacyComments {
+				ui.Text(a.t("nostr.legacyComments")).Style(style.FontSize(12), style.TextColor(pal.prefsInk))
+			}
+		})
 		macField(a.t("nostr.relay"), "", pal, func() {
 			a.bindText(&state.draft.Relay).input().Placeholder(state.saved.RelayURL()).Key("nostr-relay").Style(style.AlignSelf(style.Stretch))
-		})
-		macField(a.t("nostr.root"), a.t("nostr.rootHelp"), pal, func() {
-			if state.saved.Root == "" {
-				a.bindText(&state.draft.Root).input().Placeholder("https://").Key("nostr-root").Style(style.AlignSelf(style.Stretch))
-			} else {
-				ui.Text(state.saved.Root).Style(style.FontSize(12), style.TextColor(pal.prefsInk))
-			}
-		})
-		ui.Row().Style(style.Gap(8)).Children(func() {
-			macPrimaryButtonSmall("nostr-save", a.t("nostr.save"), pal).OnClick(a.action(func() {
-				site, err := backend.ConfigureNostrComments(siteID, state.draft)
-				if err != nil {
-					state.err, state.msg = err.Error(), ""
-				} else if site.NostrComments != nil {
-					state.stop()
-					state.saved, state.draft = *site.NostrComments, *site.NostrComments
-					state.err, state.msg = "", a.t("nostr.republish")
-					a.Reload()
+			macField(a.t("nostr.root"), a.t("nostr.rootHelp"), pal, func() {
+				if state.saved.Root == "" {
+					a.bindText(&state.draft.Root).input().Placeholder("https://").Key("nostr-root").Style(style.AlignSelf(style.Stretch))
+				} else {
+					ui.Text(state.saved.Root).Style(style.FontSize(12), style.TextColor(pal.prefsInk))
 				}
-			}))
-			if state.saved.Enabled && state.sync == nil {
-				macSecondaryButton("nostr-sync", a.t("nostr.sync"), pal).OnClick(a.action(func() {
-					a.startNostrSync(backend, siteID, state)
-				}))
+			})
+			a.dialogs.live(func() {
+				select {
+				case result := <-state.sync:
+					state.stop()
+					if result.err != nil {
+						state.err = result.err.Error()
+					} else {
+						state.setRows(result.records)
+						state.page = 0
+						state.msg = a.tf("nostr.synced", len(state.rows))
+					}
+				default:
+				}
+				ui.Row().Style(style.Gap(8)).Children(func() {
+					macPrimaryButtonSmall("nostr-save", a.t("nostr.save"), pal).OnClick(a.action(func() {
+						site, err := backend.ConfigureNostrComments(siteID, state.draft)
+						if err != nil {
+							state.err, state.msg = err.Error(), ""
+						} else if site.NostrComments != nil {
+							state.stop()
+							state.saved, state.draft = *site.NostrComments, *site.NostrComments
+							state.formRevision++
+							state.err, state.msg = "", a.t("nostr.republish")
+							a.Reload()
+						}
+					}))
+					if state.saved.Enabled && state.sync == nil {
+						macSecondaryButton("nostr-sync", a.t("nostr.sync"), pal).OnClick(a.action(func() {
+							a.startNostrSync(backend, siteID, state)
+						}))
+					}
+				})
+				if state.sync != nil {
+					ui.Text(a.t("nostr.syncing")).Style(style.FontSize(12), style.TextColor(pal.prefsMuted))
+				}
+			})
+			if state.err != "" {
+				ui.Text(state.err).Style(style.FontSize(12), style.TextColor(pal.danger))
+			} else if state.msg != "" {
+				ui.Text(state.msg).Style(style.FontSize(12), style.TextColor(pal.prefsMuted))
 			}
 		})
-		if state.sync != nil {
-			ui.Text(a.t("nostr.syncing")).Style(style.FontSize(12), style.TextColor(pal.prefsMuted))
-		}
-		if state.err != "" {
-			ui.Text(state.err).Style(style.FontSize(12), style.TextColor(pal.danger))
-		} else if state.msg != "" {
-			ui.Text(state.msg).Style(style.FontSize(12), style.TextColor(pal.prefsMuted))
-		}
 	})
-	a.viewNostrCommentInbox(backend, state, siteID)
+	a.dialogs.live(func() { a.viewNostrCommentInbox(backend, state, siteID) })
 }
 
 func (a *App) startNostrSync(backend nostrCommentsBackend, siteID string, state *nostrCommentSiteState) {

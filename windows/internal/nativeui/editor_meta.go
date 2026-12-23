@@ -197,16 +197,15 @@ func (a *App) addDraftAttachment() {
 		return
 	}
 	draft, err := a.backend.AddDraftAttachment(context.Background(), a.selectedSiteID, a.activeDraftID)
+	if draft.ID != "" {
+		a.setEditorAttachments(draft)
+		a.Reload()
+	}
 	if err != nil {
 		a.setError(a.tf("status.addAttErr", err.Error()))
-		return
+	} else if draft.ID != "" {
+		a.setStatus(a.t("status.attUpdated"))
 	}
-	if draft.ID == "" {
-		return
-	}
-	a.setEditorAttachments(draft)
-	a.Reload()
-	a.setStatus(a.t("status.attUpdated"))
 }
 
 func (a *App) removeDraftAttachment(name string) {
@@ -284,17 +283,16 @@ func (a *App) handleEditorDroppedFiles(paths []string) {
 		return
 	}
 	draft, added, err := a.backend.AddDraftAttachmentsFromPaths(a.selectedSiteID, a.activeDraftID, paths)
+	if len(added) > 0 {
+		a.setEditorAttachments(draft)
+		a.insertAttachmentMarkdownList(added)
+		a.Reload()
+	}
 	if err != nil {
 		a.setError(a.tf("status.addAttErr", err.Error()))
-		return
+	} else if len(added) > 0 {
+		a.setStatus(a.tf("status.attDropped", len(added)))
 	}
-	if len(added) == 0 {
-		return
-	}
-	a.setEditorAttachments(draft)
-	a.insertAttachmentMarkdownList(added)
-	a.Reload()
-	a.setStatus(a.tf("status.attDropped", len(added)))
 }
 
 func (a *App) marshalEditorTags() (string, error) {

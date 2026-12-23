@@ -119,6 +119,47 @@ func (d *desktopFlow) addCover(post store.Article, name string) store.Article {
 	return result
 }
 
+func TestDesktopComposeAndDropMixedFiles(t *testing.T) {
+	d := newDesktopFlow(t)
+	other, site := d.site("第一站"), d.site("目标站")
+	dir := t.TempDir()
+	first, last := filepath.Join(dir, "first.txt"), filepath.Join(dir, "last.txt")
+	for _, path := range []string{first, last} {
+		if err := os.WriteFile(path, []byte("test attachment"), 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	d.mount()
+	d.click("写作台")
+	d.click("写文章")
+	if !d.HasText("选择要在哪个站点写文章") {
+		t.Fatal("missing site picker")
+	}
+	d.click(site.Name)
+	d.typeIn("文章标题", "新稿件")
+	body, ok := d.Find("Markdown 正文编辑器")
+	if !ok || !d.DragFiles(body.Center()) || !d.DropFiles(body.Center(), first, filepath.Join(dir, "missing.txt"), dir, first, last) {
+		t.Fatal("drop not handled")
+	}
+	d.Frame()
+	d.Key(ui.Ctrl, ui.KeyS)
+	d.click("元数据")
+	if !d.HasExactText("first.txt") || !d.HasExactText("last.txt") {
+		t.Fatal("partial drop not reflected in editor")
+	}
+	disk := &Library{}
+	if drafts, err := disk.Drafts(other.ID); err != nil || len(drafts) != 0 {
+		t.Fatal("draft in wrong site", err)
+	}
+	drafts, err := disk.Drafts(site.ID)
+	if err != nil || len(drafts) != 1 || !slices.Equal(drafts[0].Attachments, []string{"first.txt", "last.txt"}) {
+		t.Fatalf("dropped files on disk: %+v %v", drafts, err)
+	}
+	if body := drafts[0].Content; strings.Count(body, "[first.txt](first.txt)") != 1 || strings.Count(body, "[last.txt](last.txt)") != 1 || strings.Contains(body, "missing.txt") {
+		t.Fatalf("invalid links %q", body)
+	}
+}
+
 func TestDesktopDropAttachmentIntoPublishedArticle(t *testing.T) {
 	d := newDesktopFlow(t)
 	site := d.site("资料站")

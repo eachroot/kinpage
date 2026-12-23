@@ -24,11 +24,12 @@ type fakeWebViewHost struct {
 	loadedHTML string
 	loadedURL  string
 	destroyed  bool
+	loadError  error
 }
 
 func (f *fakeWebViewHost) Native() ui.NativeWebView    { return nil }
 func (f *fakeWebViewHost) LoadHTML(html, _ string)     { f.loadedHTML = html }
-func (f *fakeWebViewHost) LoadURL(rawURL string) error { f.loadedURL = rawURL; return nil }
+func (f *fakeWebViewHost) LoadURL(rawURL string) error { f.loadedURL = rawURL; return f.loadError }
 func (f *fakeWebViewHost) Destroy()                    { f.destroyed = true }
 
 func tinyPNGBytes(t *testing.T) []byte {
@@ -311,7 +312,7 @@ func TestInAppTemplatePreviewAndSubscriptionWebViewToggle(t *testing.T) {
 	backend := &fakeBackend{
 		sites: []store.Site{{ID: "s1", Name: "预览站", Created: now}},
 		subscriptions: []store.Subscription{{
-			URL: "https://example.com/rss",
+			URL: "https://example.com/rss", LastError: "feed refresh failed",
 			Feed: feeds.Feed{
 				Title: "外部周刊",
 				Items: []feeds.Item{{
@@ -372,6 +373,9 @@ func TestInAppTemplatePreviewAndSubscriptionWebViewToggle(t *testing.T) {
 	if err := tt.Click("外部周刊"); err != nil {
 		t.Fatalf("select subscription: %v", err)
 	}
+	if !tt.HasText("feed refresh failed") {
+		t.Fatal("missing feed error while reading cached content")
+	}
 	if err := tt.Click("查看原网页"); err != nil {
 		t.Fatalf("switch to original webpage: %v", err)
 	}
@@ -384,5 +388,22 @@ func TestInAppTemplatePreviewAndSubscriptionWebViewToggle(t *testing.T) {
 	if app.subShowWebView || !created[1].destroyed {
 		t.Fatalf("expected reader mode restored and WebView destroyed, show=%v destroyed=%v",
 			app.subShowWebView, created[1].destroyed)
+	}
+	failed := &fakeWebViewHost{loadError: errors.New("navigation failed")}
+	for _, factory := range []WebViewFactory{
+		func() (WebViewHost, error) { return nil, errors.New("webview unavailable") },
+		func() (WebViewHost, error) { return failed, nil },
+	} {
+		app.SetWebViewFactory(factory)
+		clickControl(t, tt, "查看原网页")
+		if app.subShowWebView || app.subWebView != nil || app.subWebViewURL != "" || !tt.HasText("带图文章") {
+			t.Fatal("WebView failure did not restore reader")
+		}
+		if _, ok := tt.Find("查看原网页"); !ok {
+			t.Fatal("original page button no longer available for retry")
+		}
+	}
+	if !failed.destroyed {
+		t.Fatal("failed webview not released")
 	}
 }

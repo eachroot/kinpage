@@ -178,8 +178,8 @@ func TestCollectReclaimsOnlyUnreferencedManagedFiles(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if usage.ReclaimedBytes != 8 {
-		t.Fatalf("usage=%+v", usage)
+	if usage.ReclaimedBytes != 8 || usage.ReclaimedFiles != 1 || usage.TotalBytes != 4 || usage.ManagedFiles != 1 || usage.ReclaimableFiles != 0 || usage.ReclaimableBytes != 0 {
+		t.Fatalf("after cleanup: %+v", usage)
 	}
 	if _, err = os.Stat(filepath.Join(dir, stale)); !os.IsNotExist(err) {
 		t.Fatal("stale asset remains")

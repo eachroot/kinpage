@@ -76,13 +76,7 @@ func (a *App) viewNavRail() {
 				a.guardUnsaved(func() { a.handleDashboardCompose() })
 			}
 		}))
-		railBtn("rail-quick-post", lucide.MessageSquarePlus(), a.t("toolbar.quickPost"), a.t("toolbar.quickPost"), a.quickPostOpen).OnClick(a.action(func() {
-			if a.mode == viewSite && a.selectedSiteID != "" {
-				a.openQuickPostForSite(a.selectedSiteID)
-			} else {
-				a.openQuickPost()
-			}
-		}))
+		railBtn("rail-quick-post", lucide.MessageSquarePlus(), a.t("toolbar.quickPost"), a.t("toolbar.quickPost"), a.quickPostOpen).OnClick(a.action(a.openQuickPost))
 		railBtn("rail-search", lucide.Search(), a.t("toolbar.searchPosts"), a.t("toolbar.searchPosts"), a.searchModalOpen).OnClick(a.action(func() {
 			a.openGlobalSearch()
 		}))

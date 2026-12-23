@@ -37,6 +37,7 @@ func (a *App) viewUnsavedDialog() {
 			case 1:
 				a.editorBuffer.MarkSaved()
 				a.savedTitle = a.editorTitle
+				a.savedSlug = a.editorSlug
 				a.editorTagsDirty = false
 				act := a.pendingNavAction
 				a.pendingNavAction = nil
@@ -285,6 +286,10 @@ func (a *App) viewDeleteArticleDialog() {
 }
 
 func (a *App) openQuickPost() {
+	if a.mode == viewSite {
+		a.openQuickPostForSite(a.selectedSiteID)
+		return
+	}
 	a.openQuickPostForSite("")
 }
 
@@ -443,7 +448,10 @@ func (a *App) viewQuickPostModal() {
 		a.quickPostAttachmentName = ""
 		a.quickPostAttachmentB64 = ""
 		a.Reload()
-		a.openArticleForRead(a.quickPostSiteID, art.ID)
+		// A quick post is independent of the draft behind the sheet.
+		if !a.isEditorDirty() {
+			a.openArticleForRead(art.SiteID, art.ID)
+		}
 		if site := a.findSiteByID(art.SiteID); site != nil {
 			a.enqueuePublication(*site, art.ID)
 		}

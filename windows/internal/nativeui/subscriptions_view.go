@@ -77,8 +77,13 @@ func (a *App) totalStarredCount() int {
 }
 
 func (a *App) openSubscriptionView(mode viewMode, subURL string) {
+	a.openSubscriptionItem(mode, subURL, "")
+}
+
+func (a *App) openSubscriptionItem(mode viewMode, subURL, itemKey string) {
 	a.mode = mode
 	a.editing = false
+	a.activeDraftID, a.activeArticleID = "", ""
 	a.selectedSubURL = subURL
 	a.selectedSubItemSubURL = ""
 	a.selectedSubItemKey = ""
@@ -88,6 +93,10 @@ func (a *App) openSubscriptionView(mode viewMode, subURL string) {
 	a.starTypeFilter = -1
 	a.subScroll = ui.NewScrollState()
 	a.clearStatus()
+	if itemKey != "" {
+		a.selectSubItem(subURL, itemKey)
+		return
+	}
 	items := a.visibleSubscriptionItems()
 	if len(items) > 0 {
 		a.selectSubItem(items[0].subURL, items[0].effective)
@@ -662,9 +671,7 @@ func (a *App) jumpToSearchResult(res store.SearchResult) {
 	}
 	if res.SubscriptionURL != "" && res.ItemKey != "" {
 		a.guardUnsaved(func() {
-			a.mode = viewSubscription
-			a.selectedSubURL = res.SubscriptionURL
-			a.selectSubItem(res.SubscriptionURL, res.ItemKey)
+			a.openSubscriptionItem(viewSubscription, res.SubscriptionURL, res.ItemKey)
 		})
 	}
 }

@@ -23,9 +23,21 @@ type windowDialog struct {
 }
 
 type dialogStack struct {
+	window        *ui.Signal[windowState]
 	current, next []*windowDialog
 	locale        Locale
 	force         bool
+}
+
+func (a *App) formError(message *string) {
+	ui.DynamicOn(func() string {
+		a.dialogs.window.Get()
+		return *message
+	}, func(msg string) {
+		if msg != "" {
+			ui.Text(msg).Style(s.Font(macPlanetFont), s.FontSize(12), s.TextColor(a.pal.danger))
+		}
+	})
 }
 
 func (stack *dialogStack) show(open *bool, view dialogView) {
@@ -58,6 +70,7 @@ func (a *App) inputsChanged() bool {
 
 func (a *App) mountDialogs(window *ui.Signal[windowState]) {
 	stack := &a.dialogs
+	stack.window = window
 	layers := ui.NewSignalFunc[[]*windowDialog](nil, nil)
 	ui.Watch(window.Get, func(state, prev windowState) {
 		stack.force = state.dark != prev.dark || state.locale != prev.locale || state.preferences != prev.preferences || stack.locale != a.Locale() || a.inputsChanged()

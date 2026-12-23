@@ -50,36 +50,43 @@ func (a *App) openTipModal(recipient string) {
 func (a *App) viewTipCreatorSheet() {
 	pal := a.pal
 	a.macSheet(&a.tipModalOpen, macSheetProps{
+		Form:         []string{},
 		Title:        a.t("dialog.tip.title"),
 		Width:        460,
 		PrimaryText:  a.t("dialog.tip.primary"),
 		CancelText:   a.t("common.cancel"),
 		CloseTooltip: a.t("common.close"),
 	}, pal, func() {
+		clearError := func() {
+			if a.tipErr != "" {
+				a.tipErr = ""
+				a.Refresh()
+			}
+		}
+		recipient := a.bindText(&a.tipRecipient, clearError)
+		amount := a.bindText(&a.tipAmount, clearError)
 		macInsetCard(pal, func() {
 			macField(a.t("dialog.tip.recipientField"), "", pal, func() {
-				a.bindText(&a.tipRecipient).input().Placeholder(a.t("dialog.tip.recipientPlaceholder")).Key("tip-recipient").Label(a.t("dialog.tip.recipientLabel")).Style(s.AlignSelf(s.Stretch))
+				recipient.input().Placeholder(a.t("dialog.tip.recipientPlaceholder")).Key("tip-recipient").Label(a.t("dialog.tip.recipientLabel")).Style(s.AlignSelf(s.Stretch))
 			})
 			macField(a.t("dialog.tip.amountField"), "", pal, func() {
 				ui.Row().Style(s.Gap(6), s.Align(s.Center), s.AlignSelf(s.Stretch)).Children(func() {
 					ui.Box().Style(s.Grow(1), s.MinWidth(0)).Children(func() {
-						a.bindText(&a.tipAmount).input().Placeholder("0.005").Key("tip-amount").Label(a.t("dialog.tip.amountLabel")).Style(s.AlignSelf(s.Stretch))
+						amount.input().Placeholder("0.005").Key("tip-amount").Label(a.t("dialog.tip.amountLabel")).Style(s.AlignSelf(s.Stretch))
 					})
 					for _, preset := range []string{"0.001", "0.005", "0.01"} {
 						p := preset
-						macSecondaryButton("tip-preset-"+p, p+" ETH", pal).OnClick(a.action(func() {
-							a.tipAmount = p
-						}))
+						macSecondaryButton("tip-preset-"+p, p+" ETH", pal).OnClick(func() { amount.Set(p) })
 					}
 				})
 			})
 		})
-		if uri, err := services.BuildTipPaymentURI(a.tipRecipient, a.tipAmount); err == nil {
-			ui.Text("EIP-681: "+uri).Style(s.Font(macPlanetFont), s.FontSize(11), s.TextColor(pal.muted), s.MaxLines(2), s.Ellipsis("…"))
-		}
-		if a.tipErr != "" {
-			ui.Text(a.tipErr).Style(s.Font(macPlanetFont), s.FontSize(12), s.TextColor(pal.danger))
-		}
+		ui.Dynamic(func() {
+			if uri, err := services.BuildTipPaymentURI(recipient.Get(), amount.Get()); err == nil {
+				ui.Text("EIP-681: "+uri).Style(s.Font(macPlanetFont), s.FontSize(11), s.TextColor(pal.muted), s.MaxLines(2), s.Ellipsis("…"))
+			}
+		})
+		a.formError(&a.tipErr)
 	}, func() {
 		uri, err := services.BuildTipPaymentURI(a.tipRecipient, a.tipAmount)
 		if err != nil {

@@ -182,7 +182,7 @@ func (a *App) originalAttachments() []string {
 // The returned draft may have taken ownership of the original's attachments.
 func (a *App) setEditorAttachments(draft store.Draft) {
 	if draft.ID == a.activeDraftID && draft.SiteID == a.selectedSiteID && draft.ArticleID == "" {
-		a.activeArticleID = ""
+		a.clearArticleBinding()
 	}
 	a.editorAttachments = nil
 	for _, name := range a.originalAttachments() {

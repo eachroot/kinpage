@@ -159,7 +159,8 @@ func (s *Store) MoveArticleRecordPrepared(fromSiteID, articleID, toSiteID string
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if !s.hasSite(fromSiteID) || !s.hasSite(toSiteID) {
+	fromSite, ok := s.activeSite(fromSiteID)
+	if !ok || !s.hasSite(toSiteID) {
 		return Article{}, errors.New("站点不存在")
 	}
 	next := s.data
@@ -175,7 +176,7 @@ func (s *Store) MoveArticleRecordPrepared(fromSiteID, articleID, toSiteID string
 			article.Slug = uniqueSlugForSite(next.Articles, toSiteID, article.ID, article.Slug)
 		}
 		article.Modified = time.Now().UTC()
-		if err := prepareArticleDrafts(&next, s.data.Articles[i], article, stage); err != nil {
+		if err := prepareArticleDrafts(&next, fromSite, s.data.Articles[i], article, stage); err != nil {
 			return Article{}, err
 		}
 		markContentChange(&next, fromSiteID, false)

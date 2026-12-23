@@ -687,7 +687,7 @@ func (a *App) selectSite(siteID string) {
 	a.selectedSiteID = siteID
 	a.editing = false
 	a.activeDraftID = ""
-	a.activeArticleID = ""
+	a.clearArticleBinding()
 	a.selectedReadID = ""
 	a.postSearchQuery = ""
 	a.listSearchOpen = false
@@ -719,12 +719,16 @@ func (a *App) startNewDraft(siteID string) {
 	a.setStatus(a.t("status.newDraft"))
 }
 
+func (a *App) clearArticleBinding() {
+	a.activeArticleID = ""
+	a.editBaseModified = time.Time{}
+}
+
 func (a *App) resetEditor() {
 	a.editing = false
 	a.editorMetaOpen = false
 	a.activeDraftID = ""
-	a.activeArticleID = ""
-	a.editBaseModified = time.Time{}
+	a.clearArticleBinding()
 	a.selectedReadID = ""
 	a.editorTitle = ""
 	a.savedTitle = ""
@@ -782,7 +786,7 @@ func (a *App) openArticleForRead(siteID, articleID string) {
 	}
 	a.editing = false
 	a.activeDraftID = ""
-	a.activeArticleID = ""
+	a.clearArticleBinding()
 	a.selectedReadID = articleID
 	a.readerScroll.ScrollTo(0, 0)
 	a.clearStatus()
@@ -902,7 +906,7 @@ func (a *App) publishCurrentDraft() {
 	a.cancelDraftVideoCompression(a.selectedSiteID, a.activeDraftID, "")
 	a.editing = false
 	a.activeDraftID = ""
-	a.activeArticleID = ""
+	a.clearArticleBinding()
 	a.editorSlug = ""
 	a.savedSlug = ""
 	a.selectedReadID = art.ID

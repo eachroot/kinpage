@@ -83,7 +83,8 @@ func (a *App) openSubscriptionView(mode viewMode, subURL string) {
 func (a *App) openSubscriptionItem(mode viewMode, subURL, itemKey string) {
 	a.mode = mode
 	a.editing = false
-	a.activeDraftID, a.activeArticleID = "", ""
+	a.activeDraftID = ""
+	a.clearArticleBinding()
 	a.selectedSubURL = subURL
 	a.selectedSubItemSubURL = ""
 	a.selectedSubItemKey = ""

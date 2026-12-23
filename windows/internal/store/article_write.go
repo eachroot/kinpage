@@ -85,6 +85,10 @@ func cloneArticle(article Article) Article {
 }
 
 func cloneDraft(draft Draft) Draft {
+	if draft.BaseModified != nil {
+		modified := *draft.BaseModified
+		draft.BaseModified = &modified
+	}
 	draft.Tags = copyTags(draft.Tags)
 	draft.Attachments = append([]string(nil), draft.Attachments...)
 	draft.RemovedAttachments = append([]string(nil), draft.RemovedAttachments...)
@@ -712,7 +716,8 @@ func (s *Store) DeleteArticle(siteID, articleID string) error {
 func (s *Store) DeleteArticlePrepared(siteID, articleID string, stage DraftFilePreparation) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if !s.hasSite(siteID) {
+	site, ok := s.activeSite(siteID)
+	if !ok {
 		return errors.New("站点不存在")
 	}
 	next := s.data
@@ -722,7 +727,7 @@ func (s *Store) DeleteArticlePrepared(siteID, articleID string, stage DraftFileP
 	for i, article := range next.Articles {
 		if article.SiteID == siteID && article.ID == articleID && !article.Removed {
 			found = true
-			if err := prepareArticleDrafts(&next, article, Article{}, stage); err != nil {
+			if err := prepareArticleDrafts(&next, site, article, Article{}, stage); err != nil {
 				return err
 			}
 			article.Removed = true

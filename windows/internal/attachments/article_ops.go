@@ -57,47 +57,49 @@ func findSite(library *store.Store, siteID string) (store.Site, bool, error) {
 
 // Keep the source files readable until the store has committed the new
 // references. Roll back only files this operation actually created.
-type articleCopies []string
+type articleCopies struct {
+	root    string
+	created []string
+}
 
 func (c *articleCopies) rollback() {
-	for _, path := range *c {
+	for _, path := range c.created {
 		_ = os.Remove(path)
 	}
 }
 
-func (c *articleCopies) stage(root, kind, siteID, id, name string, file *os.File) error {
+func (c *articleCopies) stage(kind, siteID, id, name string, file *os.File) error {
 	source := file.Name()
 	if err := file.Close(); err != nil {
 		return err
 	}
-	dir, err := managedDir(root, kind, siteID, id, true)
+	dir, err := managedDir(c.root, kind, siteID, id, true)
 	if err != nil {
 		return err
 	}
 	dst := filepath.Join(dir, name)
 	created, err := copyOrReuse(source, dst, dir)
 	if created {
-		*c = append(*c, dst)
+		c.created = append(c.created, dst)
 	}
 	return err
 }
 
-func (c *articleCopies) preserveDraftFile(root string, site store.Site, article store.Article, draft store.Draft, name string) error {
-	file, err := OpenRegistered(root, site, article, name)
+func (c *articleCopies) preserveDraftFile(site store.Site, article store.Article, draft store.Draft, name string) error {
+	file, err := OpenRegistered(c.root, site, article, name)
 	if err != nil {
 		return err
 	}
-	return c.stage(root, "draft-attachments", site.ID, draft.ID, name, file)
+	return c.stage("draft-attachments", site.ID, draft.ID, name, file)
 }
 
 // SaveEditorDraft retains the article's files if deletion won the race with
 // the first save. A failed copy or metadata write must leave no partial files.
 func SaveEditorDraft(library *store.Store, edit store.EditorDraft) (store.Draft, error) {
-	root := library.Directory()
-	var copies articleCopies
+	copies := articleCopies{root: library.Directory()}
 	draft, err := library.SaveEditorDraftPrepared(edit, func(site store.Site, article store.Article, draft store.Draft) error {
 		for _, name := range draft.Attachments {
-			if err := copies.preserveDraftFile(root, site, article, draft, name); err != nil {
+			if err := copies.preserveDraftFile(site, article, draft, name); err != nil {
 				return fmt.Errorf("保留文章附件 %s 失败：%w", name, err)
 			}
 		}
@@ -112,15 +114,9 @@ func SaveEditorDraft(library *store.Store, edit store.EditorDraft) (store.Draft,
 // DeleteArticle copies only the inherited files still used by an edit.
 // The original and its files stay in the trash for a possible restore.
 func DeleteArticle(root string, library *store.Store, siteID, articleID string) error {
-	site, article, err := library.ArticleSnapshot(siteID, articleID)
-	if err != nil {
-		return err
-	}
 	CleanupDraftFiles(root, library)
-	var copies articleCopies
-	err = library.DeleteArticlePrepared(siteID, articleID, func(draft store.Draft, name string) error {
-		return copies.preserveDraftFile(root, site, article, draft, name)
-	})
+	copies := articleCopies{root: root}
+	err := library.DeleteArticlePrepared(siteID, articleID, copies.preserveDraftFile)
 	if err != nil {
 		copies.rollback()
 	}
@@ -142,23 +138,23 @@ func MoveArticle(root string, library *store.Store, fromSiteID, articleID, toSit
 		return store.Article{}, errors.New("目标站点不存在")
 	}
 	CleanupDraftFiles(root, library)
-	var copies articleCopies
+	copies := articleCopies{root: root}
 	for _, name := range article.Attachments {
 		f, err := OpenRegistered(root, fromSite, article, name)
 		if err == nil {
-			err = copies.stage(root, "attachments", toSiteID, articleID, name, f)
+			err = copies.stage("attachments", toSiteID, articleID, name, f)
 		}
 		if err != nil {
 			copies.rollback()
 			return store.Article{}, fmt.Errorf("移动文章附件 %s 失败：%w", name, err)
 		}
 	}
-	moved, err := library.MoveArticleRecordPrepared(fromSiteID, articleID, toSiteID, func(draft store.Draft, name string) error {
+	moved, err := library.MoveArticleRecordPrepared(fromSiteID, articleID, toSiteID, func(_ store.Site, _ store.Article, draft store.Draft, name string) error {
 		file, err := OpenDraftAttachment(root, draft, name)
 		if err != nil {
 			return err
 		}
-		return copies.stage(root, "draft-attachments", toSiteID, draft.ID, name, file)
+		return copies.stage("draft-attachments", toSiteID, draft.ID, name, file)
 	})
 	if err != nil {
 		copies.rollback()

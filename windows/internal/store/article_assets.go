@@ -82,7 +82,7 @@ func (s *Store) AddAttachmentWithMetadata(siteID, articleID, name string, durati
 	next := s.data
 	next.Articles = append([]Article{}, s.data.Articles...)
 	for i, article := range next.Articles {
-		if article.SiteID != siteID || article.ID != articleID {
+		if article.SiteID != siteID || article.ID != articleID || article.Removed {
 			continue
 		}
 		for _, existing := range article.Attachments {
@@ -129,7 +129,7 @@ func (s *Store) RemoveAttachment(siteID, articleID, name string) (Article, error
 	next := s.data
 	next.Articles = append([]Article{}, s.data.Articles...)
 	for i, article := range next.Articles {
-		if article.SiteID != siteID || article.ID != articleID {
+		if article.SiteID != siteID || article.ID != articleID || article.Removed {
 			continue
 		}
 		found := false
@@ -195,7 +195,7 @@ func (s *Store) SetHeroImage(siteID, articleID, name string) (Article, error) {
 	next := s.data
 	next.Articles = append([]Article{}, s.data.Articles...)
 	for i, article := range next.Articles {
-		if article.SiteID != siteID || article.ID != articleID {
+		if article.SiteID != siteID || article.ID != articleID || article.Removed {
 			continue
 		}
 		if name != "" {

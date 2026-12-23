@@ -85,12 +85,9 @@ func TestSiteListSearchFollowsTypingAndClearing(t *testing.T) {
 	}})
 	t.Cleanup(app.Close)
 	app.selectSite("s")
-	app.listSearchOpen = true
 	tt := ui.NewTester(app.View, 1350, 820)
 	tt.SetLocale("zh-CN")
-	if err := tt.Focus(app.t("list.searchSitePlaceholder")); err != nil {
-		t.Fatal(err)
-	}
+	tt.Key(ui.Ctrl, ui.KeyF)
 	tt.Type("星")
 	tt.Type("河")
 	if app.postSearchQuery != "星河" || tt.HasText("初夏来信") || !tt.HasText("星河回声") {
@@ -105,6 +102,37 @@ func TestSiteListSearchFollowsTypingAndClearing(t *testing.T) {
 	tt.Type("夏")
 	if app.postSearchQuery != "夏" {
 		t.Fatal("clearing the filter lost input focus")
+	}
+	tt.Key(0, ui.KeyEscape)
+	if app.listSearchOpen || app.postSearchQuery != "" {
+		t.Fatal("Escape did not clear list search")
+	}
+}
+
+func TestListSearchKeyboardFocus(t *testing.T) {
+	for _, mode := range []viewMode{viewSite, viewToday} {
+		a := New(&fakeBackend{sites: []store.Site{{ID: "s", Name: "主站"}}})
+		t.Cleanup(a.Close)
+		if mode == viewSite {
+			a.startNewDraft("s")
+		} else {
+			a.openSubscriptionView(mode, "")
+		}
+		tt := ui.NewTester(a.View, 1350, 820)
+		if mode == viewSite {
+			if err := tt.Focus(a.t("editor.titleLabel")); err != nil {
+				t.Fatal(err)
+			}
+			tt.Type("原标题")
+		}
+		tt.Key(ui.Ctrl, ui.KeyF)
+		tt.Type("关键词")
+		if mode == viewSite && (a.editorTitle != "原标题" || a.postSearchQuery != "关键词") {
+			t.Errorf("title=%q filter=%q", a.editorTitle, a.postSearchQuery)
+		}
+		if mode == viewToday && a.subSearchQuery != "关键词" {
+			t.Errorf("subscription query=%q", a.subSearchQuery)
+		}
 	}
 }
 

@@ -470,6 +470,10 @@ func TestDraftStagesExistingAttachmentRemovalUntilPublish(t *testing.T) {
 	if len(draft.RemovedAttachments) != 1 {
 		t.Fatalf("draft=%+v", draft)
 	}
+	draft, err = s.SetDraftExistingAttachmentRemoved(site.ID, draft.ID, "song.mp3", true)
+	if err != nil || len(draft.RemovedAttachments) != 1 {
+		t.Fatalf("repeated removal restored original: %+v %v", draft, err)
+	}
 	_, articles, _, err := s.PublicationSnapshot(site.ID)
 	if err != nil || len(articles[0].Attachments) != 1 {
 		t.Fatalf("existing article changed: %+v %v", articles, err)

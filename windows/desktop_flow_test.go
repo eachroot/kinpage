@@ -1,6 +1,8 @@
 package main
 
 import (
+	"encoding/base64"
+	"strings"
 	"testing"
 
 	"github.com/egoist/mygo"
@@ -117,6 +119,126 @@ func TestDesktopQuickPostPreservesEditorAndTargetsCurrentSite(t *testing.T) {
 				t.Fatalf("lost original draft: %+v, %v", drafts, err)
 			}
 		})
+	}
+}
+
+func TestDesktopCreateSiteAfterValidation(t *testing.T) {
+	d := newDesktopFlow(t)
+	d.mount()
+	d.Key(ui.Ctrl, ui.KeyN)
+	d.typeIn("站点简介", "学习笔记")
+	d.click("创建")
+	if !d.HasExactText("请输入站点名称") {
+		t.Fatal("empty site name accepted")
+	}
+	d.typeIn("站点名称", "书房")
+	if err := d.Focus("站点简介"); err != nil {
+		t.Fatal(err)
+	}
+	if !d.Command("undo") || !d.Command("redo") {
+		t.Fatal("validation lost the description's history")
+	}
+	d.click("创建")
+	d.Key(ui.Ctrl, ui.KeyN)
+	d.typeIn("文章标题", "初稿")
+	d.Key(ui.Ctrl, ui.KeyS)
+	disk := &Library{}
+	sites, err := disk.Sites()
+	if err != nil || len(sites) != 1 || sites[0].Name != "书房" || sites[0].About != "学习笔记" {
+		t.Fatalf("unexpected site: %+v %v", sites, err)
+	}
+	drafts, err := disk.Drafts(sites[0].ID)
+	if err != nil || len(drafts) != 1 || drafts[0].Title != "初稿" {
+		t.Fatalf("unexpected draft: %+v %v", drafts, err)
+	}
+}
+
+func TestDesktopFollowArticleLinkEditAndExit(t *testing.T) {
+	d := newDesktopFlow(t)
+	site := d.site("研读笔记")
+	target, err := d.lib.SaveArticle(site.ID, "", "第二章", "章节原文")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = d.lib.UpdateArticleSettings(site.ID, target.ID, "chapter-two", 0, "", false, 1); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = d.lib.SaveArticle(site.ID, "", "第一章", "导读\n\n[继续阅读](/chapter-two/)"); err != nil {
+		t.Fatal(err)
+	}
+	d.mount()
+	d.click(site.Name)
+	d.click("第一章")
+	r, ok := d.Find("继续阅读")
+	if !ok {
+		t.Fatal("missing rendered link")
+	}
+	d.ClickAt(ui.Point{X: r.X + 14, Y: r.Y + r.H/2})
+	d.Frame()
+	if !d.HasExactText("章节原文") || len(d.OpenedURLs()) != 0 {
+		t.Fatal("article did not open in the reader")
+	}
+	d.Key(ui.Ctrl, ui.KeyE)
+	d.typeIn("Markdown 正文编辑器", "续写")
+	d.SetDark(true)
+	d.app.MarkDirtyExternal()
+	d.app.Refresh()
+	d.Frame()
+	exited := false
+	d.app.RequestExit(func() { exited = true })
+	d.Frame()
+	if exited {
+		t.Fatal("exited before saving")
+	}
+	d.click("保存并继续")
+	drafts, err := (&Library{}).Drafts(site.ID)
+	if err != nil || !exited || len(drafts) != 1 || drafts[0].ArticleID != target.ID || drafts[0].Title != target.Title || !strings.Contains(drafts[0].Content, "续写") || !strings.Contains(drafts[0].Content, target.Content) {
+		t.Fatalf("exit after editing link target: exited=%v drafts=%+v err=%v", exited, drafts, err)
+	}
+}
+
+func TestDesktopShortcutSettingsValidationAndSave(t *testing.T) {
+	d := newDesktopFlow(t)
+	d.site("设置测试")
+	d.mount()
+	d.Key(ui.Ctrl, ui.KeyO)
+	if !d.HasText("打开 IPFS 资源") || !d.Focused("IPFS 资源地址") {
+		t.Fatal("resource shortcut did not focus the address")
+	}
+	d.Type("ipfs://example")
+	d.Key(0, ui.KeyEscape)
+	d.Key(ui.Ctrl, ui.KeyComma)
+	if !d.HasText("全局设置") {
+		t.Fatal("settings shortcut did not open preferences")
+	}
+	d.click("配置更新源")
+	const feed = "https://updates.example.invalid/feed.json"
+	d.click("HTTPS 清单地址")
+	d.Type(feed)
+	d.click("Ed25519 公钥（Base64）")
+	d.Type("invalid")
+	d.click("保存更新源")
+	if !d.HasText("发布者公钥必须") {
+		t.Fatal("missing public key validation")
+	}
+	if info, err := (&Library{}).UpdateSettings(); err != nil || info.Configured {
+		t.Fatalf("invalid settings persisted: %+v %v", info, err)
+	}
+	d.app.MarkPublicationJobsDirty()
+	d.app.Refresh()
+	d.Frame()
+	d.click("HTTPS 清单地址")
+	if !d.Command("undo") || !d.Command("redo") {
+		t.Fatal("validation lost update feed history")
+	}
+	d.click("Ed25519 公钥（Base64）")
+	d.Key(ui.Ctrl, ui.KeyA)
+	key := base64.StdEncoding.EncodeToString(make([]byte, 32))
+	d.Type(key)
+	d.click("保存更新源")
+	info, err := (&Library{}).UpdateSettings()
+	if err != nil || !info.Configured || info.Settings.FeedURL != feed || info.Settings.PublicKey != key {
+		t.Fatalf("update settings were not persisted: %+v %v", info, err)
 	}
 }
 

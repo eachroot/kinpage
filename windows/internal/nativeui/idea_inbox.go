@@ -6,10 +6,12 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
-	"github.com/lobehub/lobe-mygo/pkg/lucide"
+
 	"windows/internal/appplugin"
 	"windows/internal/ideainbox"
+	"windows/internal/lucide"
 )
 
 type ideaInboxClient interface {
@@ -33,11 +35,12 @@ type ideaInboxState struct {
 	captureText, captureURL            string
 	completeIdea, draftSiteID          string
 	validation                         string
-	listScroll, detailScroll           ui.ScrollState
+	listScroll, detailScroll           *ui.ScrollState
 }
 
 func (a *App) RegisterIdeaInbox(client ideaInboxClient) {
 	a.ideaInbox.client = client
+	a.ideaInbox.listScroll, a.ideaInbox.detailScroll = ui.NewScrollState(), ui.NewScrollState()
 	a.plugins = slices.Insert(a.plugins, 0, nativePlugin{
 		id: ideainbox.ID, title: "idea.title", description: "plugins.ideaDesc",
 		enabledByDefault: true, rail: pluginRailWorkspace,
@@ -53,7 +56,7 @@ func (a *App) stopIdeaInbox() {
 	if s.cancel != nil {
 		s.cancel()
 	}
-	*s = ideaInboxState{client: s.client}
+	*s = ideaInboxState{client: s.client, listScroll: ui.NewScrollState(), detailScroll: ui.NewScrollState()}
 }
 
 func (a *App) openIdeaCapture() {
@@ -112,7 +115,7 @@ func (a *App) finishIdeaAction() {
 			return
 		}
 		if s.data.Selected == nil || outcome.result.Selected == nil || s.data.Selected.ID != outcome.result.Selected.ID {
-			s.detailScroll = ui.ScrollState{}
+			s.detailScroll = ui.NewScrollState()
 		}
 		s.data = outcome.result
 		if outcome.request.Action == "delete-idea" {
@@ -139,138 +142,145 @@ func (a *App) finishIdeaAction() {
 	}
 }
 
-func (a *App) viewIdeaInbox(c *ui.Context) {
+func (a *App) viewIdeaInbox() {
 	pal := a.pal
 	s := &a.ideaInbox
-	ui.Column(c).Fill().Background(pal.canvas).Children(func() {
-		ui.Row(c).Height(a.topBarHeight(c)).Padding(0, a.topBarRightPad(c), 0, a.topBarLeftPad(c)).
-			AlignSelf(ui.Stretch).AlignItems(ui.Center).Justify(ui.SpaceBetween).DragWindow().Children(func() {
-			ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
-				if a.sidebarCollapsed && toolbarIconBtn(c, "idea-expand", lucide.PanelLeftOpen(), a.t("nav.expandSidebar")).Clicked() {
-					a.sidebarCollapsed = false
+	ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill), style.Background(pal.canvas)).Children(func() {
+		ui.Row().Style(style.Height(a.topBarHeight()), style.Padding(0, a.topBarRightPad(), 0, a.topBarLeftPad()), style.AlignSelf(style.Stretch), style.Align(style.Center), style.Justify(style.SpaceBetween)).DragWindow().Children(func() {
+			ui.Row().Style(style.Gap(8), style.Align(style.Center)).Children(func() {
+				if a.sidebarCollapsed {
+					toolbarIconBtn("idea-expand", lucide.PanelLeftOpen(), a.t("nav.expandSidebar")).OnClick(a.action(func() {
+						a.sidebarCollapsed = false
+					}))
 				}
-				ui.Text(c, a.t("idea.workspace")).Font(macPlanetFont).FontSize(15).FontWeight(600).TextColor(pal.ink)
+				ui.Text(a.t("idea.workspace")).Style(style.Font(macPlanetFont), style.FontSize(15), style.FontWeight(600), style.TextColor(pal.ink))
 			})
-			if macPrimaryButtonSmall(c, "idea-new", a.t("idea.capture"), pal) {
+			macPrimaryButtonSmall("idea-new", a.t("idea.capture"), pal).OnClick(a.action(func() {
 				a.openIdeaCapture()
-			}
+			}))
 		})
-		hairlineH(c, pal)
+		hairlineH(pal)
 		if s.pending != nil {
-			ui.Text(c, a.t("idea.working")).Font(macPlanetFont).FontSize(12).TextColor(pal.muted).Padding(8, 20, 8, 20)
+			ui.Text(a.t("idea.working")).Style(style.Font(macPlanetFont), style.FontSize(12), style.TextColor(pal.muted), style.Padding(8, 20, 8, 20))
 		}
-		ui.Row(c).Grow(1).MinHeight(0).AlignSelf(ui.Stretch).Children(func() {
-			ui.Column(c).Width(220).Shrink(0).AlignSelf(ui.Stretch).Padding(12).Gap(8).Background(pal.prefsCanvas).Children(func() {
-				ui.Scroll(c.Key("idea-list-scroll")).TrackScroll(&s.listScroll).Grow(1).MinHeight(0).AlignSelf(ui.Stretch).Children(func() {
+		ui.Row().Style(style.Grow(1), style.MinHeight(0), style.AlignSelf(style.Stretch)).Children(func() {
+			ui.Column().Style(style.Width(220), style.NoShrink(true), style.AlignSelf(style.Stretch), style.Padding(12), style.Gap(8), style.Background(pal.prefsCanvas)).Children(func() {
+				ui.ScrollView().Key("idea-list-scroll").TrackScroll(s.listScroll).Style(style.Grow(1), style.MinHeight(0), style.AlignSelf(style.Stretch)).Children(func() {
 					if len(s.data.Entries) == 0 && s.pending == nil {
-						ui.Text(c, a.t("idea.empty")).Font(macPlanetFont).FontSize(13).TextColor(pal.muted)
+						ui.Text(a.t("idea.empty")).Style(style.Font(macPlanetFont), style.FontSize(13), style.TextColor(pal.muted))
 					}
-					ui.Column(c).Gap(4).AlignSelf(ui.Stretch).Children(func() {
+					ui.Column().Style(style.Gap(4), style.AlignSelf(style.Stretch)).Children(func() {
 						for _, entry := range s.data.Entries {
 							bg := pal.prefsCanvas
 							if s.data.Selected != nil && s.data.Selected.ID == entry.ID {
 								bg = pal.selection
 							}
-							if interactiveRow(c, "idea-"+entry.ID, entry.Title, bg, pal.hover, pal.active).
-								Radius(6).Padding(8).Children(func() {
-								ui.Text(c, entry.Title).Font(macPlanetFont).FontSize(13).TextColor(pal.ink).MaxLines(2).Ellipsis("…")
-							}).Clicked() {
+							interactiveRow("idea-"+entry.ID, entry.Title, bg, pal.hover, pal.active).
+								Style(style.Radius(6), style.Padding(8)).Children(func() {
+								ui.Text(entry.Title).Style(style.Font(macPlanetFont), style.FontSize(13), style.TextColor(pal.ink), style.MaxLines(2), style.Ellipsis("…"))
+							}).OnClick(a.action(func() {
 								a.runIdeaAction("view.action", ideainbox.Request{Action: "open-idea", IdeaID: entry.ID, Offset: s.data.Offset})
-							}
+							}))
 						}
 					})
 				})
 				if s.data.Total > ideainbox.PageSize {
-					ui.Row(c).Gap(6).Children(func() {
-						if s.data.Offset > 0 && macSecondaryButton(c, "idea-prev", a.t("idea.prev"), pal) {
-							a.runIdeaAction("view.open", ideainbox.Request{Offset: s.data.Offset - ideainbox.PageSize})
+					ui.Row().Style(style.Gap(6)).Children(func() {
+						if s.data.Offset > 0 {
+							macSecondaryButton("idea-prev", a.t("idea.prev"), pal).OnClick(a.action(func() {
+								a.runIdeaAction("view.open", ideainbox.Request{Offset: s.data.Offset - ideainbox.PageSize})
+							}))
 						}
-						if s.data.Offset+ideainbox.PageSize < s.data.Total && macSecondaryButton(c, "idea-next", a.t("idea.next"), pal) {
-							a.runIdeaAction("view.open", ideainbox.Request{Offset: s.data.Offset + ideainbox.PageSize})
+						if s.data.Offset+ideainbox.PageSize < s.data.Total {
+							macSecondaryButton("idea-next", a.t("idea.next"), pal).OnClick(a.action(func() {
+								a.runIdeaAction("view.open", ideainbox.Request{Offset: s.data.Offset + ideainbox.PageSize})
+							}))
 						}
 					})
 				}
 			})
-			ui.Box(c).Width(0.5).AlignSelf(ui.Stretch).Shrink(0).Background(pal.line)
-			ui.Scroll(c.Key("idea-detail-scroll")).TrackScroll(&s.detailScroll).Grow(1).MinWidth(0).AlignSelf(ui.Stretch).Children(func() {
-				ui.Column(c).Gap(12).Padding(22).AlignSelf(ui.Stretch).Children(func() { a.viewIdeaDetail(c) })
+			ui.Box().Style(style.Width(0.5), style.AlignSelf(style.Stretch), style.NoShrink(true), style.Background(pal.line))
+			ui.ScrollView().Key("idea-detail-scroll").TrackScroll(s.detailScroll).Style(style.Grow(1), style.MinWidth(0), style.AlignSelf(style.Stretch)).Children(func() {
+				ui.Column().Style(style.Gap(12), style.Padding(22), style.AlignSelf(style.Stretch)).Children(func() { a.viewIdeaDetail() })
 			})
 		})
 	})
 }
 
-func (a *App) viewIdeaDetail(c *ui.Context) {
+func (a *App) viewIdeaDetail() {
 	s, pal := &a.ideaInbox, a.pal
 	entry := s.data.Selected
 	if entry == nil {
-		ui.Text(c, a.t("idea.select")).Font(macPlanetFont).FontSize(13).TextColor(pal.muted)
+		ui.Text(a.t("idea.select")).Style(style.Font(macPlanetFont), style.FontSize(13), style.TextColor(pal.muted))
 		return
 	}
-	ui.Text(c, entry.Title).Font(macPlanetFont).FontSize(22).FontWeight(600).TextColor(pal.ink)
+	ui.Text(entry.Title).Style(style.Font(macPlanetFont), style.FontSize(22), style.FontWeight(600), style.TextColor(pal.ink))
 	for _, line := range []string{entry.Author, entry.SourceURL} {
 		if line != "" {
-			ui.Text(c, line).Font(macPlanetFont).FontSize(12).TextColor(pal.secondary)
+			ui.Text(line).Style(style.Font(macPlanetFont), style.FontSize(12), style.TextColor(pal.secondary))
 		}
 	}
 	failed := entry.Status != ""
 	if failed {
-		ui.Text(c, a.t("idea.fetchFailed")).Font(macPlanetFont).FontSize(13).TextColor(pal.secondary)
+		ui.Text(a.t("idea.fetchFailed")).Style(style.Font(macPlanetFont), style.FontSize(13), style.TextColor(pal.secondary))
 	}
 	if s.pending == nil {
-		ui.Row(c).Gap(6).Wrap().Children(func() {
+		ui.Row().Style(style.Gap(6), style.Wrap(true)).Children(func() {
 			if failed {
-				if macSecondaryButton(c, "idea-retry", a.t("idea.retry"), pal) {
+				macSecondaryButton("idea-retry", a.t("idea.retry"), pal).OnClick(a.action(func() {
 					a.runIdeaAction("task.run", ideainbox.Request{Action: "capture-link", URL: entry.InputURL})
-				}
-				if macSecondaryButton(c, "idea-complete", a.t("idea.complete"), pal) {
+				}))
+				macSecondaryButton("idea-complete", a.t("idea.complete"), pal).OnClick(a.action(func() {
 					s.captureMode, s.captureText, s.captureOpen = 0, "", true
 					s.completeIdea, s.validation = entry.ID, ""
-				}
-			} else if macPrimaryButtonSmall(c, "idea-write", a.t("idea.write"), pal) {
-				s.draftSiteID, s.draftOpen = "", true
-				for _, site := range a.sites {
-					if !site.Archived && (s.draftSiteID == "" || site.ID == a.selectedSiteID) {
-						s.draftSiteID = site.ID
+				}))
+			} else {
+				macPrimaryButtonSmall("idea-write", a.t("idea.write"), pal).OnClick(a.action(func() {
+					s.draftSiteID, s.draftOpen = "", true
+					for _, site := range a.sites {
+						if !site.Archived && (s.draftSiteID == "" || site.ID == a.selectedSiteID) {
+							s.draftSiteID = site.ID
+						}
 					}
-				}
+				}))
 			}
-			if macSecondaryButton(c, "idea-delete", a.t("idea.delete"), pal) {
+			macSecondaryButton("idea-delete", a.t("idea.delete"), pal).OnClick(a.action(func() {
 				s.deleteTarget, s.deleteOpen = entry, true
-			}
+			}))
 		})
 	}
 	if failed {
 		return
 	}
 	for _, paragraph := range strings.Split(entry.Text, "\n\n") {
-		ui.Text(c, paragraph).Font(macPlanetFont).FontSize(14).TextColor(pal.ink).AlignSelf(ui.Stretch)
+		ui.Text(paragraph).Style(style.Font(macPlanetFont), style.FontSize(14), style.TextColor(pal.ink), style.AlignSelf(style.Stretch))
 	}
 }
 
-func (a *App) viewIdeaDialogs(c *ui.Context) {
-	a.viewIdeaCapture(c)
-	a.viewIdeaDraft(c)
-	a.viewIdeaDelete(c)
+func (a *App) viewIdeaDialogs() {
+	a.viewIdeaCapture()
+	a.viewIdeaDraft()
+	a.viewIdeaDelete()
 }
 
-func (a *App) viewIdeaDelete(c *ui.Context) {
+func (a *App) viewIdeaDelete() {
 	s := &a.ideaInbox
 	entry := s.deleteTarget
 	if entry == nil {
 		return
 	}
-	if macConfirmSheet(c, &s.deleteOpen, a.t("idea.delete"),
-		a.tf("idea.deletePrompt", a.fallbackTitle(entry.Title)), a.t("common.cancel"), a.t("common.delete"), true, a.pal) {
-		if !a.runIdeaAction("view.action", ideainbox.Request{Action: "delete-idea", IdeaID: entry.ID, Offset: s.data.Offset}) {
-			a.setError(a.t("idea.deleteFailed"))
-		}
-	}
+	a.macConfirmSheet(&s.deleteOpen, a.t("idea.delete"),
+		a.tf("idea.deletePrompt", a.fallbackTitle(entry.Title)), a.t("common.cancel"), a.t("common.delete"), true, a.pal, func() {
+			if !a.runIdeaAction("view.action", ideainbox.Request{Action: "delete-idea", IdeaID: entry.ID, Offset: s.data.Offset}) {
+				a.setError(a.t("idea.deleteFailed"))
+			}
+		})
 	if !s.deleteOpen {
 		s.deleteTarget = nil
 	}
 }
 
-func (a *App) viewIdeaCapture(c *ui.Context) {
+func (a *App) viewIdeaCapture() {
 	s, pal := &a.ideaInbox, a.pal
 	if !s.captureOpen {
 		return
@@ -280,22 +290,25 @@ func (a *App) viewIdeaCapture(c *ui.Context) {
 	if linkMode {
 		primary = a.t("idea.fetch")
 	}
-	if macSheet(c, &s.captureOpen, macSheetProps{
+	a.macSheet(&s.captureOpen, macSheetProps{
+		Form:  []string{s.completeIdea, primary},
 		Title: a.t("idea.capture"), Width: 460, PrimaryText: primary,
 		CancelText: a.t("common.cancel"), CloseTooltip: a.t("common.close"),
 	}, pal, func() {
 		if s.completeIdea == "" {
-			macSegmented(c, "idea-capture-mode", &s.captureMode, []string{a.t("idea.note"), a.t("idea.link")}, pal)
+			a.macSegmented("idea-capture-mode", &s.captureMode, []string{a.t("idea.note"), a.t("idea.link")}, pal)
 		}
 		if linkMode {
-			ui.TextInput(c.Key("idea-url"), &s.captureURL).Label(a.t("idea.link")).Placeholder("https://").AutoFocus().AlignSelf(ui.Stretch)
+			a.bindText(&s.captureURL).initialInput().Placeholder("https://").Key("idea-url").Label(a.t("idea.link")).Style(style.AlignSelf(style.Stretch))
 		} else {
-			ui.TextArea(c.Key("idea-text"), &s.captureText).Label(a.t("idea.note")).Lines(5, 10).AlignSelf(ui.Stretch)
+			a.bindText(&s.captureText).area().Lines(5, 10).Key("idea-text").Label(a.t("idea.note")).Style(style.AlignSelf(style.Stretch))
 		}
-		if s.validation != "" {
-			ui.Text(c, a.t(s.validation)).Font(macPlanetFont).FontSize(12).TextColor(pal.danger)
-		}
-	}) {
+		ui.DynamicOn(func() string { a.dialogs.window.Get(); return s.validation }, func(key string) {
+			if key != "" {
+				ui.Text(a.t(key)).Style(style.Font(macPlanetFont), style.FontSize(12), style.TextColor(pal.danger))
+			}
+		})
+	}, func() {
 		s.validation = ""
 		request := ideainbox.Request{Action: "add-idea", Text: strings.TrimSpace(s.captureText), IdeaID: s.completeIdea}
 		method := "view.action"
@@ -317,10 +330,10 @@ func (a *App) viewIdeaCapture(c *ui.Context) {
 		if linkMode {
 			s.captureOpen = false
 		}
-	}
+	})
 }
 
-func (a *App) viewIdeaDraft(c *ui.Context) {
+func (a *App) viewIdeaDraft() {
 	s, pal := &a.ideaInbox, a.pal
 	entry := s.data.Selected
 	if !s.draftOpen || entry == nil {
@@ -350,16 +363,16 @@ func (a *App) viewIdeaDraft(c *ui.Context) {
 	if s.draftSiteID != "" && s.pending == nil {
 		primary = a.t("idea.saveDraft")
 	}
-	if macSheet(c, &s.draftOpen, macSheetProps{
+	a.macSheet(&s.draftOpen, macSheetProps{
 		Title: a.t("idea.write"), Width: 520, PrimaryText: primary,
 		CancelText: a.t("common.cancel"), CloseTooltip: a.t("common.close"),
 	}, pal, func() {
-		ui.Text(c, a.t("idea.targetSite")).Font(macPlanetFont).FontSize(12).TextColor(pal.secondary)
+		ui.Text(a.t("idea.targetSite")).Style(style.Font(macPlanetFont), style.FontSize(12), style.TextColor(pal.secondary))
 		if s.draftSiteID == "" {
-			ui.Text(c, a.t("idea.noSites")).Font(macPlanetFont).FontSize(12).TextColor(pal.muted)
+			ui.Text(a.t("idea.noSites")).Style(style.Font(macPlanetFont), style.FontSize(12), style.TextColor(pal.muted))
 		}
-		ui.Scroll(c.Key("idea-sites")).Height(100).AlignSelf(ui.Stretch).Children(func() {
-			ui.Column(c).Gap(4).AlignSelf(ui.Stretch).Children(func() {
+		a.scrollView(scrollKey{panel: "draft-sites"}).Key("idea-sites").Style(style.Height(100), style.AlignSelf(style.Stretch)).Children(func() {
+			ui.Column().Style(style.Gap(4), style.AlignSelf(style.Stretch)).Children(func() {
 				for _, site := range a.sites {
 					if site.Archived {
 						continue
@@ -368,25 +381,25 @@ func (a *App) viewIdeaDraft(c *ui.Context) {
 					if s.draftSiteID == site.ID {
 						bg = pal.selection
 					}
-					if interactiveRow(c, "idea-draft-site-"+site.ID, a.fallbackTitle(site.Name), bg, pal.hover, pal.active).
-						Radius(6).Padding(8).Children(func() {
-						ui.Text(c, a.fallbackTitle(site.Name)).Font(macPlanetFont).TextColor(pal.ink)
-					}).Clicked() {
+					interactiveRow("idea-draft-site-"+site.ID, a.fallbackTitle(site.Name), bg, pal.hover, pal.active).
+						Style(style.Radius(6), style.Padding(8)).Children(func() {
+						ui.Text(a.fallbackTitle(site.Name)).Style(style.Font(macPlanetFont), style.TextColor(pal.ink))
+					}).OnClick(a.action(func() {
 						s.draftSiteID = site.ID
-					}
+					}))
 				}
 			})
 		})
-		ui.Text(c, entry.Title).Font(macPlanetFont).FontSize(15).FontWeight(600).TextColor(pal.ink)
-		ui.Scroll(c.Key("idea-draft-preview")).Height(140).AlignSelf(ui.Stretch).Children(func() {
-			ui.Text(c, markdown).Font(macPlanetFont).FontSize(13).TextColor(pal.secondary).AlignSelf(ui.Stretch)
+		ui.Text(entry.Title).Style(style.Font(macPlanetFont), style.FontSize(15), style.FontWeight(600), style.TextColor(pal.ink))
+		a.scrollView(scrollKey{panel: "draft-preview"}).Key("idea-draft-preview").Style(style.Height(140), style.AlignSelf(style.Stretch)).Children(func() {
+			ui.Text(markdown).Style(style.Font(macPlanetFont), style.FontSize(13), style.TextColor(pal.secondary), style.AlignSelf(style.Stretch))
 		})
-	}) {
+	}, func() {
 		if a.runIdeaAction("view.action", ideainbox.Request{
 			Action: "write-draft", IdeaID: entry.ID, Offset: s.data.Offset,
 			Draft: ideainbox.Draft{IdeaID: entry.ID, SiteID: s.draftSiteID, Title: entry.Title, Markdown: markdown},
 		}) {
 			s.draftOpen = false
 		}
-	}
+	})
 }

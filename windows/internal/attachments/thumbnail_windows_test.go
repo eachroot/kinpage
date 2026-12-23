@@ -51,6 +51,53 @@ func testVideo(t *testing.T) string {
 	return source
 }
 
+func TestInheritedVideoCompressionFailurePreservesArticleAndDraft(t *testing.T) {
+	source := testVideo(t)
+	root := t.TempDir()
+	lib, err := store.Open(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	site, err := lib.CreateSite("Site", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	post, err := lib.SaveArticle(site.ID, "", "Post", "[clip](clip.mp4)")
+	if err != nil {
+		t.Fatal(err)
+	}
+	post, err = Add(root, lib, site.ID, post.ID, source)
+	if err != nil {
+		t.Fatal(err)
+	}
+	draft, err := lib.SaveDraft(site.ID, "", post.ID, post.Title, post.Content)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	if _, err := CompressDraftVideoContext(ctx, root, lib, site.ID, draft.ID, post.VideoFilename, mediainfo.VideoPresetH264720p, nil); err == nil {
+		t.Fatal("cancelled compression succeeded")
+	}
+	if _, err := CompressDraftVideo(root, lib, site.ID, draft.ID, post.VideoFilename, "invalid"); err == nil {
+		t.Fatal("invalid preset succeeded")
+	}
+	_, current, original, err := lib.DraftSnapshot(site.ID, draft.ID)
+	if err != nil || len(current.Attachments) != 0 || len(current.RemovedAttachments) != 0 || current.Content != post.Content || original.VideoFilename != post.VideoFilename {
+		t.Fatalf("unexpected change: %+v %+v %v", current, original, err)
+	}
+	f, err := OpenRegistered(root, site, original, post.VideoFilename)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+	b, err := io.ReadAll(f)
+	want, readErr := os.ReadFile(source)
+	if err != nil || readErr != nil || !bytes.Equal(b, want) {
+		t.Fatal("original video changed on failure")
+	}
+}
+
 func TestDraftVideoCompressionKeepsOriginalWhenCancelled(t *testing.T) {
 	source := testVideo(t)
 	root := t.TempDir()

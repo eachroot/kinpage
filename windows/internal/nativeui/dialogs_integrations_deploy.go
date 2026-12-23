@@ -1,12 +1,15 @@
 package nativeui
 
 import (
+	"context"
+	"strconv"
 	"strings"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
-func (a *App) viewDeployConfigSheet(c *ui.Context, pal macPalette, m *integrationsModalState) {
+func (a *App) viewDeployConfigSheet(pal macPalette, m *integrationsModalState) {
 	if m.deployKindIdx < 0 || m.deployKindIdx >= len(deployKinds) {
 		m.deployKindIdx = 0
 	}
@@ -14,15 +17,15 @@ func (a *App) viewDeployConfigSheet(c *ui.Context, pal macPalette, m *integratio
 	label := deployLabels[m.deployKindIdx]
 	existing := m.deployInfos[kind]
 	isCloudflare := kind == "cloudflare"
-
-	if macSheet(c, &m.deployModalOpen, macSheetProps{
+	a.macSheet(&m.deployModalOpen, macSheetProps{
+		Form:         []string{m.siteID, kind, strconv.FormatBool(existing.Configured)},
 		Title:        a.tf("int.deploy.modalTitle", label),
 		Width:        500,
 		PrimaryText:  a.t("int.deploy.save"),
 		CancelText:   a.t("common.cancel"),
 		CloseTooltip: a.t("common.close"),
 	}, pal, func() {
-		macInsetCard(c, pal, func() {
+		macInsetCard(pal, func() {
 			nameField := a.t("int.deploy.nameField")
 			serverField := a.t("int.deploy.serverField")
 			if isCloudflare {
@@ -32,15 +35,28 @@ func (a *App) viewDeployConfigSheet(c *ui.Context, pal macPalette, m *integratio
 				nameField = a.t("int.deploy.sshTargetField")
 				serverField = a.t("int.deploy.sshKeyField")
 			}
-			ui.Row(c).Gap(12).AlignSelf(ui.Stretch).Children(func() {
-				ui.Box(c).Grow(1).MinWidth(0).Children(func() {
-					macField(c, nameField, "", pal, func() {
-						ui.TextInput(c.Key("dep-name"), &m.deployName).Label(a.t("int.deploy.nameLabel")).AlignSelf(ui.Stretch)
+			ui.Row().Style(s.Gap(12), s.AlignSelf(s.Stretch)).Children(func() {
+				ui.Box().Style(s.Grow(1), s.MinWidth(0)).Children(func() {
+					macField(nameField, "", pal, func() {
+						a.bindText(&m.deployName).input().Key("dep-name").Label(a.t("int.deploy.nameLabel")).Style(s.AlignSelf(s.Stretch))
 					})
 				})
-				ui.Box(c).Grow(1).MinWidth(0).Children(func() {
-					macField(c, serverField, "", pal, func() {
-						ui.TextInput(c.Key("dep-server"), &m.deployServer).Label(a.t("int.deploy.serverLabel")).AlignSelf(ui.Stretch)
+				ui.Box().Style(s.Grow(1), s.MinWidth(0)).Children(func() {
+					macField(serverField, "", pal, func() {
+						server := a.bindText(&m.deployServer)
+						server.input().Key("dep-server").Label(a.t("int.deploy.serverLabel")).Style(s.AlignSelf(s.Stretch))
+						if !isCloudflare {
+							macSecondaryButton("dep-select-key", a.t("deploy.pickSSH"), pal).OnClick(a.action(func() {
+								path, err := a.backend.SelectSSHKey(context.Background())
+								if err != nil {
+									m.err = err.Error()
+								} else if path != "" {
+									m.deployServer = path
+									server.Set(path)
+									m.err = ""
+								}
+							}))
+						}
 					})
 				})
 			})
@@ -49,28 +65,27 @@ func (a *App) viewDeployConfigSheet(c *ui.Context, pal macPalette, m *integratio
 				if existing.Configured {
 					tokenHint = a.t("int.deploy.tokenKeepHint")
 				}
-				macField(c, a.t("int.deploy.tokenField"), tokenHint, pal, func() {
-					ui.TextInput(c.Key("dep-token"), &m.deployToken).Password().Label(a.t("int.deploy.tokenLabel")).AlignSelf(ui.Stretch)
+				macField(a.t("int.deploy.tokenField"), tokenHint, pal, func() {
+					a.bindText(&m.deployToken).input().Password(true).Key("dep-token").Label(a.t("int.deploy.tokenLabel")).Style(s.AlignSelf(s.Stretch))
 				})
 			}
-			ui.Row(c).Gap(20).Wrap().Children(func() {
-				ui.Checkbox(c.Key("dep-auto"), &m.deployAuto, a.t("int.deploy.auto"))
+			ui.Row().Style(s.Gap(20), s.Wrap(true)).Children(func() {
+				ui.Checkbox(bindValue(&m.deployAuto, a.Refresh), a.t("int.deploy.auto")).Key("dep-auto")
 				if !isCloudflare {
-					ui.Checkbox(c.Key("dep-del"), &m.deployDelete, a.t("int.deploy.deleteRemote"))
+					ui.Checkbox(bindValue(&m.deployDelete, a.Refresh), a.t("int.deploy.deleteRemote")).Key("dep-del")
 				}
 			})
 		})
-		if m.err != "" {
-			ui.Text(c, m.err).Font(macPlanetFont).FontSize(12).TextColor(pal.danger)
-		}
-	}) {
+		a.formError(&m.err)
+	}, func() {
 		if err := a.backend.ConfigureDeployment(m.siteID, kind, strings.TrimSpace(m.deployName), strings.TrimSpace(m.deployServer), strings.TrimSpace(m.deployToken), m.deployAuto, m.deployDelete); err != nil {
 			m.err = err.Error()
 		} else {
+			m.deployToken = ""
 			a.refreshDeploySummary(kind)
 			m.err = ""
 			m.msg = a.tf("int.deploy.saved", label)
 			m.deployModalOpen = false
 		}
-	}
+	})
 }

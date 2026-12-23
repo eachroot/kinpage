@@ -6,52 +6,64 @@ import (
 	"strings"
 	"time"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+
 	"windows/internal/store"
 )
+
+// NavigationPending protects an active save/discard prompt from other close requests.
+func (a *App) NavigationPending() bool { return a.unsavedDialogOpen }
 
 // RequestExit uses the same dirty-editor guard as opening another document.
 // Window callbacks invoke it on the UI thread.
 func (a *App) RequestExit(leave func()) {
 	a.guardUnsaved(leave)
+	a.Refresh()
 }
 
 func (a *App) guardUnsaved(action func()) {
-	if !a.isEditorDirty() {
+	a.resolveUnsaved(func(discard bool) {
+		if discard {
+			a.editorBuffer.MarkSaved()
+			a.savedTitle = a.editorTitle
+			a.savedSlug = a.editorSlug
+			a.editorTagsDirty = false
+		}
 		action()
+	})
+}
+
+// A fallible operation that removes the editor must keep its dirty state until it succeeds.
+func (a *App) resolveUnsaved(action func(discard bool)) {
+	if !a.isEditorDirty() {
+		action(false)
 		return
 	}
 	a.pendingNavAction = action
 	a.unsavedDialogOpen = true
 }
 
-func (a *App) viewUnsavedDialog(c *ui.Context) {
-	switch macThreeActionSheet(c, &a.unsavedDialogOpen,
+func (a *App) viewUnsavedDialog() {
+	a.macThreeActionSheet(&a.unsavedDialogOpen,
 		a.t("dialog.unsaved.title"),
 		a.t("dialog.unsaved.message"),
-		a.t("common.cancel"), a.t("dialog.unsaved.discard"), a.t("dialog.unsaved.saveAndContinue"), a.pal) {
-	case 1:
-		a.editorBuffer.MarkSaved()
-		a.savedTitle = a.editorTitle
-		a.editorTagsDirty = false
-		act := a.pendingNavAction
-		a.pendingNavAction = nil
-		if act != nil {
-			act()
-		}
-	case 2:
-		if a.saveCurrentDraft() {
+		a.t("common.cancel"), a.t("dialog.unsaved.discard"), a.t("dialog.unsaved.saveAndContinue"), a.pal, func(result int) {
+			// Every dismissal consumes the request, including a failed save.
 			act := a.pendingNavAction
 			a.pendingNavAction = nil
-			if act != nil {
-				act()
+			if act == nil {
+				return
 			}
-		}
-	default:
-		if !a.unsavedDialogOpen {
-			a.pendingNavAction = nil
-		}
-	}
+			switch result {
+			case 1:
+				act(true)
+			case 2:
+				if a.saveCurrentDraft() {
+					act(false)
+				}
+			}
+		})
 }
 
 const articleDateInputLayout = "2006-01-02 15:04"
@@ -73,48 +85,47 @@ func (a *App) openArticleSettings(art store.Article) {
 	a.articleSettingsOpen = true
 }
 
-func (a *App) viewArticleSettingsModal(c *ui.Context) {
+func (a *App) viewArticleSettingsModal() {
 	pal := a.pal
-	if macSheet(c, &a.articleSettingsOpen, macSheetProps{
+	a.macSheet(&a.articleSettingsOpen, macSheetProps{
+		Form:         []string{a.articleSettingsID, strconv.Itoa(a.articleSettingsType), strconv.FormatBool(a.articleSettingsInNav)},
 		Title:        a.t("dialog.articleSettings.title"),
 		Width:        480,
 		PrimaryText:  a.t("dialog.articleSettings.save"),
 		CancelText:   a.t("common.cancel"),
 		CloseTooltip: a.t("common.close"),
 	}, pal, func() {
-		macInsetCard(c, pal, func() {
-			macField(c, a.t("dialog.articleSettings.dateField"), "", pal, func() {
-				ui.Row(c).Gap(8).AlignItems(ui.Center).AlignSelf(ui.Stretch).Children(func() {
-					ui.Box(c).Grow(1).MinWidth(0).Children(func() {
-						ui.TextInput(c.Key("art-set-date"), &a.articleSettingsDate).Placeholder("YYYY-MM-DD HH:MM").Label(a.t("dialog.articleSettings.dateField")).AlignSelf(ui.Stretch)
+		macInsetCard(pal, func() {
+			macField(a.t("dialog.articleSettings.dateField"), "", pal, func() {
+				ui.Row().Style(style.Gap(8), style.Align(style.Center), style.AlignSelf(style.Stretch)).Children(func() {
+					ui.Box().Style(style.Grow(1), style.MinWidth(0)).Children(func() {
+						a.bindText(&a.articleSettingsDate).input().Placeholder("YYYY-MM-DD HH:MM").Key("art-set-date").Label(a.t("dialog.articleSettings.dateField")).Style(style.AlignSelf(style.Stretch))
 					})
-					if macSecondaryButton(c, "art-set-date-now", a.t("dialog.articleSettings.setNow"), pal) {
+					macSecondaryButton("art-set-date-now", a.t("dialog.articleSettings.setNow"), pal).OnClick(a.action(func() {
 						a.articleSettingsDate = time.Now().Format(articleDateInputLayout)
-					}
+					}))
 				})
 			})
-			macField(c, a.t("dialog.articleSettings.slugField"), "", pal, func() {
-				ui.TextInput(c.Key("art-set-slug"), &a.articleSettingsSlug).Placeholder(a.t("dialog.articleSettings.slugPlaceholder")).Label(a.t("dialog.articleSettings.slugLabel")).AlignSelf(ui.Stretch)
+			macField(a.t("dialog.articleSettings.slugField"), "", pal, func() {
+				a.bindText(&a.articleSettingsSlug).input().Placeholder(a.t("dialog.articleSettings.slugPlaceholder")).Key("art-set-slug").Label(a.t("dialog.articleSettings.slugLabel")).Style(style.AlignSelf(style.Stretch))
 			})
-			macField(c, a.t("dialog.articleSettings.typeField"), "", pal, func() {
-				macSegmented(c, "art-set-type", &a.articleSettingsType, []string{a.t("dialog.articleSettings.typeBlog"), a.t("dialog.articleSettings.typePage")}, pal)
+			macField(a.t("dialog.articleSettings.typeField"), "", pal, func() {
+				a.macSegmented("art-set-type", &a.articleSettingsType, []string{a.t("dialog.articleSettings.typeBlog"), a.t("dialog.articleSettings.typePage")}, pal)
 			})
-			macField(c, a.t("dialog.articleSettings.extLinkField"), "", pal, func() {
-				ui.TextInput(c.Key("art-set-ext"), &a.articleSettingsExtLink).Placeholder(a.t("dialog.articleSettings.extLinkPlaceholder")).Label(a.t("dialog.articleSettings.extLinkField")).AlignSelf(ui.Stretch)
+			macField(a.t("dialog.articleSettings.extLinkField"), "", pal, func() {
+				a.bindText(&a.articleSettingsExtLink).input().Placeholder(a.t("dialog.articleSettings.extLinkPlaceholder")).Key("art-set-ext").Label(a.t("dialog.articleSettings.extLinkField")).Style(style.AlignSelf(style.Stretch))
 			})
 		})
-		macInsetCard(c, pal, func() {
-			ui.Row(c).AlignItems(ui.Center).Justify(ui.SpaceBetween).Gap(12).AlignSelf(ui.Stretch).Children(func() {
-				ui.Checkbox(c.Key("art-set-nav"), &a.articleSettingsInNav, a.t("dialog.articleSettings.showInNav"))
-				ui.Box(c).Width(110).Children(func() {
-					ui.TextInput(c.Key("art-set-weight"), &a.articleSettingsWeight).Placeholder(a.t("dialog.articleSettings.weightPlaceholder")).Label(a.t("dialog.articleSettings.weightLabel")).AlignSelf(ui.Stretch)
+		macInsetCard(pal, func() {
+			ui.Row().Style(style.Align(style.Center), style.Justify(style.SpaceBetween), style.Gap(12), style.AlignSelf(style.Stretch)).Children(func() {
+				ui.Checkbox(bindValue(&a.articleSettingsInNav, a.Refresh), a.t("dialog.articleSettings.showInNav")).Key("art-set-nav")
+				ui.Box().Style(style.Width(110)).Children(func() {
+					a.bindText(&a.articleSettingsWeight).input().Placeholder(a.t("dialog.articleSettings.weightPlaceholder")).Key("art-set-weight").Label(a.t("dialog.articleSettings.weightLabel")).Style(style.AlignSelf(style.Stretch))
 				})
 			})
 		})
-		if a.articleSettingsErr != "" {
-			ui.Text(c, a.articleSettingsErr).Font(macPlanetFont).FontSize(12).TextColor(pal.danger)
-		}
-	}) {
+		a.formError(&a.articleSettingsErr)
+	}, func() {
 		weight := 0
 		if w := strings.TrimSpace(a.articleSettingsWeight); w != "" {
 			parsed, err := strconv.Atoi(w)
@@ -160,7 +171,7 @@ func (a *App) viewArticleSettingsModal(c *ui.Context) {
 		a.articleSettingsOpen = false
 		a.Reload()
 		a.setStatus(a.t("status.artSettingsUpdated"))
-	}
+	})
 }
 
 func (a *App) hasOtherActiveSite(excludeSiteID string) bool {
@@ -187,46 +198,45 @@ func (a *App) openMoveArticleSheet(art store.Article) {
 	a.moveArticleOpen = true
 }
 
-func (a *App) viewMoveArticleSheet(c *ui.Context) {
+func (a *App) viewMoveArticleSheet() {
 	pal := a.pal
-	if macSheet(c, &a.moveArticleOpen, macSheetProps{
+	a.macSheet(&a.moveArticleOpen, macSheetProps{
 		Title:        a.t("dialog.moveArticle.title"),
 		Width:        420,
 		PrimaryText:  a.t("common.move"),
 		CancelText:   a.t("common.cancel"),
 		CloseTooltip: a.t("common.close"),
 	}, pal, func() {
-		ui.Text(c, a.tf("dialog.moveArticle.prompt", a.fallbackTitle(a.moveArticleTitle))).
-			Font(macPlanetFont).FontSize(13).TextColor(pal.secondary)
-		macInsetCard(c, pal, func() {
+		ui.Text(a.tf("dialog.moveArticle.prompt", a.fallbackTitle(a.moveArticleTitle))).
+			Style(style.Font(macPlanetFont), style.FontSize(13), style.TextColor(pal.secondary))
+		macInsetCard(pal, func() {
 			for _, s := range a.sites {
 				if s.Archived || s.ID == a.moveArticleFromSiteID {
 					continue
 				}
 				targetID := s.ID
 				active := a.moveArticleTargetSiteID == targetID
-				bg, fg := ui.Transparent, pal.ink
+				bg, fg := style.Transparent, pal.ink
 				if active {
-					bg, fg = pal.accent, ui.Hex("#ffffff")
+					bg, fg = pal.accent, style.Hex("#ffffff")
 				}
-				btn := ui.ButtonBase(c.Key("move-target-"+targetID)).Label(a.fallbackTitle(s.Name)).
-					AlignSelf(ui.Stretch).Padding(8, 10, 8, 10).Radius(6).Background(bg).
-					Cursor(ui.CursorPointer).Transition(rowHoverTransition)
-				if !active && btn.Hovered() {
-					btn.Background(pal.hover)
+				btn := ui.ButtonBase().Key("move-target-"+targetID).Label(a.fallbackTitle(s.Name)).
+					Style(style.AlignSelf(style.Stretch), style.Padding(8, 10, 8, 10), style.Radius(6), style.Background(bg), style.Cursor(style.CursorPointer)).Style(rowHoverTransition)
+				if !active {
+					btn.Style(style.Hover(style.Background(pal.hover)))
 				}
 				btn.Children(func() {
-					ui.Text(c, a.fallbackTitle(s.Name)).Font(macPlanetFont).FontSize(13).FontWeight(500).TextColor(fg)
+					ui.Text(a.fallbackTitle(s.Name)).Style(style.Font(macPlanetFont), style.FontSize(13), style.FontWeight(500), style.TextColor(fg))
 				})
-				if btn.Clicked() {
+				btn.OnClick(a.action(func() {
 					a.moveArticleTargetSiteID = targetID
-				}
+				}))
 			}
 		})
 		if a.moveArticleErr != "" {
-			ui.Text(c, a.moveArticleErr).Font(macPlanetFont).FontSize(12).TextColor(pal.danger)
+			ui.Text(a.moveArticleErr).Style(style.Font(macPlanetFont), style.FontSize(12), style.TextColor(pal.danger))
 		}
-	}) {
+	}, func() {
 		if a.moveArticleTargetSiteID == "" {
 			a.moveArticleErr = a.t("dialog.moveArticle.targetRequired")
 			return
@@ -234,51 +244,78 @@ func (a *App) viewMoveArticleSheet(c *ui.Context) {
 		if a.backend == nil {
 			return
 		}
-		if _, err := a.backend.MoveArticle(a.moveArticleFromSiteID, a.moveArticleID, a.moveArticleTargetSiteID); err != nil {
-			a.moveArticleErr = err.Error()
+		from, id, target := a.moveArticleFromSiteID, a.moveArticleID, a.moveArticleTargetSiteID
+		a.moveArticleOpen = false
+		a.changeArticleLocation(from, id, func() bool {
+			if _, err := a.backend.MoveArticle(from, id, target); err != nil {
+				a.moveArticleErr = err.Error()
+				a.moveArticleOpen = true
+				return false
+			}
+			a.moveArticleErr = ""
+			name := target
+			if site := a.findSiteByID(target); site != nil {
+				name = a.fallbackTitle(site.Name)
+			}
+			a.setStatus(a.tf("status.artMoved", name))
+			return true
+		})
+	})
+}
+
+// Resolve unsaved edits before mutating the article. A failed operation must
+// leave the original editor intact, even when the user chose to discard.
+func (a *App) changeArticleLocation(siteID, id string, change func() bool) {
+	editing := a.editing && a.selectedSiteID == siteID && a.activeArticleID == id
+	apply := func(_ bool) {
+		if !change() {
 			return
 		}
-		targetName := a.moveArticleTargetSiteID
-		for _, s := range a.sites {
-			if s.ID == a.moveArticleTargetSiteID {
-				targetName = a.fallbackTitle(s.Name)
-				break
-			}
-		}
-		if a.selectedReadID == a.moveArticleID {
+		if editing {
+			a.cancelDraftVideoCompression(siteID, a.activeDraftID, "")
+			a.resetEditor()
+		} else if a.selectedSiteID == siteID && a.selectedReadID == id {
 			a.selectedReadID = ""
 		}
-		a.moveArticleOpen = false
 		a.Reload()
-		a.setStatus(a.tf("status.artMoved", targetName))
+	}
+	if editing {
+		a.resolveUnsaved(apply)
+	} else {
+		apply(false)
 	}
 }
 
-func (a *App) viewDeleteArticleDialog(c *ui.Context) {
-	if macConfirmSheet(c, &a.deleteArticleOpen,
+func (a *App) viewDeleteArticleDialog() {
+	a.macConfirmSheet(&a.deleteArticleOpen,
 		a.t("dialog.deleteArticle.title"),
 		a.tf("dialog.deleteArticle.message", a.fallbackTitle(a.deleteArticleTitle)),
-		a.t("common.cancel"), a.t("siteSettings.moveToTrashBtn"), true, a.pal) {
-		if a.backend != nil && a.selectedSiteID != "" && a.deleteArticleID != "" {
-			if err := a.backend.DeleteArticle(a.selectedSiteID, a.deleteArticleID); err != nil {
-				a.setError(a.tf("status.deleteArtErr", err.Error()))
-			} else {
-				if a.selectedReadID == a.deleteArticleID {
-					a.selectedReadID = ""
-				}
-				a.Reload()
-				a.setStatus(a.t("status.artDeleted"))
+		a.t("common.cancel"), a.t("siteSettings.moveToTrashBtn"), true, a.pal, func() {
+			siteID, id := a.selectedSiteID, a.deleteArticleID
+			if a.backend != nil && siteID != "" && id != "" {
+				a.changeArticleLocation(siteID, id, func() bool {
+					if err := a.backend.DeleteArticle(siteID, id); err != nil {
+						a.setError(a.tf("status.deleteArtErr", err.Error()))
+						return false
+					}
+					a.setStatus(a.t("status.artDeleted"))
+					return true
+				})
 			}
-		}
-		a.deleteArticleID = ""
-		a.deleteArticleTitle = ""
-	} else if !a.deleteArticleOpen {
+			a.deleteArticleID = ""
+			a.deleteArticleTitle = ""
+		})
+	if !a.deleteArticleOpen {
 		a.deleteArticleID = ""
 		a.deleteArticleTitle = ""
 	}
 }
 
 func (a *App) openQuickPost() {
+	if a.mode == viewSite {
+		a.openQuickPostForSite(a.selectedSiteID)
+		return
+	}
 	a.openQuickPostForSite("")
 }
 
@@ -330,29 +367,42 @@ func (a *App) openQuickPostForSite(preferredSiteID string) {
 	a.quickPostOpen = true
 }
 
-func (a *App) viewQuickPostModal(c *ui.Context) {
+func (a *App) viewQuickPostModal() {
 	pal := a.pal
 	if a.quickPostDiscardConfirm {
-		if macConfirmSheet(c, &a.quickPostDiscardConfirm,
+		a.macConfirmSheet(&a.quickPostDiscardConfirm,
 			a.t("dialog.quickPost.discardTitle"),
 			a.t("dialog.quickPost.discardMsg"),
-			a.t("dialog.quickPost.keepEditing"), a.t("dialog.quickPost.discard"), true, pal) {
-			a.quickPostOpen = false
-			a.quickPostTitle = ""
-			a.quickPostContent = ""
-			a.quickPostAttachmentName = ""
-			a.quickPostAttachmentB64 = ""
-		}
+			a.t("dialog.quickPost.keepEditing"), a.t("dialog.quickPost.discard"), true, pal, func() {
+				a.quickPostOpen = false
+				a.quickPostTitle = ""
+				a.quickPostContent = ""
+				a.quickPostAttachmentName = ""
+				a.quickPostAttachmentB64 = ""
+			})
 		return
 	}
-	wasOpen := a.quickPostOpen
+
+	if !a.quickPostOpen {
+		return
+	}
 	var activeSites []store.Site
+	options := []string{a.quickPostSiteID, a.quickPostAttachmentName}
 	for _, s := range a.sites {
 		if !s.Archived {
 			activeSites = append(activeSites, s)
+			options = append(options, s.ID, s.Name)
 		}
 	}
-	if macSheet(c, &a.quickPostOpen, macSheetProps{
+	a.macSheet(&a.quickPostOpen, macSheetProps{
+		Form: options,
+		OnCancel: func() {
+			hasDraft := strings.TrimSpace(a.quickPostTitle) != "" || strings.TrimSpace(a.quickPostContent) != "" || a.quickPostAttachmentName != ""
+			if hasDraft {
+				a.quickPostOpen = true
+				a.quickPostDiscardConfirm = true
+			}
+		},
 		Title:        a.t("dialog.quickPost.title"),
 		Width:        500,
 		PrimaryText:  a.t("dialog.quickPost.primary"),
@@ -360,33 +410,32 @@ func (a *App) viewQuickPostModal(c *ui.Context) {
 		CloseTooltip: a.t("common.close"),
 	}, pal, func() {
 		if len(activeSites) > 1 {
-			ui.Row(c).Gap(6).Wrap().AlignItems(ui.Center).Children(func() {
-				ui.Text(c, a.t("dialog.quickPost.publishTo")).Font(macPlanetFont).FontSize(12).TextColor(pal.muted)
+			ui.Row().Style(style.Gap(6), style.Wrap(true), style.Align(style.Center)).Children(func() {
+				ui.Text(a.t("dialog.quickPost.publishTo")).Style(style.Font(macPlanetFont), style.FontSize(12), style.TextColor(pal.muted))
 				for _, s := range activeSites {
 					active := a.quickPostSiteID == s.ID
 					bg, fg := pal.subtle, pal.ink
 					if active {
-						bg, fg = pal.accent, ui.Hex("#ffffff")
+						bg, fg = pal.accent, style.Hex("#ffffff")
 					}
-					chip := ui.ButtonBase(c.Key("qp-site-"+s.ID)).Label(a.fallbackTitle(s.Name)).
-						Padding(4, 10, 4, 10).Radius(6).Background(bg).Border(0.5, pal.line).
-						Cursor(ui.CursorPointer).Transition(rowHoverTransition)
-					if !active && chip.Hovered() {
-						chip.Background(pal.hover)
+					chip := ui.ButtonBase().Key("qp-site-"+s.ID).Label(a.fallbackTitle(s.Name)).
+						Style(style.Padding(4, 10, 4, 10), style.Radius(6), style.Background(bg), style.BorderWidth(0.5), style.BorderColor(pal.line), style.Cursor(style.CursorPointer)).Style(rowHoverTransition)
+					if !active {
+						chip.Style(style.Hover(style.Background(pal.hover)))
 					}
 					chip.Children(func() {
-						ui.Text(c, a.fallbackTitle(s.Name)).Font(macPlanetFont).FontSize(12).FontWeight(500).TextColor(fg).NoWrap()
+						ui.Text(a.fallbackTitle(s.Name)).Style(style.Font(macPlanetFont), style.FontSize(12), style.FontWeight(500), style.TextColor(fg), style.NoWrap(true))
 					})
-					if chip.Clicked() {
+					chip.OnClick(a.action(func() {
 						a.quickPostSiteID = s.ID
-					}
+					}))
 				}
 			})
 		}
-		ui.TextInput(c.Key("qp-title"), &a.quickPostTitle).Placeholder(a.t("dialog.quickPost.titlePlaceholder")).Label(a.t("dialog.quickPost.titleLabel")).AutoFocus().AlignSelf(ui.Stretch)
-		ui.TextArea(c.Key("qp-content"), &a.quickPostContent).Placeholder(a.t("dialog.quickPost.contentPlaceholder")).Label(a.t("dialog.quickPost.contentLabel")).Lines(5, 12).AlignSelf(ui.Stretch)
-		ui.Row(c).AlignItems(ui.Center).Justify(ui.SpaceBetween).Gap(8).AlignSelf(ui.Stretch).Children(func() {
-			if macSecondaryButton(c, "qp-pick-att", a.t("dialog.quickPost.addMedia"), pal) {
+		a.bindText(&a.quickPostTitle).initialInput().Placeholder(a.t("dialog.quickPost.titlePlaceholder")).Key("qp-title").Label(a.t("dialog.quickPost.titleLabel")).Style(style.AlignSelf(style.Stretch))
+		a.bindText(&a.quickPostContent).area().Placeholder(a.t("dialog.quickPost.contentPlaceholder")).Lines(5, 12).Key("qp-content").Label(a.t("dialog.quickPost.contentLabel")).Style(style.AlignSelf(style.Stretch))
+		ui.Row().Style(style.Align(style.Center), style.Justify(style.SpaceBetween), style.Gap(8), style.AlignSelf(style.Stretch)).Children(func() {
+			macSecondaryButton("qp-pick-att", a.t("dialog.quickPost.addMedia"), pal).OnClick(a.action(func() {
 				if a.backend != nil {
 					name, b64, err := a.backend.PickQuickPostAttachment(context.Background())
 					if err != nil {
@@ -397,21 +446,19 @@ func (a *App) viewQuickPostModal(c *ui.Context) {
 						a.quickPostErr = ""
 					}
 				}
-			}
+			}))
 			if a.quickPostAttachmentName != "" {
-				ui.Row(c).AlignItems(ui.Center).Gap(6).Children(func() {
-					ui.Text(c, a.quickPostAttachmentName).Font(macPlanetFont).FontSize(12).TextColor(pal.secondary).MaxLines(1).Ellipsis("…")
-					if macSecondaryButton(c, "qp-rm-att", a.t("common.remove"), pal) {
+				ui.Row().Style(style.Align(style.Center), style.Gap(6)).Children(func() {
+					ui.Text(a.quickPostAttachmentName).Style(style.Font(macPlanetFont), style.FontSize(12), style.TextColor(pal.secondary), style.MaxLines(1), style.Ellipsis("…"))
+					macSecondaryButton("qp-rm-att", a.t("common.remove"), pal).OnClick(a.action(func() {
 						a.quickPostAttachmentName = ""
 						a.quickPostAttachmentB64 = ""
-					}
+					}))
 				})
 			}
 		})
-		if a.quickPostErr != "" {
-			ui.Text(c, a.quickPostErr).Font(macPlanetFont).FontSize(12).TextColor(pal.danger)
-		}
-	}) {
+		a.formError(&a.quickPostErr)
+	}, func() {
 		if strings.TrimSpace(a.quickPostTitle) == "" && strings.TrimSpace(a.quickPostContent) == "" && a.quickPostAttachmentName == "" {
 			a.quickPostErr = a.t("dialog.quickPost.emptyErr")
 			return
@@ -425,17 +472,15 @@ func (a *App) viewQuickPostModal(c *ui.Context) {
 		a.quickPostAttachmentName = ""
 		a.quickPostAttachmentB64 = ""
 		a.Reload()
-		a.openArticleForRead(a.quickPostSiteID, art.ID)
+		// A quick post is independent of the draft behind the sheet.
+		if !a.isEditorDirty() {
+			a.openArticleForRead(art.SiteID, art.ID)
+		}
 		if site := a.findSiteByID(art.SiteID); site != nil {
 			a.enqueuePublication(*site, art.ID)
 		}
-	} else if wasOpen && !a.quickPostOpen {
-		hasDraft := strings.TrimSpace(a.quickPostTitle) != "" || strings.TrimSpace(a.quickPostContent) != "" || a.quickPostAttachmentName != ""
-		if hasDraft {
-			a.quickPostOpen = true
-			a.quickPostDiscardConfirm = true
-		}
-	}
+	})
+
 }
 
 func (a *App) toggleArticlePinned(art store.Article) {

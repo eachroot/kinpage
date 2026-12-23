@@ -8,6 +8,6 @@
 - [ ] Packaging changes include the relevant build and release audit results, if applicable
 - [ ] Documentation and `CHANGELOG.md` updated for visible changes, if applicable
 
-<!-- List commands and results. Distinguish default tests from optional Kubo, online, template and installer checks. -->
+<!-- Briefly explain which workflows were affected and how you checked the outcome. List commands, results and relevant gaps. Distinguish default tests from optional Kubo, online, template and installer checks. -->
 
 ## Limitations or follow-up

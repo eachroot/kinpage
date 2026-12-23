@@ -22,6 +22,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 	_ "golang.org/x/image/webp"
+
 	"windows/internal/preview"
 )
 
@@ -51,10 +52,9 @@ type pendingImage struct {
 type imageLoader struct {
 	client          *http.Client
 	readIdleTimeout time.Duration
-
-	mu       sync.Mutex
-	cache    bitmapLRU[string, cachedImage]
-	inflight map[string]*pendingImage
+	mu              sync.Mutex
+	cache           bitmapLRU[string, cachedImage]
+	inflight        map[string]*pendingImage
 }
 
 func newImageHTTPTransport() *http.Transport {
@@ -114,7 +114,6 @@ func (l *imageLoader) LoadWithReferer(rawURL, referer string) (ui.ImageSource, e
 	if rawURL == "" {
 		return nil, errors.New("empty image url")
 	}
-
 	return l.loadImage(imageCacheKey(rawURL), func() (ui.ImageSource, error) { return l.fetchAndDecode(rawURL, referer) })
 }
 
@@ -216,7 +215,6 @@ func (l *imageLoader) fetchAndDecode(rawURL, referer string) (ui.ImageSource, er
 		}
 		return decodeImageBytes(data, meta, "")
 	}
-
 	parsed, err := url.Parse(rawURL)
 	if err != nil {
 		return nil, err
@@ -306,7 +304,6 @@ func (l *imageLoader) fetchHTTPImage(rawURL string, parsed *url.URL, referer str
 			attempts = append(attempts, originRef)
 		}
 	}
-
 	var lastErr error
 	for i, tryRef := range attempts {
 		data, ct, status, err := l.doImageGet(ctx, rawURL, tryRef)

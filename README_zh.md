@@ -5,6 +5,11 @@
       <img src="docs/branding/kinpage-horizontal-color.svg" alt="KinPage · Windows 版邻页" width="310">
     </picture>
   </a>
+  <p>
+    <a href="https://github.com/eachroot/kinpage/releases/latest"><img src="https://img.shields.io/github/v/release/eachroot/kinpage?label=release&amp;color=4f6b5b" alt="最新正式版"></a>
+    <a href="https://github.com/eachroot/kinpage/actions/workflows/windows-ci.yml"><img src="https://github.com/eachroot/kinpage/actions/workflows/windows-ci.yml/badge.svg" alt="Windows Checks"></a>
+    <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-4f6b5b" alt="MIT"></a>
+  </p>
   <p><a href="README.md">English</a> · <strong>简体中文</strong> · <a href="https://kinpage.eachroot.org/zh/">官网</a> · <a href="https://docs.eachroot.org/zh/">文档</a> · <a href="#从源码运行">从源码运行</a></p>
   <h1>独立写作，自由订阅。</h1>
   <p>在 Windows 上用 Markdown 写作，把个人网站发布到 IPFS 或自己的服务器，也可以离线阅读订阅的文章。</p>
@@ -202,7 +207,7 @@ bun run dev
 | `bun run build:exe` | 构建 `KinPage.exe` 和运行资源，输出到 `windows/build/exe/windows-amd64/`。 |
 | `bun run build` | 先关闭邻页和 Kubo，再构建应用与安装包，输出到 `windows/build/windows-amd64/`。 |
 
-Windows 应用使用 Go、[MyGo](https://github.com/egoist/mygo)、[lobe-mygo](https://github.com/lobehub/lobe-mygo) 和 WebView2。[贡献指南](CONTRIBUTING.md) · [Git 协作](docs/git-workflow.md) · [发布流程](docs/releasing.md)
+Windows 应用使用 Go、[MyGo](https://github.com/egoist/mygo) 和 WebView2。[贡献指南](CONTRIBUTING.md) · [Git 协作](docs/git-workflow.md) · [发布流程](docs/releasing.md)
 
 </details>
 
@@ -212,8 +217,13 @@ Windows 应用使用 Go、[MyGo](https://github.com/egoist/mygo)、[lobe-mygo](h
 
 邻页是基于 macOS 上的 [Planetable/Planet](https://github.com/Planetable/Planet) 独立开发的 Windows 应用，采用 [MIT 许可证](LICENSE)，保留原版 Planet 版权声明。另见[第三方组件声明](NOTICE.md)、[品牌素材](docs/branding/README.md)和 [Awesome MyGo 收录页](https://awesomemygo.dev/apps/planet-windows)。
 
+## Star 历史
+
 <p align="center">
-  <a href="https://github.com/eachroot/kinpage/releases/latest"><img src="https://img.shields.io/github/v/release/eachroot/kinpage?label=release&amp;color=4f6b5b" alt="最新正式版"></a>
-  <a href="https://github.com/eachroot/kinpage/actions/workflows/windows-ci.yml"><img src="https://github.com/eachroot/kinpage/actions/workflows/windows-ci.yml/badge.svg" alt="Windows Checks"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-4f6b5b" alt="MIT"></a>
+  <a href="https://www.star-history.com/?repos=eachroot%2Fkinpage&amp;type=date&amp;legend=top-left">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=eachroot/kinpage&amp;type=date&amp;legend=top-left&amp;theme=dark">
+      <img src="https://api.star-history.com/chart?repos=eachroot/kinpage&amp;type=date&amp;legend=top-left" alt="KinPage 在 GitHub 上的 Star 数量变化">
+    </picture>
+  </a>
 </p>

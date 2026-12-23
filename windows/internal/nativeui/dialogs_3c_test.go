@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/egoist/mygo/ui"
+
 	"windows/internal/applog"
 	"windows/internal/ipfs"
 	"windows/internal/localapi"
@@ -51,6 +52,7 @@ func TestNativeUIToolsModalBatch3C(t *testing.T) {
 		t.Fatal("expected underlying global settings window to stay open")
 	}
 	app.toolsModal.aiPrompt = "帮我总结这段文字"
+	app.Refresh()
 	tt.Frame()
 	if err := tt.Click("发送"); err != nil {
 		t.Fatalf("failed to send AI prompt: %v", err)
@@ -67,6 +69,7 @@ func TestNativeUIToolsModalBatch3C(t *testing.T) {
 		t.Fatalf("failed to open Local API secondary modal: %v", err)
 	}
 	app.toolsModal.api.port = "9090"
+	app.Refresh()
 	tt.Frame()
 	if err := tt.Click("保存并启动"); err != nil {
 		t.Fatalf("failed to save Local API config: %v", err)
@@ -79,10 +82,14 @@ func TestNativeUIToolsModalBatch3C(t *testing.T) {
 	if err := tt.Click("密钥管理"); err != nil {
 		t.Fatalf("failed to switch to Keys tab: %v", err)
 	}
+	if _, ok := tt.Find("导出"); ok {
+		t.Fatal("the node identity cannot be exported")
+	}
 	if err := tt.Click("导入密钥"); err != nil {
 		t.Fatalf("failed to open import key secondary modal: %v", err)
 	}
 	app.toolsModal.importKeyName = "backup"
+	app.Refresh()
 	tt.Frame()
 	if err := tt.Click("导入密钥"); err != nil {
 		t.Fatalf("failed to submit import key modal: %v", err)
@@ -107,6 +114,7 @@ func TestNativeUIToolsModalBatch3C(t *testing.T) {
 
 	// 5. Sidebar search filters navigation items.
 	app.toolsModal.search = "密钥"
+	app.Refresh()
 	tt.Frame()
 	if !tt.HasText("密钥管理") {
 		t.Fatal("expected 密钥管理 visible when searching for 密钥")

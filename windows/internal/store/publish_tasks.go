@@ -64,6 +64,8 @@ type HostedPublication struct {
 	VerifiedAt int64  `json:"verifiedAt"`
 }
 
+const PublishKinPinEndpointGone = "kinpin_endpoint_gone"
+
 type PublishFailure struct {
 	Code    string `json:"code"`
 	Message string `json:"message"`

@@ -9,6 +9,7 @@ import (
 	"sync"
 
 	"github.com/egoist/mygo/ui"
+
 	"windows/internal/store"
 )
 
@@ -51,7 +52,6 @@ func loadAchievementArtwork() {
 				}
 			}
 		}
-
 		trophyBitmaps = make(map[string]*ui.Bitmap, 5)
 		for _, tier := range []string{"bronze", "silver", "gold", "platinum", "orbit"} {
 			path := "assets/achievements/scaled/trophies/" + tier + ".png"
@@ -76,7 +76,6 @@ func buildMedalExtrusionBitmaps(raw []byte) (rimBmp, backLightBmp, backDarkBmp *
 	if w <= 0 || h <= 0 {
 		return nil, nil, nil
 	}
-
 	alpha := make([]uint8, w*h)
 	for y := 0; y < h; y++ {
 		for x := 0; x < w; x++ {
@@ -84,7 +83,6 @@ func buildMedalExtrusionBitmaps(raw []byte) (rimBmp, backLightBmp, backDarkBmp *
 			alpha[y*w+x] = uint8(a >> 8)
 		}
 	}
-
 	isEdge := func(x, y int) bool {
 		if alpha[y*w+x] < 24 {
 			return false
@@ -99,11 +97,9 @@ func buildMedalExtrusionBitmaps(raw []byte) (rimBmp, backLightBmp, backDarkBmp *
 		}
 		return false
 	}
-
 	rimImg := image.NewNRGBA(image.Rect(0, 0, w, h))
 	backLight := image.NewNRGBA(image.Rect(0, 0, w, h))
 	backDark := image.NewNRGBA(image.Rect(0, 0, w, h))
-
 	for y := 0; y < h; y++ {
 		fy := float32(y) / float32(h)
 		for x := 0; x < w; x++ {
@@ -120,7 +116,6 @@ func buildMedalExtrusionBitmaps(raw []byte) (rimBmp, backLightBmp, backDarkBmp *
 				B: clampByte(146 * sheen),
 				A: a,
 			})
-
 			// Subtle brushed diagonal metallic grain for back faces.
 			grain := float32(((x+y)%6)-3) * 1.4
 			edge := isEdge(x, y)
@@ -145,7 +140,6 @@ func buildMedalExtrusionBitmaps(raw []byte) (rimBmp, backLightBmp, backDarkBmp *
 			}
 		}
 	}
-
 	return ui.NewBitmap(rimImg), ui.NewBitmap(backLight), ui.NewBitmap(backDark)
 }
 

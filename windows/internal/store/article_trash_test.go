@@ -58,6 +58,17 @@ func TestArticleTrashRestoreAndPermanentDelete(t *testing.T) {
 		t.Fatalf("expected trashed article attachment protected, got %+v", refs)
 	}
 
+	// A write that began before deletion can reach the store after it.
+	if _, err := s.AddAttachment(site.ID, art.ID, "late.png"); err == nil {
+		t.Error("added an attachment to a trashed article")
+	}
+	if _, err := s.SetHeroImage(site.ID, art.ID, ""); err == nil {
+		t.Error("cleared the cover of a trashed article")
+	}
+	if _, err := s.RemoveAttachment(site.ID, art.ID, "photo.png"); err == nil {
+		t.Error("removed an attachment from a trashed article")
+	}
+
 	// Restore brings article and attachments back and removes it from Trash.
 	restored, err := s.RestoreArticle(site.ID, art.ID)
 	if err != nil {
@@ -65,6 +76,9 @@ func TestArticleTrashRestoreAndPermanentDelete(t *testing.T) {
 	}
 	if restored.Removed || restored.Content != art.Content || len(restored.Attachments) != 1 || restored.Attachments[0] != "photo.png" {
 		t.Fatalf("restored article lost data: %+v", restored)
+	}
+	if restored.HeroImage != art.HeroImage || restored.HeroImageManual != art.HeroImageManual {
+		t.Fatal("restored article lost its cover selection")
 	}
 	if live, _ = s.ListArticles(site.ID); len(live) != 1 {
 		t.Fatalf("expected 1 active article after restore, got %d", len(live))

@@ -68,7 +68,9 @@ func (l *Library) publishSiteAndWait(ctx context.Context, siteID string) error {
 		case store.PublishCompleted, store.PublishVerifying:
 			return nil
 		case store.PublishFailed:
-			if job.Task.Failure.Code == "kinpin_verification_timeout" {
+			// The local API waits for IPNS publication, not hosted verification.
+			switch job.Task.Failure.Code {
+			case "kinpin_verification_timeout", store.PublishKinPinEndpointGone:
 				return nil
 			}
 			return errors.New(job.Task.Failure.Message)
@@ -175,7 +177,10 @@ func (q publicationQueue) advance(ctx context.Context, job *store.PublishJob) er
 		}
 	})
 	result, publishErr := q.publish(reportCtx, *job)
-	if ctx.Err() != nil && publishErr != nil {
+	// A rejected hosting request still has a committed IPNS receipt. Persist
+	// both outcomes even if shutdown races with the response.
+	hostingGone := result.CID != "" && result.IPNS != "" && services.KinPinEndpointGone(publishErr)
+	if ctx.Err() != nil && publishErr != nil && !hostingGone {
 		// PublishDirectory only returns both identifiers after IPNS accepted the
 		// exact root. Cancellation during later integrations must not replay it.
 		if result.CID == "" || result.IPNS == "" || !errors.Is(publishErr, ctx.Err()) {
@@ -199,6 +204,8 @@ func (q publicationQueue) advance(ctx context.Context, job *store.PublishJob) er
 	if publishErr != nil {
 		code := "publish_failed"
 		switch {
+		case hostingGone:
+			return q.failKinPinEndpoint(job, publishErr)
 		case errors.Is(publishErr, store.ErrPublishConflict):
 			code = "article_conflict"
 		case errors.Is(publishErr, store.ErrPublishSiteUnavailable):
@@ -300,6 +307,10 @@ func (q publicationQueue) fail(job *store.PublishJob, code, message string) erro
 	return q.save(job)
 }
 
+func (q publicationQueue) failKinPinEndpoint(job *store.PublishJob, err error) error {
+	return q.fail(job, store.PublishKinPinEndpointGone, "IPNS 已发布，托管未核验。"+err.Error())
+}
+
 func (q publicationQueue) verifyHosting(ctx context.Context, job *store.PublishJob) error {
 	if job.Task.Result == nil || job.Task.Result.CID == "" {
 		return q.fail(job, "kinpin_verification_failed", "发布记录缺少可核验的站点 CID")
@@ -317,6 +328,9 @@ func (q publicationQueue) verifyHosting(ctx context.Context, job *store.PublishJ
 	for verifyCtx.Err() == nil {
 		site, err := q.kinpinStatus(verifyCtx, job.Task.SiteID)
 		if err != nil {
+			if services.KinPinEndpointGone(err) {
+				return q.failKinPinEndpoint(job, err)
+			}
 			detail = err.Error()
 		} else if services.KinPinSiteMatchesCID(site, cid) {
 			if at, err := time.Parse(time.RFC3339Nano, site.Current.VerifiedAt); err == nil && at.UnixMilli() > 0 {

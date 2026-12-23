@@ -38,12 +38,17 @@ type preparedPublication struct {
 	raw      json.RawMessage
 	root     string
 	dir      string
-	node     *ipfs.Client
+	node     publisher.Node
+	kubo     *ipfs.Client
 }
 
 type publicationNode struct {
 	*ipfs.Client
 	ctx context.Context
+}
+
+func (n publicationNode) EnsureKey(name string) (string, error) {
+	return n.EnsureKeyContext(n.ctx, name)
 }
 
 func (n publicationNode) Add(dir string) (string, error) {
@@ -87,12 +92,16 @@ func (l *Library) prepareSitePublication(ctx context.Context, s *store.Store, si
 	}
 	p := preparedPublication{site: site, articles: articles, raw: raw, root: root}
 	if site.ShouldPublishIPNS() {
-		if _, _, err := l.ensureNode(true); err != nil {
-			return preparedPublication{}, err
+		p.node = l.publishNode
+		if p.node == nil {
+			if _, _, err := l.ensureNode(true); err != nil {
+				return preparedPublication{}, err
+			}
+			p.kubo = l.node
+			p.node = publicationNode{Client: p.kubo, ctx: ctx}
 		}
-		p.node = l.node
 		if p.site.IPNS == "" {
-			key, err := p.node.EnsureKeyContext(ctx, siteID)
+			key, err := p.node.EnsureKey(siteID)
 			if err != nil {
 				return preparedPublication{}, err
 			}
@@ -139,7 +148,7 @@ func (l *Library) publishSite(ctx context.Context, siteID string, job *store.Pub
 		publisher.ReportStage(ctx, publisher.StagePublishingIPNS)
 		// The directory owns all assets needed by Kubo and external targets.
 		// Let authoring operations proceed while the network request is in flight.
-		result, err = publisher.PublishDirectory(publicationNode{Client: p.node, ctx: ctx}, p.dir, site)
+		result, err = publisher.PublishDirectory(p.node, p.dir, site)
 		if err != nil {
 			return result, err
 		}
@@ -148,10 +157,12 @@ func (l *Library) publishSite(ctx context.Context, siteID string, job *store.Pub
 		if err != nil {
 			return result, fmt.Errorf("IPNS 已发布到 %s，但保存本地状态失败：%w", result.IPNS, err)
 		}
-		l.scheduleProvide(result.CID)
-		services.SendDesktopNotification("邻页发布完成", site.Name+" 已发布到 IPNS")
-		if site.ShouldPrewarmNewPost() {
-			l.schedulePrewarm(site, result.CID)
+		if p.kubo != nil {
+			l.scheduleProvide(result.CID)
+			services.SendDesktopNotification("邻页发布完成", site.Name+" 已发布到 IPNS")
+			if site.ShouldPrewarmNewPost() {
+				l.schedulePrewarm(site, result.CID)
+			}
 		}
 	}
 	if job != nil && job.Task.ArticleID != "" {
@@ -165,6 +176,7 @@ func (l *Library) publishSite(ctx context.Context, siteID string, job *store.Pub
 
 	// Keep the integration records serialized with their configuration and
 	// manual retry operations, including uncertain remote results.
+	var hostingErr error
 	l.publicMu.Lock()
 	defer l.publicMu.Unlock()
 	if err := ctx.Err(); err != nil {
@@ -175,7 +187,7 @@ func (l *Library) publishSite(ctx context.Context, siteID string, job *store.Pub
 		kinpinCfg, kinpinCfgErr := services.LoadConfig(root, siteID, "kinpin")
 		result.KinPinConfigured = kinpinCfgErr == nil && kinpinCfg.Token != ""
 		if kinpinCfgErr == nil && kinpinCfg.Token != "" && kinpinCfg.KinPinSwarmPeerID != "" {
-			l.scheduleKinPinConnect(p.node, kinpinCfg.Server, kinpinCfg.KinPinSwarmPeerID)
+			l.scheduleKinPinConnect(p.kubo, kinpinCfg.Server, kinpinCfg.KinPinSwarmPeerID)
 		}
 		endpoint, err := pinnable.Load(root, siteID)
 		if err != nil {
@@ -191,10 +203,16 @@ func (l *Library) publishSite(ctx context.Context, siteID string, job *store.Pub
 			result.PinnableWarning += " 站点已发布，但 Filebase 固定请求未完成：" + err.Error()
 		}
 		if kinpinSite, err := services.SyncKinPinPublished(root, siteID, result.IPNS, site.Domain, result.CID, services.NewClient()); err != nil {
-			result.PinnableWarning += " 站点已发布，但 KinPin 托管同步未完成：" + err.Error()
+			if job != nil && services.KinPinEndpointGone(err) {
+				// Finish independent targets before returning the IPNS receipt
+				// and the permanent hosting error to the queue.
+				hostingErr = err
+			} else {
+				result.PinnableWarning += " 站点已发布，但 KinPin 托管同步未完成：" + err.Error()
+			}
 		} else {
 			if kinpinCfgErr == nil && kinpinSite.SwarmPeerID != "" && kinpinSite.SwarmPeerID != kinpinCfg.KinPinSwarmPeerID {
-				l.scheduleKinPinConnect(p.node, kinpinCfg.Server, kinpinSite.SwarmPeerID)
+				l.scheduleKinPinConnect(p.kubo, kinpinCfg.Server, kinpinSite.SwarmPeerID)
 			}
 			if kinpinSite.URL != "" {
 				result.KinPinURL = kinpinSite.URL
@@ -217,7 +235,7 @@ func (l *Library) publishSite(ctx context.Context, siteID string, job *store.Pub
 	if job == nil && publicationSucceeded(result) && ctx.Err() == nil {
 		l.runPostPublishPlugins(root, site, p.articles, p.raw, &result)
 	}
-	return result, nil
+	return result, hostingErr
 }
 
 func prewarmURLsForSite(site store.Site, cid string) []string {

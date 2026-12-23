@@ -237,7 +237,9 @@ func LoadConfig(root, id, kind string) (Config, error) {
 		cfg.Server = origin
 	}
 	if kind == "kinpin" {
-		origin, err := KinPinServerOrigin(cfg.Server)
+		// Keep retired origins readable for editing. Never replace the origin
+		// of a saved token with a different host.
+		origin, err := parseKinPinServerOrigin(cfg.Server)
 		if err != nil {
 			return Config{}, err
 		}

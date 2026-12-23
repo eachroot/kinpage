@@ -98,7 +98,7 @@ func (l *Library) RebuildSite(siteID string, quick bool) (int, error) {
 }
 
 func (l *Library) ExportArticle(ctx context.Context, siteID, articleID string) (string, error) {
-	dirs, err := mygo.Dialog.Open(mygo.OpenDialogOptions{Parent: mygo.CallerWindow(ctx), Title: "选择导出文章数据包的目录", Directory: true})
+	dirs, err := l.choosePaths(mygo.OpenDialogOptions{Parent: mygo.CallerWindow(ctx), Title: "选择导出文章数据包的目录", Directory: true})
 	if err != nil || len(dirs) == 0 {
 		return "", err
 	}
@@ -127,7 +127,7 @@ func (l *Library) ExportArticle(ctx context.Context, siteID, articleID string) (
 }
 
 func (l *Library) ImportArticle(ctx context.Context, siteID string) (store.Article, error) {
-	paths, err := mygo.Dialog.Open(mygo.OpenDialogOptions{Parent: mygo.CallerWindow(ctx), Title: "选择要导入的文章数据包 (.article.zip)"})
+	paths, err := l.choosePaths(mygo.OpenDialogOptions{Parent: mygo.CallerWindow(ctx), Title: "选择要导入的文章数据包 (.article.zip)"})
 	if err != nil || len(paths) == 0 {
 		return store.Article{}, err
 	}
@@ -144,7 +144,7 @@ func (l *Library) ImportArticle(ctx context.Context, siteID string) (store.Artic
 
 // ImportPlanet imports a selected original .planet folder.
 func (l *Library) ImportPlanet(ctx context.Context) (store.Site, error) {
-	paths, err := mygo.Dialog.Open(mygo.OpenDialogOptions{Parent: mygo.CallerWindow(ctx), Title: "选择 .planet 备份目录", Directory: true})
+	paths, err := l.choosePaths(mygo.OpenDialogOptions{Parent: mygo.CallerWindow(ctx), Title: "选择 .planet 备份目录", Directory: true})
 	if err != nil {
 		return store.Site{}, err
 	}
@@ -166,7 +166,7 @@ func (l *Library) ImportPlanet(ctx context.Context) (store.Site, error) {
 
 // ExportPlanet writes a .planet backup containing the site's private key.
 func (l *Library) ExportPlanet(ctx context.Context, siteID string) (string, error) {
-	paths, err := mygo.Dialog.Open(mygo.OpenDialogOptions{Parent: mygo.CallerWindow(ctx), Title: "选择备份保存位置", Directory: true})
+	paths, err := l.choosePaths(mygo.OpenDialogOptions{Parent: mygo.CallerWindow(ctx), Title: "选择备份保存位置", Directory: true})
 	if err != nil || len(paths) == 0 {
 		return "", err
 	}
@@ -211,7 +211,7 @@ func (l *Library) ExportWebsite(ctx context.Context, siteID string) (string, err
 	if err != nil {
 		return "", err
 	}
-	paths, err := mygo.Dialog.Open(mygo.OpenDialogOptions{Parent: mygo.CallerWindow(ctx), Title: "选择网站导出位置", Directory: true})
+	paths, err := l.choosePaths(mygo.OpenDialogOptions{Parent: mygo.CallerWindow(ctx), Title: "选择网站导出位置", Directory: true})
 	if err != nil || len(paths) == 0 {
 		return "", err
 	}

@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
+
 	"windows/internal/store"
 )
 
@@ -100,34 +101,42 @@ func TestReaderOutlineToggleScrollspyProgressAndJump(t *testing.T) {
 
 	// Verify scrollspy tracks active heading and progress percentage updates.
 	headings, _ := extractMarkdownOutline(body)
-	app.readerScroll.MaxY = 1000
-	app.readerHeadingOffsets = []float32{120, 460, 820}
-
-	app.readerScroll.Y = 0
+	maxY := app.readerScroll.MaxY()
+	if maxY <= 0 {
+		t.Fatal("reader did not scroll")
+	}
+	second := app.readerHeadingTargetY(1, headings)
+	if second <= 0 || second >= maxY {
+		t.Fatalf("invalid second heading position %.1f for range %.1f", second, maxY)
+	}
+	scroll := func(fraction float32) { app.readerScroll.ScrollTo(0, fraction*maxY); tt.Frame() }
+	scroll(0)
 	if got := app.activeOutlineHeadingIndex(headings); got != 0 {
 		t.Fatalf("at Y=0 active heading = %d, want 0", got)
 	}
-	app.readerScroll.Y = 480
+	scroll(second / maxY)
 	if got := app.activeOutlineHeadingIndex(headings); got != 1 {
-		t.Fatalf("at Y=480 active heading = %d, want 1", got)
+		t.Fatalf("at second heading active heading = %d, want 1", got)
 	}
+	scroll(.48)
 	if pct := app.readerProgressFraction(body); pct < 0.47 || pct > 0.49 {
-		t.Fatalf("at Y=480/1000 progress = %f, want ~0.48", pct)
+		t.Fatalf("at 48%% progress = %f, want ~0.48", pct)
 	}
-	app.readerScroll.Y = 1000
+	scroll(1)
 	if got := app.activeOutlineHeadingIndex(headings); got != 2 {
 		t.Fatalf("at bottom active heading = %d, want 2", got)
 	}
 
 	// Clicking a heading item jumps readerScroll (with ReduceMotion immediate jump).
 	tt.SetPreferences(ui.Preferences{ReduceMotion: true})
-	app.readerScroll.Y = 0
+	scroll(0)
 	tt.Frame()
 	if err := tt.Click(app.tf("reader.outline.jumpTo", "ENS 链上记录")); err != nil {
 		t.Fatalf("click outline item: %v", err)
 	}
-	if app.readerScroll.Y <= 0 {
-		t.Fatalf("expected scroll jump > 0, got Y=%f (offsets=%v)", app.readerScroll.Y, app.readerHeadingOffsets)
+	tt.Advance(time.Second)
+	if got := app.activeOutlineHeadingIndex(headings); app.readerScroll.Y() <= 0 || got != 1 {
+		t.Fatalf("jump did not select the second heading: y=%.1f, active=%d", app.readerScroll.Y(), got)
 	}
 
 	// Optionally save visual snapshots when PLANET_SNAPSHOT_DIR is set.

@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
+
 	"windows/internal/feeds"
 	"windows/internal/store"
 )
@@ -51,6 +52,7 @@ func TestNativeUISubscriptionsFollowStarEditAndUnfollow(t *testing.T) {
 		t.Fatalf("failed to open follow modal: %v", err)
 	}
 	app.followAddress = "https://example.com/feed.xml"
+	app.Refresh()
 	tt.Frame()
 	if err := tt.Click("关注"); err != nil {
 		t.Fatalf("failed to submit follow modal: %v", err)
@@ -81,6 +83,7 @@ func TestNativeUISubscriptionsFollowStarEditAndUnfollow(t *testing.T) {
 		t.Fatalf("failed to open edit subscription modal: %v", err)
 	}
 	app.editSubTitle = "精选技术周刊"
+	app.Refresh()
 	tt.Frame()
 	if err := tt.Click("保存订阅"); err != nil {
 		t.Fatalf("failed to save subscription edit: %v", err)
@@ -139,6 +142,7 @@ func TestNativeUIGlobalSearchAndRelatedArticles(t *testing.T) {
 		t.Fatalf("failed to open global search modal: %v", err)
 	}
 	app.searchQuery = "原生"
+	app.Refresh()
 	tt.Frame()
 	if err := tt.Click("搜索"); err != nil {
 		t.Fatalf("failed to trigger global search: %v", err)

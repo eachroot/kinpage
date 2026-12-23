@@ -5,8 +5,10 @@ import (
 	"strings"
 	"time"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
-	"github.com/lobehub/lobe-mygo/pkg/lucide"
+
+	"windows/internal/lucide"
 	"windows/internal/store"
 )
 
@@ -90,7 +92,7 @@ func yearReviewActiveChapter(scrollY, maxY float32) int {
 // viewYearReviewModal renders a purely local, scroll-storytelling annual
 // writing retrospective with 4 sequential narrative chapters and live chapter
 // progress tracking.
-func (a *App) viewYearReviewModal(c *ui.Context) {
+func (a *App) viewYearReviewModal() {
 	if !a.yearReviewOpen {
 		return
 	}
@@ -104,78 +106,60 @@ func (a *App) viewYearReviewModal(c *ui.Context) {
 			unlocked++
 		}
 	}
-
 	chapters := []string{
 		a.t("yearReview.ch1"),
 		a.t("yearReview.ch2"),
 		a.t("yearReview.ch3"),
 		a.t("yearReview.ch4"),
 	}
-	activeCh := yearReviewActiveChapter(a.yearReviewScroll.Y, a.yearReviewScroll.MaxY)
-
-	macSheet(c, &a.yearReviewOpen, macSheetProps{
+	activeCh := ui.NewMemo(func() int { return yearReviewActiveChapter(a.yearReviewScroll.Y(), a.yearReviewScroll.MaxY()) })
+	a.macSheet(&a.yearReviewOpen, macSheetProps{
 		Title:        a.t("yearReview.title"),
 		Width:        520,
 		HideFooter:   true,
 		CloseTooltip: a.t("common.close"),
 	}, pal, func() {
 		// Interactive sticky chapter indicator bar driven by scroll position and click navigation.
-		ui.Row(c.Key("yr-chapter-bar")).AlignSelf(ui.Stretch).AlignItems(ui.Center).Justify(ui.SpaceBetween).Gap(6).Children(func() {
+		ui.Row().Key("yr-chapter-bar").Style(style.AlignSelf(style.Stretch), style.Align(style.Center), style.Justify(style.SpaceBetween), style.Gap(6)).Children(func() {
 			chapterTargets := [4]float32{0, 0.34, 0.68, 1.0}
 			for i, ch := range chapters {
 				idx := i
-				isCur := idx == activeCh
-				bg := pal.hover.Alpha(0.55)
-				fg := pal.prefsMuted
-				if isCur {
-					bg = pal.prefsInk
-					fg = pal.prefsCard
-				}
-				btn := ui.ButtonBase(c.Key(fmt.Sprintf("yr-ch-%d", idx))).Label(ch).
-					Grow(1).Padding(4, 8, 4, 8).Radius(6).Center().
-					Cursor(ui.CursorPointer).Transition(motionMicroTransition)
-				if !isCur {
-					switch {
-					case btn.Pressed():
-						bg = pal.active
-					case btn.Hovered():
-						bg = pal.hover
+				btn := ui.ButtonBase().Key(fmt.Sprintf("yr-ch-%d", idx)).Label(ch).
+					Style(style.Grow(1), style.Padding(4, 8, 4, 8), style.Radius(6), style.Align(style.Center), style.Justify(style.Center), style.Cursor(style.CursorPointer)).Style(motionMicroTransition)
+				btn.Style(style.Dynamic(func() style.Attr {
+					if idx == activeCh.Get() {
+						return style.Of(style.Background(pal.prefsInk), style.TextColor(pal.prefsCard))
 					}
-				}
-				btn.Background(bg).Children(func() {
-					ui.Text(c, ch).Font(macPlanetFont).FontSize(11).FontWeight(600).TextColor(fg).NoWrap()
+					return style.Of(style.Background(pal.hover.Alpha(.55)), style.TextColor(pal.prefsMuted), style.Hover(style.Background(pal.hover)), style.Pressed(style.Background(pal.active)))
+				})).Children(func() {
+					ui.Text(ch).Style(style.Font(macPlanetFont), style.FontSize(11), style.FontWeight(600), style.NoWrap(true))
 				})
-				if btn.Clicked() && a.yearReviewScroll.MaxY > 0 {
-					a.yearReviewScroll.Y = a.yearReviewScroll.MaxY * chapterTargets[idx]
-				}
+				btn.OnClick(func() {
+					if a.yearReviewScroll.MaxY() > 0 {
+						a.yearReviewScroll.ScrollTo(0, a.yearReviewScroll.MaxY()*chapterTargets[idx])
+					}
+				})
 			}
 		})
-
-		ui.Scroll(c.Key("yr-story-scroll")).TrackScroll(&a.yearReviewScroll).Height(380).AlignSelf(ui.Stretch).Children(func() {
-			ui.Column(c).AlignSelf(ui.Stretch).Gap(14).Padding(2, 2, 16, 2).Children(func() {
+		ui.ScrollView().Key("yr-story-scroll").TrackScroll(a.yearReviewScroll).Style(style.Height(380), style.AlignSelf(style.Stretch)).Children(func() {
+			ui.Column().Style(style.AlignSelf(style.Stretch), style.Gap(14), style.Padding(2, 2, 16, 2)).Children(func() {
 				chapterCard := func(idx int, eyebrow, headline, body string, visual func()) {
-					isCur := idx == activeCh
-					border := pal.prefsCardBorder
-					if isCur {
-						border = pal.prefsInk.Alpha(0.28)
+					border := func() style.Color {
+						if idx == activeCh.Get() {
+							return pal.prefsInk.Alpha(.28)
+						}
+						return pal.prefsCardBorder
 					}
-					ui.Column(c.Key(fmt.Sprintf("yr-card-%d", idx))).
-						AlignSelf(ui.Stretch).Padding(18, 20, 18, 20).Gap(8).Radius(12).
-						Background(pal.prefsCard).Border(0.5, border).
-						Shadow(0, 3, 10, 0, pal.prefsCardShadow).
-						Transition(ui.ElementTransition{
-							Animation: &ui.Animation{Duration: motionEnterDuration, Delay: time.Duration(idx) * 40 * time.Millisecond},
-							Enter:     &ui.Motion{Opacity: 0, Y: 10},
-						}).Children(func() {
-						ui.Text(c, eyebrow).Font(macPlanetFont).FontSize(11).FontWeight(600).TextColor(pal.prefsMuted)
-						ui.Text(c, headline).Font(macPlanetFont).FontSize(20).FontWeight(600).LetterSpacing(-0.02).TextColor(pal.prefsInk)
+					ui.Column().Key(fmt.Sprintf("yr-card-%d", idx)).
+						Style(style.AlignSelf(style.Stretch), style.Padding(18, 20, 18, 20), style.Gap(8), style.Radius(12), style.Background(pal.prefsCard), style.BorderWidth(0.5), style.BorderColor(border), style.Shadow(style.BoxShadow{X: 0, Y: 3, Blur: 10, Spread: 0, Color: pal.prefsCardShadow})).Style(style.Of(ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: motionEnterDuration, Delay: time.Duration(idx) * 40 * time.Millisecond}}), style.Enter(style.Translate(0, 10), style.Opacity(0)))).Children(func() {
+						ui.Text(eyebrow).Style(style.Font(macPlanetFont), style.FontSize(11), style.FontWeight(600), style.TextColor(pal.prefsMuted))
+						ui.Text(headline).Style(style.Font(macPlanetFont), style.FontSize(20), style.FontWeight(600), style.LetterSpacing(-0.02), style.TextColor(pal.prefsInk))
 						if visual != nil {
 							visual()
 						}
-						ui.Text(c, body).Font(macPlanetFont).FontSize(13).TextColor(pal.prefsSecondary)
+						ui.Text(body).Style(style.Font(macPlanetFont), style.FontSize(13), style.TextColor(pal.prefsSecondary))
 					})
 				}
-
 				chapterCard(
 					0,
 					"01 · "+chapters[0],
@@ -183,7 +167,6 @@ func (a *App) viewYearReviewModal(c *ui.Context) {
 					a.tf("yearReview.ch1Body", summary.SiteCount, summary.PublishedCount, summary.DraftCount),
 					nil,
 				)
-
 				chapterCard(
 					1,
 					"02 · "+chapters[1],
@@ -191,7 +174,6 @@ func (a *App) viewYearReviewModal(c *ui.Context) {
 					a.tf("yearReview.ch2Body", summary.TotalActions),
 					nil,
 				)
-
 				longestLine := a.t("yearReview.ch3NoArticle")
 				if strings.TrimSpace(summary.LongestTitle) != "" {
 					longestLine = a.tf("yearReview.ch3Body", summary.LongestTitle, a.formatWordCount(summary.LongestWords))
@@ -203,26 +185,22 @@ func (a *App) viewYearReviewModal(c *ui.Context) {
 					longestLine,
 					nil,
 				)
-
 				chapterCard(
 					3,
 					"04 · "+chapters[3],
 					a.t(trophyTitleKey),
 					a.tf("yearReview.ch4Body", unlocked, len(badges)),
 					func() {
-						ui.Row(c).AlignItems(ui.Center).Gap(12).Padding(4, 0, 2, 0).Children(func() {
+						ui.Row().Style(style.Align(style.Center), style.Gap(12), style.Padding(4, 0, 2, 0)).Children(func() {
 							if bmp := trophyBitmapFor(trophyTier); bmp != nil {
-								img := ui.Image(c, bmp).Size(52, 52)
-								if !hasAnyBadge {
-									img.Grayscale().Opacity(0.45)
-								}
+								ui.Image(bmp).Grayscale(!hasAnyBadge).Style(style.Width(52), style.Height(52)).Style(style.When(!hasAnyBadge, style.Opacity(0.45)))
 							} else {
-								ui.Icon(c, lucide.Trophy()).Size(32, 32).TextColor(pal.prefsMuted)
+								ui.Icon(lucide.Trophy()).Style(style.Width(32), style.Height(32), style.TextColor(pal.prefsMuted))
 							}
-							ui.Column(c).Gap(3).Children(func() {
-								ui.Text(c, fmt.Sprintf("%d / %d", unlocked, len(badges))).
-									Font(macPlanetFont).FontSize(16).FontWeight(600).FontFeatures("tnum").TextColor(pal.prefsInk)
-								ui.Text(c, a.t("yearReview.localOnlyNote")).Font(macPlanetFont).FontSize(11).TextColor(pal.prefsMuted)
+							ui.Column().Style(style.Gap(3)).Children(func() {
+								ui.Textf("%d / %d", unlocked, len(badges)).
+									Style(style.Font(macPlanetFont), style.FontSize(16), style.FontWeight(600), style.FontFeatures("tnum"), style.TextColor(pal.prefsInk))
+								ui.Text(a.t("yearReview.localOnlyNote")).Style(style.Font(macPlanetFont), style.FontSize(11), style.TextColor(pal.prefsMuted))
 							})
 						})
 					},

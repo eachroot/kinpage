@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
+
 	"windows/internal/feeds"
 	"windows/internal/store"
 )
@@ -24,9 +25,9 @@ func BenchmarkSubscriptionList(b *testing.B) {
 			}
 			app := New(&fakeBackend{subscriptions: []store.Subscription{{URL: address, Feed: feeds.Feed{Items: items}}}})
 			app.mode, app.selectedSubURL = viewSubscription, address
-			benchFrames(b, func(c *ui.Context) {
-				app.pal = applyMacPlanetTheme(c)
-				app.viewSubscriptionItemsList(c)
+			benchFrames(b, func() {
+				app.pal = applyMacPlanetTheme()
+				app.viewSubscriptionItemsList()
 			})
 		})
 	}
@@ -42,13 +43,13 @@ func BenchmarkArticleReader(b *testing.B) {
 	})
 	app.selectSite(siteID)
 	app.selectedReadID = postID
-	benchFrames(b, func(c *ui.Context) {
-		app.pal = applyMacPlanetTheme(c)
-		app.viewArticleReader(c)
+	benchFrames(b, func() {
+		app.pal = applyMacPlanetTheme()
+		app.viewArticleReader()
 	})
 }
 
-func benchFrames(b *testing.B, view func(*ui.Context)) {
+func benchFrames(b *testing.B, view func()) {
 	tester := ui.NewTester(view, 640, 800)
 	tester.Frame()
 	b.ReportAllocs()

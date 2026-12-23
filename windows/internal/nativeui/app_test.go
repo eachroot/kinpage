@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
+
 	"windows/internal/applog"
 	"windows/internal/feeds"
 	"windows/internal/ipfs"
@@ -338,7 +339,9 @@ func (f *fakeBackend) RevealDownloadedUpdate() error {
 func (f *fakeBackend) OfflineMediaUsage() (offline.Usage, error) { return f.offlineUsage, nil }
 func (f *fakeBackend) CleanupOfflineMedia() (offline.Usage, error) {
 	u := f.offlineUsage
-	u.ReclaimedBytes = u.ReclaimableBytes
+	u.ReclaimedFiles, u.ReclaimedBytes = u.ReclaimableFiles, u.ReclaimableBytes
+	u.TotalBytes -= u.ReclaimableBytes
+	u.ManagedFiles -= u.ReclaimableFiles
 	u.ReclaimableBytes = 0
 	u.ReclaimableFiles = 0
 	f.offlineUsage = u
@@ -428,6 +431,9 @@ func (f *fakeBackend) DeploymentSummary(siteID, kind string) (DeploymentSummary,
 	}
 	return DeploymentSummary{}, nil
 }
+func (*fakeBackend) SelectSSHKey(context.Context) (string, error) { return "", nil }
+func (*fakeBackend) SiteIntegrations(string) SiteIntegrations     { return SiteIntegrations{} }
+
 func (f *fakeBackend) ConfigureDeployment(siteID, kind, name, server, token string, auto, deleteRemote bool) error {
 	f.deployCalls = append(f.deployCalls, "cfg:"+kind)
 	if f.deployInfos == nil {
@@ -584,12 +590,12 @@ func (f *fakeBackend) SaveDraftWithTags(siteID, draftID, articleID, title, conte
 	return f.saveFakeDraft(siteID, draftID, articleID, title, content, tagsJSON, nil)
 }
 
-func (f *fakeBackend) SaveDraftWithSlug(siteID, draftID, articleID, title, content, tagsJSON, slug string) (store.Draft, error) {
-	norm := strings.ToLower(strings.TrimSpace(slug))
+func (f *fakeBackend) SaveEditorDraft(edit store.EditorDraft) (store.Draft, error) {
+	norm := strings.ToLower(strings.TrimSpace(edit.Slug))
 	if norm != "" && !store.ValidArticleSlug(norm) {
 		return store.Draft{}, fmt.Errorf("文章路径仅支持小写字母、数字和连字符，且不能使用保留名称")
 	}
-	return f.saveFakeDraft(siteID, draftID, articleID, title, content, tagsJSON, &norm)
+	return f.saveFakeDraft(edit.SiteID, edit.DraftID, edit.ArticleID, edit.Title, edit.Content, edit.TagsJSON, &norm)
 }
 
 func (f *fakeBackend) saveFakeDraft(siteID, draftID, articleID, title, content, tagsJSON string, slug *string) (store.Draft, error) {
@@ -691,11 +697,31 @@ func (f *fakeBackend) AddDraftAttachmentsFromPaths(siteID, draftID string, paths
 func (f *fakeBackend) RemoveDraftAttachment(siteID, draftID, name string) (store.Draft, error) {
 	for i := range f.drafts {
 		if f.drafts[i].SiteID == siteID && f.drafts[i].ID == draftID {
+			if f.drafts[i].ArticleID != "" && !slices.Contains(f.drafts[i].Attachments, name) {
+				return f.SetDraftExistingAttachmentRemoved(siteID, draftID, name, true)
+			}
 			f.drafts[i].Attachments = slices.DeleteFunc(f.drafts[i].Attachments, func(s string) bool { return s == name })
 			if f.drafts[i].HeroImage == name {
 				f.drafts[i].HeroImage = ""
 			}
 			return f.drafts[i], nil
+		}
+	}
+	return store.Draft{}, fmt.Errorf("draft not found")
+}
+
+func (f *fakeBackend) SetDraftExistingAttachmentRemoved(siteID, draftID, name string, removed bool) (store.Draft, error) {
+	for i := range f.drafts {
+		d := &f.drafts[i]
+		if d.SiteID == siteID && d.ID == draftID {
+			d.RemovedAttachments = slices.DeleteFunc(d.RemovedAttachments, func(s string) bool { return s == name })
+			if removed {
+				d.RemovedAttachments = append(d.RemovedAttachments, name)
+				if d.HeroImage == name {
+					d.HeroImage = ""
+				}
+			}
+			return *d, nil
 		}
 	}
 	return store.Draft{}, fmt.Errorf("draft not found")
@@ -851,6 +877,10 @@ func (f *fakeBackend) MoveArticle(fromSiteID, articleID, toSiteID string) (store
 func (f *fakeBackend) ExportArticle(_ context.Context, _, articleID string) (string, error) {
 	return `D:\exports\` + articleID + ".article.zip", nil
 }
+
+func (*fakeBackend) ImportPlanet(context.Context) (store.Site, error)      { return store.Site{}, nil }
+func (*fakeBackend) ExportPlanet(context.Context, string) (string, error)  { return "", nil }
+func (*fakeBackend) ExportWebsite(context.Context, string) (string, error) { return "", nil }
 
 func (f *fakeBackend) ImportArticle(_ context.Context, siteID string) (store.Article, error) {
 	f.nextID++
@@ -1104,6 +1134,7 @@ func TestNativeUIDashboardAndEditorFlow(t *testing.T) {
 		t.Fatalf("failed to toggle metadata panel: %v", err)
 	}
 	app.newTagInput = "Go Native"
+	app.Refresh()
 	tt.Frame()
 	if err := tt.Click("+ 标签"); err != nil {
 		t.Fatalf("failed to add tag: %v", err)
@@ -1134,6 +1165,7 @@ func TestNativeUIDashboardAndEditorFlow(t *testing.T) {
 
 	// Modify title and save draft with tags.
 	app.editorTitle = "更新后的标题"
+	app.Refresh()
 	tt.Frame()
 	if err := tt.Click("保存草稿"); err != nil {
 		t.Fatalf("failed to click save draft: %v", err)
@@ -1180,6 +1212,7 @@ func TestNativeUIUnsavedGuardAndArticleActions(t *testing.T) {
 	}
 	app.quickPostTitle = "快讯"
 	app.quickPostContent = "刚刚发布"
+	app.Refresh()
 	tt.Frame()
 	if err := tt.Click("立即发布"); err != nil {
 		t.Fatalf("failed to submit quick post: %v", err)
@@ -1216,6 +1249,7 @@ func TestNativeUIUnsavedGuardAndArticleActions(t *testing.T) {
 	app.articleSettingsSlug = "quick-news"
 	app.articleSettingsInNav = true
 	app.articleSettingsWeight = "10"
+	app.Refresh()
 	tt.Frame()
 	if err := tt.Click("保存设置"); err != nil {
 		t.Fatalf("failed to save article settings: %v", err)
@@ -1229,6 +1263,7 @@ func TestNativeUIUnsavedGuardAndArticleActions(t *testing.T) {
 		t.Fatalf("failed to enter editor: %v", err)
 	}
 	app.editorTitle = "未保存的修改"
+	app.Refresh()
 	tt.Frame()
 	if err := tt.Click("写作台"); err != nil {
 		t.Fatalf("failed to click overview: %v", err)
@@ -1258,6 +1293,7 @@ func TestNativeUIEmptyStateAndCreateSite(t *testing.T) {
 	}
 
 	app.newSiteName = "测试新站点"
+	app.Refresh()
 	tt.Frame()
 	if err := tt.Click("创建"); err != nil {
 		t.Fatalf("failed to submit create site modal: %v", err)
@@ -1291,6 +1327,7 @@ func TestNativeUIUnifiedTitleBarToggles(t *testing.T) {
 		t.Fatal("expected global search modal to open from titlebar")
 	}
 	app.searchModalOpen = false
+	app.Refresh()
 	tt.Frame()
 
 	// Collapse and expand sidebar via the unified titlebar toggle.
@@ -1309,6 +1346,7 @@ func TestNativeUIUnifiedTitleBarToggles(t *testing.T) {
 
 	// Switch to site mode and toggle posts list via the unified titlebar.
 	app.selectSite("s1")
+	app.Refresh()
 	tt.Frame()
 	if err := tt.Click("切换文章列表"); err != nil {
 		t.Fatalf("failed to toggle posts list: %v", err)
@@ -1329,6 +1367,7 @@ func TestNativeUIUnifiedTitleBarToggles(t *testing.T) {
 		t.Fatalf("failed to start first draft: %v", err)
 	}
 	app.editorTitle = "第一篇草稿"
+	app.Refresh()
 	tt.Frame()
 	if err := tt.Click("保存草稿"); err != nil {
 		t.Fatalf("failed to save first draft: %v", err)
@@ -1343,6 +1382,7 @@ func TestNativeUIUnifiedTitleBarToggles(t *testing.T) {
 		t.Fatal("expected site settings modal to open from editor view")
 	}
 	app.siteSettings.open = false
+	app.Refresh()
 	tt.Frame()
 
 	// Start a second new draft directly after saving the first draft.

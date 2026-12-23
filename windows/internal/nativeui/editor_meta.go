@@ -8,110 +8,119 @@ import (
 	"strings"
 	"unicode"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
+
 	"windows/internal/mediainfo"
 	"windows/internal/store"
 	"windows/internal/tagname"
 )
 
-func (a *App) viewEditorMetadata(c *ui.Context) {
+func (a *App) editingMetadata() bool {
+	focused := false
+	for _, field := range []*string{&a.editorSlug, &a.newTagInput} {
+		input := a.textFields[field]
+		if input == nil || input.control == nil || input.Peek() != *field {
+			return false
+		}
+		if input.control.Focused() {
+			focused = true
+		}
+	}
+	return focused
+}
+
+func (a *App) viewEditorMetadata(slug *textField) {
 	pal := a.pal
-	ui.Column(c).Padding(12, 14, 12, 14).Gap(12).Background(pal.canvas).Shrink(0).AlignSelf(ui.Stretch).Children(func() {
+	ui.Column().Style(s.Padding(12, 14, 12, 14), s.Gap(12), s.Background(pal.canvas), s.NoShrink(true), s.AlignSelf(s.Stretch)).Children(func() {
 		// Custom Slug section.
-		ui.Column(c).Gap(6).AlignSelf(ui.Stretch).Children(func() {
-			ui.Text(c, a.t("editor.slugHeading")).Font(macPlanetFont).FontSize(11.5).FontWeight(600).TextColor(pal.muted)
-			ui.TextInput(c.Key("editor-slug-input"), &a.editorSlug).
-				Placeholder(a.t("editor.slugPlaceholder")).
+		ui.Column().Style(s.Gap(6), s.AlignSelf(s.Stretch)).Children(func() {
+			ui.Text(a.t("editor.slugHeading")).Style(s.Font(macPlanetFont), s.FontSize(11.5), s.FontWeight(600), s.TextColor(pal.muted))
+			slug.input().
+				Placeholder(a.t("editor.slugPlaceholder")).Key("editor-slug-input").
 				Label(a.t("editor.slugHeading")).
-				AlignSelf(ui.Stretch)
-			trimmedSlug := strings.ToLower(strings.TrimSpace(a.editorSlug))
-			if trimmedSlug != "" && !store.ValidArticleSlug(trimmedSlug) {
-				ui.Text(c, a.t("editor.slugInvalid")).Font(macPlanetFont).FontSize(11).TextColor(pal.danger)
-			}
+				Style(s.AlignSelf(s.Stretch))
+
+			ui.Show(func() bool {
+				value := strings.ToLower(strings.TrimSpace(slug.Get()))
+				return value != "" && !store.ValidArticleSlug(value)
+			}, func() {
+				ui.Text(a.t("editor.slugInvalid")).Style(s.Font(macPlanetFont), s.FontSize(11), s.TextColor(pal.danger))
+			})
 		})
-
-		hairlineH(c, pal)
-
+		hairlineH(pal)
 		// Tags section.
-		ui.Column(c).Gap(8).AlignSelf(ui.Stretch).Children(func() {
-			ui.Text(c, a.t("editor.tagsHeading")).Font(macPlanetFont).FontSize(11.5).FontWeight(600).TextColor(pal.muted)
+		ui.Column().Style(s.Gap(8), s.AlignSelf(s.Stretch)).Children(func() {
+			ui.Text(a.t("editor.tagsHeading")).Style(s.Font(macPlanetFont), s.FontSize(11.5), s.FontWeight(600), s.TextColor(pal.muted))
 			keys := sortedTagKeys(a.editorTags)
 			if len(keys) > 0 {
-				ui.Row(c).Gap(6).Wrap().AlignSelf(ui.Stretch).Children(func() {
+				ui.Row().Style(s.Gap(6), s.Wrap(true), s.AlignSelf(s.Stretch)).Children(func() {
 					for _, k := range keys {
 						label := a.editorTags[k]
-						b := ui.ButtonBase(c.Key("rm-tag-"+k)).Label(label+" ×").
-							Padding(3, 8, 3, 8).Radius(6).Background(pal.subtle).Border(0.5, pal.line).
-							Cursor(ui.CursorPointer).Transition(rowHoverTransition)
-						if b.Hovered() {
-							b.Background(pal.hover)
-						}
+						b := ui.ButtonBase().Key("rm-tag-"+k).Label(label+" ×").
+							Style(s.Padding(3, 8, 3, 8), s.Radius(6), s.Background(pal.subtle), s.BorderWidth(0.5), s.BorderColor(pal.line), s.Cursor(s.CursorPointer)).Style(rowHoverTransition)
+						b.Style(s.Hover(s.Background(pal.hover)))
 						b.Children(func() {
-							ui.Text(c, label+" ×").Font(macPlanetFont).FontSize(12).TextColor(pal.ink).NoWrap()
+							ui.Text(label+" ×").Style(s.Font(macPlanetFont), s.FontSize(12), s.TextColor(pal.ink), s.NoWrap(true))
 						})
-						if b.Clicked() {
+						b.OnClick(a.action(func() {
 							delete(a.editorTags, k)
 							a.editorTagsDirty = true
-						}
+						}))
 					}
 				})
 			}
-			ui.Row(c).Gap(6).AlignItems(ui.Center).AlignSelf(ui.Stretch).Children(func() {
-				if ui.TextInput(c.Key("add-tag-input"), &a.newTagInput).Placeholder(a.t("editor.addTagPlaceholder")).Label(a.t("editor.addTagLabel")).Grow(1).Submitted() {
+			ui.Row().Style(s.Gap(6), s.Align(s.Center), s.AlignSelf(s.Stretch)).Children(func() {
+				a.bindText(&a.newTagInput).input().Placeholder(a.t("editor.addTagPlaceholder")).OnSubmit(a.action(func() {
 					a.addEditorTag()
-				}
-				if macSecondaryButton(c, "add-tag-btn", a.t("editor.addTagBtn"), pal) {
+				})).Key("add-tag-input").Label(a.t("editor.addTagLabel")).Style(s.Grow(1))
+				macSecondaryButton("add-tag-btn", a.t("editor.addTagBtn"), pal).OnClick(a.action(func() {
 					a.addEditorTag()
-				}
+				}))
 			})
 		})
-
-		hairlineH(c, pal)
-
+		hairlineH(pal)
 		// Attachments & HeroImage section.
-		ui.Column(c).Gap(8).AlignSelf(ui.Stretch).Children(func() {
-			ui.Row(c).AlignItems(ui.Center).Justify(ui.SpaceBetween).AlignSelf(ui.Stretch).Children(func() {
-				ui.Text(c, a.t("editor.attachmentsHeading")).Font(macPlanetFont).FontSize(11.5).FontWeight(600).TextColor(pal.muted)
-				if macSecondaryButton(c, "add-attachment-btn", a.t("editor.addAttachmentBtn"), pal) {
+		ui.Column().Style(s.Gap(8), s.AlignSelf(s.Stretch)).Children(func() {
+			ui.Row().Style(s.Align(s.Center), s.Justify(s.SpaceBetween), s.AlignSelf(s.Stretch)).Children(func() {
+				ui.Text(a.t("editor.attachmentsHeading")).Style(s.Font(macPlanetFont), s.FontSize(11.5), s.FontWeight(600), s.TextColor(pal.muted))
+				macSecondaryButton("add-attachment-btn", a.t("editor.addAttachmentBtn"), pal).OnClick(a.action(func() {
 					a.addDraftAttachment()
-				}
+				}))
 			})
 			if len(a.editorAttachments) == 0 {
-				ui.Text(c, a.t("editor.noAttachments")).Font(macPlanetFont).FontSize(12).TextColor(pal.muted)
+				ui.Text(a.t("editor.noAttachments")).Style(s.Font(macPlanetFont), s.FontSize(12), s.TextColor(pal.muted))
 			}
 			for _, name := range a.editorAttachments {
 				isHero := a.editorHeroImage == name
-				ui.Row(c.Key("att-row-"+name)).Gap(6).AlignItems(ui.Center).Padding(6, 8, 6, 8).Background(pal.subtle).Border(0.5, pal.line).Radius(6).AlignSelf(ui.Stretch).Children(func() {
+				ui.Row().Key("att-row-"+name).Style(s.Gap(6), s.Align(s.Center), s.Padding(6, 8, 6, 8), s.Background(pal.subtle), s.BorderWidth(0.5), s.BorderColor(pal.line), s.Radius(6), s.AlignSelf(s.Stretch)).Children(func() {
 					if isHero {
-						ui.Icon(c, iconStarSolid).Size(12, 12).TextColor(pal.yellow).Shrink(0)
+						ui.Icon(iconStarSolid).Style(s.Width(12), s.Height(12), s.TextColor(pal.yellow), s.NoShrink(true))
 					}
-					ui.Text(c, name).Font(macPlanetFont).FontSize(12).TextColor(pal.ink).MaxLines(1).Ellipsis("…").Grow(1)
-					if macSecondaryButton(c, "att-insert-"+name, a.t("editor.insertBtn"), pal) {
+					ui.Text(name).Style(s.Font(macPlanetFont), s.FontSize(12), s.TextColor(pal.ink), s.MaxLines(1), s.Ellipsis("…"), s.Grow(1))
+					macSecondaryButton("att-insert-"+name, a.t("editor.insertBtn"), pal).OnClick(a.action(func() {
 						a.insertAttachmentMarkdown(name)
-					}
+					}))
 					if isImageFilename(name) {
 						heroLabel := a.t("editor.setHeroBtn")
 						if isHero {
 							heroLabel = a.t("editor.unsetHeroBtn")
 						}
-						if macSecondaryButton(c, "att-hero-"+name, heroLabel, pal) {
+						macSecondaryButton("att-hero-"+name, heroLabel, pal).OnClick(a.action(func() {
 							nextHero := name
 							if isHero {
 								nextHero = ""
 							}
 							a.setDraftHeroImage(nextHero)
-						}
+						}))
 					}
 					if a.pluginEnabledByID(videoCompressionPluginID) && isVideoFilename(name) {
-						btn := ui.ButtonBase(c.Key("att-compress-"+name)).Label(a.t("editor.compressVideo")).
-							Height(26).PaddingX(8).Radius(6).Background(pal.canvas).Border(0.5, pal.controlLine).
-							Center().Cursor(ui.CursorPointer)
-						if btn.Hovered() {
-							btn.Background(pal.hover)
-						}
+						btn := ui.ButtonBase().Key("att-compress-"+name).Label(a.t("editor.compressVideo")).
+							Style(s.Height(26), s.Padding(0, 8, 0, 8), s.Radius(6), s.Background(pal.canvas), s.BorderWidth(0.5), s.BorderColor(pal.controlLine), s.Align(s.Center), s.Justify(s.Center), s.Cursor(s.CursorPointer))
+						btn.Style(s.Hover(s.Background(pal.hover)))
 						btn.Children(func() {
-							ui.Text(c, a.t("editor.compressBtn")).Font(macPlanetFont).FontSize(11.5).TextColor(pal.ink).NoWrap()
+							ui.Text(a.t("editor.compressBtn")).Style(s.Font(macPlanetFont), s.FontSize(11.5), s.TextColor(pal.ink), s.NoWrap(true))
 						})
 						btn.Menu(func(m *ui.Menu) {
 							presets := []struct{ id, label string }{
@@ -121,17 +130,15 @@ func (a *App) viewEditorMetadata(c *ui.Context) {
 								{mediainfo.VideoPresetHEVC720p, "HEVC 720p"},
 							}
 							for _, p := range presets {
-								if m.Item(p.label).Chosen() {
-									if a.backend != nil && a.selectedSiteID != "" && a.activeDraftID != "" {
-										a.compressDraftVideo(name, p.id, p.label)
-									}
-								}
+								m.Item(p.label).OnClick(a.action(func() {
+									a.compressDraftVideo(name, p.id, p.label)
+								}))
 							}
 						})
 					}
-					if macSecondaryButton(c, "att-rm-"+name, "×", pal) {
+					macSecondaryButton("att-rm-"+name, "×", pal).Label(a.t("common.remove") + " " + name).OnClick(a.action(func() {
 						a.removeDraftAttachment(name)
-					}
+					}))
 				})
 			}
 		})
@@ -157,31 +164,54 @@ func (a *App) addEditorTag() {
 	a.clearStatus()
 }
 
-func (a *App) addDraftAttachment() {
-	if a.backend == nil || a.selectedSiteID == "" {
-		return
-	}
-	if a.activeDraftID == "" {
-		if !a.saveCurrentDraft() {
-			return
+func (a *App) ensureAttachmentDraft() bool {
+	return a.editing && a.backend != nil && a.selectedSiteID != "" && (a.activeDraftID != "" || a.saveCurrentDraft())
+}
+
+func (a *App) originalAttachments() []string {
+	if a.activeArticleID != "" {
+		for _, article := range a.articles {
+			if article.ID == a.activeArticleID && article.SiteID == a.selectedSiteID {
+				return article.Attachments
+			}
 		}
 	}
+	return nil
+}
+
+// The returned draft may have taken ownership of the original's attachments.
+func (a *App) setEditorAttachments(draft store.Draft) {
+	if draft.ID == a.activeDraftID && draft.SiteID == a.selectedSiteID && draft.ArticleID == "" {
+		a.clearArticleBinding()
+	}
+	a.editorAttachments = nil
+	for _, name := range a.originalAttachments() {
+		if !slices.Contains(draft.RemovedAttachments, name) {
+			a.editorAttachments = append(a.editorAttachments, name)
+		}
+	}
+	a.editorAttachments = append(a.editorAttachments, draft.Attachments...)
+	a.editorHeroImage = draft.HeroImage
+}
+
+func (a *App) addDraftAttachment() {
+	if !a.ensureAttachmentDraft() {
+		return
+	}
 	draft, err := a.backend.AddDraftAttachment(context.Background(), a.selectedSiteID, a.activeDraftID)
+	if draft.ID != "" {
+		a.setEditorAttachments(draft)
+		a.Reload()
+	}
 	if err != nil {
 		a.setError(a.tf("status.addAttErr", err.Error()))
-		return
+	} else if draft.ID != "" {
+		a.setStatus(a.t("status.attUpdated"))
 	}
-	if draft.ID == "" {
-		return
-	}
-	a.editorAttachments = append([]string(nil), draft.Attachments...)
-	a.editorHeroImage = draft.HeroImage
-	a.Reload()
-	a.setStatus(a.t("status.attUpdated"))
 }
 
 func (a *App) removeDraftAttachment(name string) {
-	if a.backend == nil || a.selectedSiteID == "" || a.activeDraftID == "" {
+	if !a.ensureAttachmentDraft() {
 		return
 	}
 	draft, err := a.backend.RemoveDraftAttachment(a.selectedSiteID, a.activeDraftID, name)
@@ -190,14 +220,13 @@ func (a *App) removeDraftAttachment(name string) {
 		return
 	}
 	a.cancelDraftVideoCompression(a.selectedSiteID, a.activeDraftID, name)
-	a.editorAttachments = append([]string(nil), draft.Attachments...)
-	a.editorHeroImage = draft.HeroImage
+	a.setEditorAttachments(draft)
 	a.Reload()
 	a.setStatus(a.tf("status.attRemoved", name))
 }
 
 func (a *App) setDraftHeroImage(name string) {
-	if a.backend == nil || a.selectedSiteID == "" || a.activeDraftID == "" {
+	if !a.ensureAttachmentDraft() {
 		return
 	}
 	draft, err := a.backend.SetDraftHeroImage(a.selectedSiteID, a.activeDraftID, name)
@@ -205,7 +234,7 @@ func (a *App) setDraftHeroImage(name string) {
 		a.setError(a.tf("status.setHeroErr", err.Error()))
 		return
 	}
-	a.editorHeroImage = draft.HeroImage
+	a.setEditorAttachments(draft)
 	a.Reload()
 	if name == "" {
 		a.setStatus(a.t("status.heroUnset"))
@@ -246,27 +275,20 @@ func (a *App) insertAttachmentMarkdownList(names []string) {
 }
 
 func (a *App) handleEditorDroppedFiles(paths []string) {
-	if !a.editing || a.backend == nil || a.selectedSiteID == "" || len(paths) == 0 {
+	if len(paths) == 0 || !a.ensureAttachmentDraft() {
 		return
-	}
-	if a.activeDraftID == "" {
-		if !a.saveCurrentDraft() {
-			return
-		}
 	}
 	draft, added, err := a.backend.AddDraftAttachmentsFromPaths(a.selectedSiteID, a.activeDraftID, paths)
+	if len(added) > 0 {
+		a.setEditorAttachments(draft)
+		a.insertAttachmentMarkdownList(added)
+		a.Reload()
+	}
 	if err != nil {
 		a.setError(a.tf("status.addAttErr", err.Error()))
-		return
+	} else if len(added) > 0 {
+		a.setStatus(a.tf("status.attDropped", len(added)))
 	}
-	if len(added) == 0 {
-		return
-	}
-	a.editorAttachments = append([]string(nil), draft.Attachments...)
-	a.editorHeroImage = draft.HeroImage
-	a.insertAttachmentMarkdownList(added)
-	a.Reload()
-	a.setStatus(a.tf("status.attDropped", len(added)))
 }
 
 func (a *App) marshalEditorTags() (string, error) {

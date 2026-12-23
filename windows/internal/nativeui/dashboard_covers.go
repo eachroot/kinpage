@@ -6,6 +6,7 @@ import (
 	"sync"
 	"time"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -28,12 +29,7 @@ var (
 	writingDeskCovers     []*ui.Bitmap
 )
 
-var darkroomRevealTransition = ui.ElementTransition{
-	Duration:     280 * time.Millisecond,
-	ExitDuration: 220 * time.Millisecond,
-	Enter:        &ui.Motion{Opacity: 0, Y: -8},
-	Exit:         &ui.Motion{Opacity: 0, Y: -4},
-}
+var darkroomRevealTransition = s.Of(ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 280 * time.Millisecond}, ExitDuration: 220 * time.Millisecond}), s.Enter(s.Translate(0, -8), s.Opacity(0)), s.Exit(s.Translate(0, -4), s.Opacity(0)))
 
 func loadWritingDeskCovers() {
 	writingDeskCoversOnce.Do(func() {
@@ -77,7 +73,7 @@ func writingDeskCoverFor(key string) *ui.Bitmap {
 // article and draft cards. At rest the deterministic artwork is visible beneath
 // a bottom-weighted paper-fade scrim for crisp title legibility; on hover or
 // keyboard focus the cover brightens as the upper scrim lifts.
-func viewDarkroomCoverOverlay(c *ui.Context, key string, bmp *ui.Bitmap, revealed bool, pal macPalette) {
+func viewDarkroomCoverOverlay(key string, bmp *ui.Bitmap, revealed bool, pal macPalette) {
 	if bmp == nil {
 		return
 	}
@@ -105,9 +101,9 @@ func viewDarkroomCoverOverlay(c *ui.Context, key string, bmp *ui.Bitmap, reveale
 			imgOpacity = 1.0
 		}
 	}
-	ui.Box(c.Key(key)).Absolute().Fill().ZIndex(0).Transition(darkroomRevealTransition).Children(func() {
-		ui.Image(c, bmp).Absolute().Fill().Fit(ui.Cover).Opacity(imgOpacity)
-		ui.Box(c).Absolute().Fill().LinearGradient(ui.LinearGradient{
+	ui.Box().Key(key).Style(s.Position(s.Absolute), s.Width(s.Fill), s.Height(s.Fill), s.ZIndex(0)).Style(darkroomRevealTransition).Children(func() {
+		ui.Image(bmp).Fit(ui.Cover).Style(s.Position(s.Absolute), s.Width(s.Fill), s.Height(s.Fill), s.Opacity(imgOpacity))
+		ui.Box().Style(s.Position(s.Absolute), s.Width(s.Fill), s.Height(s.Fill), ui.GradientFill(ui.LinearGradient{
 			Angle: 180,
 			Stops: []ui.GradientStop{
 				{Color: base.Alpha(topAlpha), At: 0},
@@ -115,6 +111,6 @@ func viewDarkroomCoverOverlay(c *ui.Context, key string, bmp *ui.Bitmap, reveale
 				{Color: base.Alpha(botAlpha), At: 0.88},
 				{Color: base.Alpha(0.98), At: 1},
 			},
-		})
+		}))
 	})
 }

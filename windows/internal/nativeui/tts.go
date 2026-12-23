@@ -1,6 +1,6 @@
 package nativeui
 
-import "github.com/lobehub/lobe-mygo/pkg/lucide"
+import "windows/internal/lucide"
 
 const articleSpeechPluginID = "kinpage.article-speech"
 

@@ -17,6 +17,7 @@ type Usage struct {
 
 // Collect must be serialized with snapshot creation, publication and readers.
 // Unknown files and non-regular entries are never followed or removed.
+// Totals describe files remaining after cleanup. Reclaimed counts cover this call.
 func Collect(root string, references map[string]map[string]bool, clean bool) (Usage, error) {
 	var usage Usage
 	if _, err := mediaRoot(root); err != nil {
@@ -109,21 +110,21 @@ func Collect(root string, references map[string]map[string]bool, clean bool) (Us
 			if !fi.Mode().IsRegular() {
 				continue
 			}
+			if !references[entry.Name()][file.Name()] {
+				if clean {
+					if e = dir.Remove(file.Name()); e != nil {
+						dir.Close()
+						return usage, e
+					}
+					usage.ReclaimedBytes += fi.Size()
+					usage.ReclaimedFiles++
+					continue
+				}
+				usage.ReclaimableBytes += fi.Size()
+				usage.ReclaimableFiles++
+			}
 			usage.TotalBytes += fi.Size()
 			usage.ManagedFiles++
-			if references[entry.Name()][file.Name()] {
-				continue
-			}
-			usage.ReclaimableBytes += fi.Size()
-			usage.ReclaimableFiles++
-			if clean {
-				if e = dir.Remove(file.Name()); e != nil {
-					dir.Close()
-					return usage, e
-				}
-				usage.ReclaimedBytes += fi.Size()
-				usage.ReclaimedFiles++
-			}
 		}
 		dir.Close()
 		if clean {

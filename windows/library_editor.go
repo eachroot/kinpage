@@ -53,6 +53,14 @@ func (l *Library) SaveDraftWithSlug(siteID, draftID, articleID, title, content, 
 	return s.SaveDraftWithSlug(siteID, draftID, articleID, title, content, tagsJSON, slug)
 }
 
+func (l *Library) SaveEditorDraft(edit store.EditorDraft) (store.Draft, error) {
+	s, err := l.open()
+	if err != nil {
+		return store.Draft{}, err
+	}
+	return attachments.SaveEditorDraft(s, edit)
+}
+
 func (l *Library) DeleteDraft(siteID, draftID string) error {
 	l.publicMu.Lock()
 	defer l.publicMu.Unlock()
@@ -200,6 +208,8 @@ func (l *Library) SetArticleStar(siteID, articleID string, starred bool, starTyp
 }
 
 func (l *Library) MoveArticle(fromSiteID, articleID, toSiteID string) (store.Article, error) {
+	l.publicMu.Lock()
+	defer l.publicMu.Unlock()
 	s, err := l.open()
 	if err != nil {
 		return store.Article{}, err
@@ -265,11 +275,13 @@ func (l *Library) ReadMarkdownAttachment(siteID, articleID, draftID, name string
 }
 
 func (l *Library) DeleteArticle(siteID, articleID string) error {
+	l.publicMu.Lock()
+	defer l.publicMu.Unlock()
 	s, err := l.open()
 	if err != nil {
 		return err
 	}
-	return s.DeleteArticle(siteID, articleID)
+	return attachments.DeleteArticle(s.Directory(), s, siteID, articleID)
 }
 
 func (l *Library) RemovedArticles() ([]store.Article, error) {

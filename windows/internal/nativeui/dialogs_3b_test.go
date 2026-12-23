@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
+
 	"windows/internal/services"
 	"windows/internal/store"
 )
@@ -46,6 +47,7 @@ func TestNativeUIIntegrationsModalBatch3B(t *testing.T) {
 	}
 	app.integrations.deployName = "my-blog"
 	app.integrations.deployToken = "secret"
+	app.Refresh()
 	tt.Frame()
 	if err := tt.Click("保存部署配置"); err != nil {
 		t.Fatalf("failed to save deployment: %v", err)
@@ -93,6 +95,7 @@ func TestNativeUIIntegrationsModalBatch3B(t *testing.T) {
 		t.Fatalf("failed to open aggregation secondary modal: %v", err)
 	}
 	app.integrations.aggSources = "https://a.example/rss"
+	app.Refresh()
 	tt.Frame()
 	if err := tt.Click("保存聚合源"); err != nil {
 		t.Fatalf("failed to save aggregation: %v", err)
@@ -115,6 +118,7 @@ func TestNativeUIIntegrationsModalBatch3B(t *testing.T) {
 	app.integrations.web3ETH = "vitalik.eth"
 	app.integrations.web3Juicebox = true
 	app.integrations.web3JuiceboxID = "invalid"
+	app.Refresh()
 	tt.Frame()
 	if err := tt.Click("保存 Web3 设置"); err != nil {
 		t.Fatalf("failed to try saving invalid Web3 settings: %v", err)
@@ -126,6 +130,7 @@ func TestNativeUIIntegrationsModalBatch3B(t *testing.T) {
 		t.Fatalf("invalid settings changed the site: %+v", backend.sites[0])
 	}
 	app.integrations.web3JuiceboxID = "42"
+	app.Refresh()
 	tt.Frame()
 	if err := tt.Click("保存 Web3 设置"); err != nil {
 		t.Fatalf("failed to save Web3 settings: %v", err)
@@ -185,10 +190,13 @@ func TestNativeUIIntegrationServiceSheetsSaveAndReportErrors(t *testing.T) {
 			backend := &integrationServiceTestBackend{fakeBackend: &fakeBackend{}, saveErr: saveErr}
 			app := New(backend)
 			app.integrations.siteID = "s1"
+			app.integrations.filebaseToken = "example"
+			app.integrations.pinnableEndpoint = "https://pinnable.xyz/pin/example"
 			open := tc.open(&app.integrations)
 			*open = true
 
-			tt := ui.NewTester(app.viewIntegrationsSecondarySheets, 1280, 900)
+			t.Cleanup(app.Close)
+			tt := ui.NewTester(app.View, 1280, 900)
 			tt.Frame()
 			if err := tt.Click(app.t(tc.saveKey)); err != nil {
 				t.Fatal(err)
@@ -321,6 +329,7 @@ func TestNativeUIKinPinCardAndConfigSheet(t *testing.T) {
 
 	// Open KinPin config sheet, test connection, then disable.
 	app.integrations.kinpinModalOpen = true
+	app.Refresh()
 	tt.Frame()
 	if err := tt.Click(app.t("int.srv.testKinPin")); err != nil {
 		t.Fatalf("click test kinpin: %v", err)

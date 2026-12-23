@@ -70,10 +70,10 @@ func PublishWithAssets(node Node, tempParent string, site store.Site, articles [
 
 // StagePublicSite prepares the same public snapshot for every publishing target.
 func StagePublicSite(dir string, site store.Site, articles []store.Article, templateDir, attachmentRoot string) error {
-	return StagePublicSiteCached(dir, site, articles, templateDir, attachmentRoot, nil)
+	return StagePublicSiteCached(dir, site, articles, templateDir, attachmentRoot, nil, nil)
 }
 
-func StagePublicSiteCached(dir string, site store.Site, articles []store.Article, templateDir, attachmentRoot string, cache *buildcache.Cache) error {
+func StagePublicSiteCached(dir string, site store.Site, articles []store.Article, templateDir, attachmentRoot string, cache *buildcache.Cache, beforeAliases func() error) error {
 	var err error
 	if attachmentRoot != "" {
 		articles, err = attachments.EnrichPublicationMedia(attachmentRoot, site, articles, cache)
@@ -98,6 +98,11 @@ func StagePublicSiteCached(dir string, site store.Site, articles []store.Article
 			if len(article.Attachments) > 0 {
 				return fmt.Errorf("附件存储位置未设置")
 			}
+		}
+	}
+	if beforeAliases != nil {
+		if err := beforeAliases(); err != nil {
+			return err
 		}
 	}
 	if err := sitegen.WritePublicationAliases(dir, articles); err != nil {

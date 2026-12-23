@@ -5,12 +5,12 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
-	"github.com/lobehub/lobe-mygo/pkg/field"
-	"github.com/lobehub/lobe-mygo/pkg/lucide"
-	"github.com/lobehub/lobe-mygo/pkg/theme"
+
 	"windows/internal/applog"
 	"windows/internal/ipfs"
+	"windows/internal/lucide"
 	"windows/internal/services"
 )
 
@@ -55,9 +55,8 @@ type toolsModalState struct {
 	aiProbeErr     string
 	aiPrompt       string
 	aiHistory      []services.AIChatMessage
-
-	api    localAPISettingsState
-	remote remoteWorkspaceState
+	api            localAPISettingsState
+	remote         remoteWorkspaceState
 
 	// IPNS keys.
 	keys          []ipfs.KeyInfo
@@ -140,211 +139,223 @@ func (a *App) refreshToolsTab(tab int) {
 	}
 }
 
-func (a *App) viewToolsModal(c *ui.Context) {
+func (a *App) viewToolsModal() {
 	pal := a.pal
 	m := &a.toolsModal
-	macPreferencesWindow(c, &m.open, 960, 680, pal, func() {
-		ui.Row(c).Fill().Background(pal.prefsCanvas).Children(func() {
-			// Left 232px grouped sidebar navigation with search bar.
-			ui.Column(c).Width(232).Shrink(0).AlignSelf(ui.Stretch).Background(pal.prefsSidebar).Padding(16, 10, 14, 10).Gap(10).Children(func() {
-				ui.Text(c, a.t("settings.globalTitle")).Font(macPlanetFont).FontSize(15).FontWeight(600).TextColor(pal.prefsInk).Padding(0, 8, 2, 8)
-				prevSearch := m.search
-				field.SearchBar(c.Key("settings-nav-search"), &m.search, field.SearchBarProps{
-					Placeholder: a.t("settings.searchPlaceholder"),
-					Variant:     field.InputFilled,
-					Size:        theme.Small,
-				})
-				if m.search != prevSearch && strings.TrimSpace(m.search) != "" {
+	a.macPreferencesWindow(&m.open, 960, 680, pal, []string{}, func() {
+		ui.Row().Style(style.Width(style.Fill), style.Height(style.Fill), style.Background(pal.prefsCanvas)).Children(func() {
+			query := a.bindText(&m.search, func() {
+				if strings.TrimSpace(m.search) != "" {
 					m.returnSearch = ""
 					m.highlightID = ""
 				}
-				if m.returnSearch != "" && strings.TrimSpace(m.search) == "" {
-					if macSettingsReturnButton(c, "tools-return-search", a.t("settings.search.return"), pal) {
-						m.search = m.returnSearch
-						m.returnSearch = ""
-						m.highlightID = ""
+			})
+			// Keep search mounted while navigation, plugin status and results
+			// update. Logs and AI have their own text inputs within the pane.
+			type section struct {
+				query            string
+				tab              int
+				action, revision uint64
+			}
+			current := func() section {
+				state := a.dialogs.window.Get()
+				part := section{query.Get(), m.tab, state.action, state.revision}
+				if m.tab == toolsTabLogs || m.tab == toolsTabAI {
+					part.revision = 0
+				}
+				return part
+			}
+			// Left 232px grouped sidebar navigation with search bar.
+			ui.Column().Style(style.Width(232), style.NoShrink(true), style.AlignSelf(style.Stretch), style.Background(pal.prefsSidebar), style.Padding(16, 10, 14, 10), style.Gap(10)).Children(func() {
+				ui.Text(a.t("settings.globalTitle")).Style(style.Font(macPlanetFont), style.FontSize(15), style.FontWeight(600), style.TextColor(pal.prefsInk), style.Padding(0, 8, 2, 8))
+				searchBar(query, a.t("settings.searchPlaceholder"))
+				ui.DynamicOn(current, func(section) {
+					if m.returnSearch != "" && strings.TrimSpace(m.search) == "" {
+						macSettingsReturnButton("tools-return-search", a.t("settings.search.return"), pal).OnClick(a.action(func() {
+							m.search = m.returnSearch
+							m.returnSearch = ""
+							m.highlightID = ""
+						}))
 					}
-				}
-
-				type navSpec struct {
-					idx   int
-					label string
-					icon  *ui.SVG
-				}
-				type navGroupSpec struct {
-					heading string
-					items   []navSpec
-				}
-				extensions := []navSpec{{toolsTabPlugins, a.t("plugins.tab"), lucide.Puzzle()}}
-				for _, plugin := range a.plugins {
-					if plugin.settings != nil && a.pluginEnabled(plugin) {
-						extensions = append(extensions, navSpec{plugin.settings.tab, a.t(plugin.title), plugin.icon()})
+					type navSpec struct {
+						idx   int
+						label string
+						icon  *ui.SVG
 					}
-				}
-				groups := []navGroupSpec{
-					{
-						heading: a.t("settings.groupGeneral"),
-						items: []navSpec{
-							{toolsTabGeneral, a.t("settings.tabGeneral"), lucide.SlidersHorizontal()},
-						},
-					},
-					{
-						heading: a.t("settings.groupData"),
-						items: []navSpec{
-							{toolsTabDataRepo, a.t("settings.tabDataRepo"), lucide.Database()},
-							{toolsTabFolders, a.t("menu.publishedFolders"), lucide.FolderOpen()},
-							{toolsTabOffline, a.t("menu.offlineStorage"), lucide.HardDrive()},
-							{toolsTabTrash, a.t("menu.trash"), lucide.Trash2()},
-						},
-					},
-					{
-						heading: a.t("settings.groupTools"),
-						items: []navSpec{
-							{toolsTabKeys, a.t("menu.keyManager"), lucide.KeyRound()},
-							{toolsTabLogs, a.t("menu.appLogs"), lucide.FileText()},
-						},
-					},
-					{
-						heading: a.t("settings.groupExtensions"),
-						items:   extensions,
-					},
-				}
-
-				searching := strings.TrimSpace(m.search) != ""
-				var searchMatches []settingsSearchItem
-				matchedTabs := map[int]bool{}
-				if searching {
-					searchMatches = a.matchSettingsSearch(m.search, a.globalSettingsSearchItems())
-					for _, sm := range searchMatches {
-						matchedTabs[sm.tab] = true
+					type navGroupSpec struct {
+						heading string
+						items   []navSpec
 					}
-				}
-
-				ui.Scroll(c).Grow(1).MinHeight(0).AlignSelf(ui.Stretch).Children(func() {
-					ui.Column(c).Gap(12).AlignSelf(ui.Stretch).Children(func() {
-						for _, grp := range groups {
-							var visible []navSpec
-							for _, tab := range grp.items {
-								if !searching || matchedTabs[tab.idx] {
-									visible = append(visible, tab)
-								}
-							}
-							if len(visible) == 0 {
-								continue
-							}
-							ui.Column(c).Gap(2).AlignSelf(ui.Stretch).Children(func() {
-								ui.Text(c, grp.heading).Font(macPlanetFont).FontSize(11).FontWeight(600).TextColor(pal.prefsMuted).Padding(0, 10, 4, 10)
-								for _, tab := range visible {
-									tIdx, tLbl := tab.idx, tab.label
-									selected := !searching && m.tab == tIdx
-									if prefsNavRow(c, fmt.Sprintf("tools-nav-%d", tIdx), tLbl, selected, tab.icon, pal.prefsInk, pal) {
-										m.search = ""
-										m.returnSearch = ""
-										m.highlightID = ""
-										if m.tab != tIdx {
-											m.tab = tIdx
-											m.err = ""
-											m.msg = ""
-											a.refreshToolsTab(m.tab)
-										}
+					extensions := []navSpec{{toolsTabPlugins, a.t("plugins.tab"), lucide.Puzzle()}}
+					for _, plugin := range a.plugins {
+						if plugin.settings != nil && a.pluginEnabled(plugin) {
+							extensions = append(extensions, navSpec{plugin.settings.tab, a.t(plugin.title), plugin.icon()})
+						}
+					}
+					groups := []navGroupSpec{
+						{
+							heading: a.t("settings.groupGeneral"),
+							items: []navSpec{
+								{toolsTabGeneral, a.t("settings.tabGeneral"), lucide.SlidersHorizontal()},
+							},
+						},
+						{
+							heading: a.t("settings.groupData"),
+							items: []navSpec{
+								{toolsTabDataRepo, a.t("settings.tabDataRepo"), lucide.Database()},
+								{toolsTabFolders, a.t("menu.publishedFolders"), lucide.FolderOpen()},
+								{toolsTabOffline, a.t("menu.offlineStorage"), lucide.HardDrive()},
+								{toolsTabTrash, a.t("menu.trash"), lucide.Trash2()},
+							},
+						},
+						{
+							heading: a.t("settings.groupTools"),
+							items: []navSpec{
+								{toolsTabKeys, a.t("menu.keyManager"), lucide.KeyRound()},
+								{toolsTabLogs, a.t("menu.appLogs"), lucide.FileText()},
+							},
+						},
+						{
+							heading: a.t("settings.groupExtensions"),
+							items:   extensions,
+						},
+					}
+					searching := strings.TrimSpace(m.search) != ""
+					var searchMatches []settingsSearchItem
+					matchedTabs := map[int]bool{}
+					if searching {
+						searchMatches = a.matchSettingsSearch(m.search, a.globalSettingsSearchItems())
+						for _, sm := range searchMatches {
+							matchedTabs[sm.tab] = true
+						}
+					}
+					a.scrollView(scrollKey{panel: "tools-nav"}).Style(style.Grow(1), style.MinHeight(0), style.AlignSelf(style.Stretch)).Children(func() {
+						ui.Column().Style(style.Gap(12), style.AlignSelf(style.Stretch)).Children(func() {
+							for _, grp := range groups {
+								var visible []navSpec
+								for _, tab := range grp.items {
+									if !searching || matchedTabs[tab.idx] {
+										visible = append(visible, tab)
 									}
 								}
-							})
-						}
+								if len(visible) == 0 {
+									continue
+								}
+								ui.Column().Style(style.Gap(2), style.AlignSelf(style.Stretch)).Children(func() {
+									ui.Text(grp.heading).Style(style.Font(macPlanetFont), style.FontSize(11), style.FontWeight(600), style.TextColor(pal.prefsMuted), style.Padding(0, 10, 4, 10))
+									for _, tab := range visible {
+										tIdx, tLbl := tab.idx, tab.label
+										selected := !searching && m.tab == tIdx
+										prefsNavRow(fmt.Sprintf("tools-nav-%d", tIdx), tLbl, selected, tab.icon, pal.prefsInk, pal).OnClick(a.action(func() {
+											m.search = ""
+											m.returnSearch = ""
+											m.highlightID = ""
+											if m.tab != tIdx {
+												m.tab = tIdx
+												m.err = ""
+												m.msg = ""
+												a.refreshToolsTab(m.tab)
+											}
+										}))
+									}
+								})
+							}
+						})
 					})
 				})
 			})
-			ui.Box(c).Width(0.5).AlignSelf(ui.Stretch).Background(pal.prefsCardBorder)
-
+			ui.Box().Style(style.Width(0.5), style.AlignSelf(style.Stretch), style.Background(pal.prefsCardBorder))
 			// Right form pane + header + footer.
-			ui.Column(c).Grow(1).MinWidth(0).AlignSelf(ui.Stretch).Background(pal.prefsCanvas).Children(func() {
-				tabTitles := map[int]string{
-					toolsTabGeneral:  a.t("settings.tabGeneral"),
-					toolsTabDataRepo: a.t("settings.tabDataRepo"),
-					toolsTabFolders:  a.t("menu.publishedFolders"),
-					toolsTabOffline:  a.t("menu.offlineStorage"),
-					toolsTabTrash:    a.t("menu.trash"),
-					toolsTabKeys:     a.t("menu.keyManager"),
-					toolsTabLogs:     a.t("menu.appLogs"),
-					toolsTabPlugins:  a.t("plugins.tab"),
-				}
-				searching := strings.TrimSpace(m.search) != ""
-				headerTitle := tabTitles[m.tab]
-				if searching {
-					headerTitle = a.t("settings.search.heading")
-				} else if plugin, ok := a.pluginForSettingsTab(m.tab); ok && a.pluginEnabled(plugin) {
-					headerTitle = a.t(plugin.title)
-				}
-				ui.Row(c).Padding(20, 20, 12, 28).AlignItems(ui.Center).Justify(ui.SpaceBetween).Gap(12).Shrink(0).AlignSelf(ui.Stretch).Children(func() {
-					ui.Text(c, headerTitle).Font(macPlanetFont).FontSize(18).FontWeight(600).LetterSpacing(-0.015).TextColor(pal.prefsInk)
-					if toolbarIconBtn(c, "tools-close-x", lucide.X(), a.t("common.close")).Clicked() {
-						m.open = false
+			ui.Column().Style(style.Grow(1), style.MinWidth(0), style.AlignSelf(style.Stretch), style.Background(pal.prefsCanvas)).Children(func() {
+				ui.DynamicOn(current, func(section) {
+					tabTitles := map[int]string{
+						toolsTabGeneral:  a.t("settings.tabGeneral"),
+						toolsTabDataRepo: a.t("settings.tabDataRepo"),
+						toolsTabFolders:  a.t("menu.publishedFolders"),
+						toolsTabOffline:  a.t("menu.offlineStorage"),
+						toolsTabTrash:    a.t("menu.trash"),
+						toolsTabKeys:     a.t("menu.keyManager"),
+						toolsTabLogs:     a.t("menu.appLogs"),
+						toolsTabPlugins:  a.t("plugins.tab"),
 					}
-				})
-				ui.Scroll(c).Grow(1).MinHeight(0).AlignSelf(ui.Stretch).Children(func() {
-					ui.Column(c).Padding(4, 28, 24, 28).Gap(14).AlignSelf(ui.Stretch).Children(func() {
-						if searching {
-							matches := a.matchSettingsSearch(m.search, a.globalSettingsSearchItems())
-							suggestions := []string{
-								a.t("settings.search.sugSleep"),
-								a.t("settings.search.sugPort"),
-								a.t("settings.search.sugDataRepo"),
-								a.t("plugins.tab"),
-							}
-							a.viewSettingsSearchResults(c, "global", m.search, matches, suggestions, func(it settingsSearchItem) {
-								m.returnSearch = strings.TrimSpace(m.search)
-								m.search = ""
-								m.tab = it.tab
-								m.highlightID = it.targetID
-								if it.tab == toolsTabPlugins && it.targetID != "global-plugins" {
-									m.revealPluginRow = it.targetID
-								}
-								m.err = ""
-								m.msg = ""
-								if plugin, ok := a.pluginForSettingsTab(it.tab); ok && plugin.configure != nil {
-									a.openPluginConfiguration(plugin)
-								} else {
-									a.refreshToolsTab(m.tab)
-								}
-							}, func(sug string) {
-								m.search = sug
-							})
-							return
-						}
-						switch m.tab {
-						case toolsTabGeneral:
-							a.viewToolsGeneral(c)
-						case toolsTabDataRepo:
-							a.viewToolsDataRepo(c)
-						case toolsTabFolders:
-							a.viewToolsFolders(c)
-						case toolsTabOffline:
-							a.viewToolsOffline(c)
-						case toolsTabTrash:
-							a.viewToolsTrash(c)
-						case toolsTabKeys:
-							a.viewToolsKeys(c)
-						case toolsTabLogs:
-							a.viewToolsLogs(c)
-						case toolsTabPlugins:
-							a.viewToolsPlugins(c)
-						default:
-							if plugin, ok := a.pluginForSettingsTab(m.tab); ok && a.pluginEnabled(plugin) {
-								plugin.settings.view(c)
-							}
-						}
-						if m.err != "" {
-							ui.Text(c, m.err).Font(macPlanetFont).FontSize(12).TextColor(pal.danger)
-						} else if m.msg != "" {
-							ui.Text(c, m.msg).Font(macPlanetFont).FontSize(12).TextColor(pal.muted)
-						}
+					searching := strings.TrimSpace(m.search) != ""
+					headerTitle := tabTitles[m.tab]
+					if searching {
+						headerTitle = a.t("settings.search.heading")
+					} else if plugin, ok := a.pluginForSettingsTab(m.tab); ok && a.pluginEnabled(plugin) {
+						headerTitle = a.t(plugin.title)
+					}
+					ui.Row().Style(style.Padding(20, 20, 12, 28), style.Align(style.Center), style.Justify(style.SpaceBetween), style.Gap(12), style.NoShrink(true), style.AlignSelf(style.Stretch)).Children(func() {
+						ui.Text(headerTitle).Style(style.Font(macPlanetFont), style.FontSize(18), style.FontWeight(600), style.LetterSpacing(-0.015), style.TextColor(pal.prefsInk))
+						toolbarIconBtn("tools-close-x", lucide.X(), a.t("common.close")).OnClick(a.action(func() {
+							m.open = false
+						}))
 					})
-				})
-				prefsHairlineH(c, pal)
-				ui.Row(c).Padding(12, 28, 12, 28).Gap(8).Justify(ui.End).Background(pal.prefsFooter).Shrink(0).AlignSelf(ui.Stretch).Children(func() {
-					if macSecondaryButton(c, "tools-close", a.t("common.close"), pal) {
-						m.open = false
-					}
+					a.scrollView(scrollKey{panel: "tools-content", tab: m.tab}).Style(style.Grow(1), style.MinHeight(0), style.AlignSelf(style.Stretch)).Children(func() {
+						ui.Column().Style(style.Padding(4, 28, 24, 28), style.Gap(14), style.AlignSelf(style.Stretch)).Children(func() {
+							if searching {
+								matches := a.matchSettingsSearch(m.search, a.globalSettingsSearchItems())
+								suggestions := []string{
+									a.t("settings.search.sugSleep"),
+									a.t("settings.search.sugPort"),
+									a.t("settings.search.sugDataRepo"),
+									a.t("plugins.tab"),
+								}
+								a.viewSettingsSearchResults("global", m.search, matches, suggestions, func(it settingsSearchItem) {
+									m.returnSearch = strings.TrimSpace(m.search)
+									m.search = ""
+									m.tab = it.tab
+									m.highlightID = it.targetID
+									if it.tab == toolsTabPlugins && it.targetID != "global-plugins" {
+										m.revealPluginRow = it.targetID
+									}
+									m.err = ""
+									m.msg = ""
+									if plugin, ok := a.pluginForSettingsTab(it.tab); ok && plugin.configure != nil {
+										a.openPluginConfiguration(plugin)
+									} else {
+										a.refreshToolsTab(m.tab)
+									}
+								}, func(sug string) {
+									m.search = sug
+								})
+								return
+							}
+							switch m.tab {
+							case toolsTabGeneral:
+								a.viewToolsGeneral()
+							case toolsTabDataRepo:
+								a.viewToolsDataRepo()
+							case toolsTabFolders:
+								a.viewToolsFolders()
+							case toolsTabOffline:
+								a.viewToolsOffline()
+							case toolsTabTrash:
+								a.viewToolsTrash()
+							case toolsTabKeys:
+								a.viewToolsKeys()
+							case toolsTabLogs:
+								a.viewToolsLogs()
+							case toolsTabPlugins:
+								a.viewToolsPlugins()
+							default:
+								if plugin, ok := a.pluginForSettingsTab(m.tab); ok && a.pluginEnabled(plugin) {
+									plugin.settings.view()
+								}
+							}
+							if m.err != "" {
+								ui.Text(m.err).Style(style.Font(macPlanetFont), style.FontSize(12), style.TextColor(pal.danger))
+							} else if m.msg != "" {
+								ui.Text(m.msg).Style(style.Font(macPlanetFont), style.FontSize(12), style.TextColor(pal.muted))
+							}
+						})
+					})
+					prefsHairlineH(pal)
+					ui.Row().Style(style.Padding(12, 28, 12, 28), style.Gap(8), style.Justify(style.End), style.Background(pal.prefsFooter), style.NoShrink(true), style.AlignSelf(style.Stretch)).Children(func() {
+						macSecondaryButton("tools-close", a.t("common.close"), pal).OnClick(a.action(func() {
+							m.open = false
+						}))
+					})
 				})
 			})
 		})
@@ -352,21 +363,21 @@ func (a *App) viewToolsModal(c *ui.Context) {
 
 	// Secondary configuration modals rendered above the Settings window so
 	// canceling or pressing Esc only closes the secondary sheet.
-	a.viewToolsKeyImportSheet(c)
-	a.viewToolsFolderAddSheet(c)
-	a.viewUpdateConfigSheet(c)
+	a.viewToolsKeyImportSheet()
+	a.viewToolsFolderAddSheet()
+	a.viewUpdateConfigSheet()
 }
 
-func (a *App) viewToolsGeneral(c *ui.Context) {
+func (a *App) viewToolsGeneral() {
 	pal := a.pal
 	m := &a.toolsModal
 
 	// Language switcher card (immediate effect).
-	macHighlightCard(c, pal, m.highlightID == "global-language", func() {
-		ui.Row(c).AlignItems(ui.Center).Justify(ui.SpaceBetween).Gap(16).AlignSelf(ui.Stretch).Children(func() {
-			ui.Column(c).Gap(2).Grow(1).MinWidth(0).Children(func() {
-				ui.Text(c, a.t("settings.languageTitle")).Font(macPlanetFont).FontSize(13).FontWeight(600).TextColor(pal.prefsInk)
-				ui.Text(c, a.t("settings.languageDesc")).Font(macPlanetFont).FontSize(11.5).TextColor(pal.prefsMuted)
+	macHighlightCard(pal, m.highlightID == "global-language", func() {
+		ui.Row().Style(style.Align(style.Center), style.Justify(style.SpaceBetween), style.Gap(16), style.AlignSelf(style.Stretch)).Children(func() {
+			ui.Column().Style(style.Gap(2), style.Grow(1), style.MinWidth(0)).Children(func() {
+				ui.Text(a.t("settings.languageTitle")).Style(style.Font(macPlanetFont), style.FontSize(13), style.FontWeight(600), style.TextColor(pal.prefsInk))
+				ui.Text(a.t("settings.languageDesc")).Style(style.Font(macPlanetFont), style.FontSize(11.5), style.TextColor(pal.prefsMuted))
 			})
 			locales := SupportedLocales()
 			labels := make([]string, len(locales))
@@ -377,26 +388,23 @@ func (a *App) viewToolsGeneral(c *ui.Context) {
 					curIdx = i
 				}
 			}
-			prevIdx := curIdx
-			macSegmented(c, "settings-locale-seg", &curIdx, labels, pal)
-			if curIdx != prevIdx && curIdx >= 0 && curIdx < len(locales) {
+			a.macSegmented("settings-locale-seg", &curIdx, labels, pal, func() {
 				chosen := locales[curIdx]
 				a.SetLocale(chosen)
 				a.setStatus(a.tf("status.languageSwitched", LocaleDisplayName(chosen)))
-			}
+			})
 		})
 	})
-
 	if a.applyAppIcon != nil {
-		a.viewAppIcons(c)
+		a.viewAppIcons()
 	}
 
 	// Public IPFS Gateway selector card (immediate effect).
-	macHighlightCard(c, pal, m.highlightID == "global-gateway", func() {
-		ui.Column(c).Gap(10).AlignSelf(ui.Stretch).Children(func() {
-			ui.Column(c).Gap(2).AlignSelf(ui.Stretch).Children(func() {
-				ui.Text(c, a.t("settings.gatewayTitle")).Font(macPlanetFont).FontSize(13).FontWeight(600).TextColor(pal.prefsInk)
-				ui.Text(c, a.t("settings.gatewayDesc")).Font(macPlanetFont).FontSize(11.5).TextColor(pal.prefsMuted)
+	macHighlightCard(pal, m.highlightID == "global-gateway", func() {
+		ui.Column().Style(style.Gap(10), style.AlignSelf(style.Stretch)).Children(func() {
+			ui.Column().Style(style.Gap(2), style.AlignSelf(style.Stretch)).Children(func() {
+				ui.Text(a.t("settings.gatewayTitle")).Style(style.Font(macPlanetFont), style.FontSize(13), style.FontWeight(600), style.TextColor(pal.prefsInk))
+				ui.Text(a.t("settings.gatewayDesc")).Style(style.Font(macPlanetFont), style.FontSize(11.5), style.TextColor(pal.prefsMuted))
 			})
 			labels := make([]string, len(publicGatewayOptions))
 			curIdx := 0
@@ -407,64 +415,61 @@ func (a *App) viewToolsGeneral(c *ui.Context) {
 					curIdx = i
 				}
 			}
-			prevIdx := curIdx
-			macSegmented(c, "settings-gateway-seg", &curIdx, labels, pal)
-			if curIdx != prevIdx && curIdx >= 0 && curIdx < len(publicGatewayOptions) {
+			a.macSegmented("settings-gateway-seg", &curIdx, labels, pal, func() {
 				chosen := publicGatewayOptions[curIdx]
 				a.SetPublicGateway(chosen.ID)
 				a.setStatus(a.tf("status.gatewaySwitched", chosen.Label))
-			}
+			})
 		})
 	})
-
-	a.viewUpdateSettingsCard(c)
+	a.viewUpdateSettingsCard()
 
 	// System behavior card (immediate effect).
-	macHighlightCard(c, pal, m.highlightID == "global-sleep", func() {
-		ui.Row(c).AlignItems(ui.Center).Justify(ui.SpaceBetween).Gap(16).AlignSelf(ui.Stretch).Children(func() {
-			ui.Column(c).Gap(2).Grow(1).MinWidth(0).Children(func() {
-				ui.Text(c, a.t("settings.systemTitle")).Font(macPlanetFont).FontSize(13).FontWeight(600).TextColor(pal.prefsInk)
-				ui.Text(c, a.t("settings.search.sleepSummary")).Font(macPlanetFont).FontSize(11.5).TextColor(pal.prefsMuted)
+	macHighlightCard(pal, m.highlightID == "global-sleep", func() {
+		ui.Row().Style(style.Align(style.Center), style.Justify(style.SpaceBetween), style.Gap(16), style.AlignSelf(style.Stretch)).Children(func() {
+			ui.Column().Style(style.Gap(2), style.Grow(1), style.MinWidth(0)).Children(func() {
+				ui.Text(a.t("settings.systemTitle")).Style(style.Font(macPlanetFont), style.FontSize(13), style.FontWeight(600), style.TextColor(pal.prefsInk))
+				ui.Text(a.t("settings.search.sleepSummary")).Style(style.Font(macPlanetFont), style.FontSize(11.5), style.TextColor(pal.prefsMuted))
 			})
 			preventSleep := a.backend != nil && a.backend.PreventSleep()
-			prev := preventSleep
-			ui.Checkbox(c.Key("settings-prevent-sleep"), &preventSleep, a.t("menu.preventSleep"))
-			if preventSleep != prev && a.backend != nil {
-				if err := a.backend.SetPreventSleep(preventSleep); err != nil {
-					m.err = a.tf("status.preventSleepErr", err.Error())
-				} else {
-					m.err = ""
-					if preventSleep {
-						a.setStatus(a.t("status.preventSleepOn"))
+
+			ui.Checkbox(bindValue(&preventSleep, a.action(func() {
+				if a.backend != nil {
+					if err := a.backend.SetPreventSleep(preventSleep); err != nil {
+						m.err = a.tf("status.preventSleepErr", err.Error())
 					} else {
-						a.setStatus(a.t("status.preventSleepOff"))
+						m.err = ""
+						if preventSleep {
+							a.setStatus(a.t("status.preventSleepOn"))
+						} else {
+							a.setStatus(a.t("status.preventSleepOff"))
+						}
 					}
 				}
-			}
+			})), a.t("menu.preventSleep")).Key("settings-prevent-sleep")
 		})
 	})
 }
 
-func (a *App) viewToolsDataRepo(c *ui.Context) {
+func (a *App) viewToolsDataRepo() {
 	pal := a.pal
 	m := &a.toolsModal
 	dataDir := ""
 	if a.backend != nil {
 		dataDir = a.backend.DataDir()
 	}
-
-	macHighlightCard(c, pal, m.highlightID == "global-data-repo", func() {
-		ui.Column(c).Gap(4).AlignSelf(ui.Stretch).Children(func() {
-			ui.Text(c, a.t("settings.dataDirTitle")).Font(macPlanetFont).FontSize(13).FontWeight(600).TextColor(pal.prefsInk)
-			ui.Text(c, a.t("settings.dataDirDesc")).Font(macPlanetFont).FontSize(11.5).TextColor(pal.prefsMuted)
+	macHighlightCard(pal, m.highlightID == "global-data-repo", func() {
+		ui.Column().Style(style.Gap(4), style.AlignSelf(style.Stretch)).Children(func() {
+			ui.Text(a.t("settings.dataDirTitle")).Style(style.Font(macPlanetFont), style.FontSize(13), style.FontWeight(600), style.TextColor(pal.prefsInk))
+			ui.Text(a.t("settings.dataDirDesc")).Style(style.Font(macPlanetFont), style.FontSize(11.5), style.TextColor(pal.prefsMuted))
 			if dataDir != "" {
-				ui.Box(c).Padding(6, 10, 6, 10).Radius(6).Background(pal.hover).AlignSelf(ui.Stretch).Children(func() {
-					ui.Text(c, dataDir).Font(macPlanetFont).FontSize(11.5).TextColor(pal.prefsSecondary).MaxLines(2).Ellipsis("…")
+				ui.Box().Style(style.Padding(6, 10, 6, 10), style.Radius(6), style.Background(pal.hover), style.AlignSelf(style.Stretch)).Children(func() {
+					ui.Text(dataDir).Style(style.Font(macPlanetFont), style.FontSize(11.5), style.TextColor(pal.prefsSecondary), style.MaxLines(2), style.Ellipsis("…"))
 				})
 			}
 		})
-		ui.Row(c).Gap(8).Wrap().Children(func() {
-			if macSecondaryButton(c, "settings-move-data", a.t("menu.moveDataDir"), pal) {
+		ui.Row().Style(style.Gap(8), style.Wrap(true)).Children(func() {
+			macSecondaryButton("settings-move-data", a.t("menu.moveDataDir"), pal).OnClick(a.action(func() {
 				if a.backend != nil {
 					if dst, err := a.backend.MoveDataDir(context.Background()); err != nil {
 						m.err = a.tf("status.moveDataDirErr", err.Error())
@@ -473,12 +478,12 @@ func (a *App) viewToolsDataRepo(c *ui.Context) {
 						m.msg = a.tf("status.moveDataDirDone", dst)
 					}
 				}
-			}
-			if macSecondaryButton(c, "settings-refresh-data", a.t("menu.refreshData"), pal) {
+			}))
+			macSecondaryButton("settings-refresh-data", a.t("menu.refreshData"), pal).OnClick(a.action(func() {
 				a.Reload()
 				m.err = ""
 				m.msg = a.t("status.dataRefreshed")
-			}
+			}))
 		})
 	})
 }
@@ -491,107 +496,114 @@ func (a *App) isIPFSOnline() bool {
 	return err == nil && st.Online
 }
 
-func (a *App) viewToolsFolders(c *ui.Context) {
+func (a *App) viewToolsFolders() {
 	pal := a.pal
 	m := &a.toolsModal
 	folders := a.foldersModal.folders
 	ipfsOnline := a.isIPFSOnline()
-
 	if !ipfsOnline {
-		settingsPrerequisiteNote(c, pal, a.t("settings.prereq.foldersPublishIPFS"))
+		settingsPrerequisiteNote(pal, a.t("settings.prereq.foldersPublishIPFS"))
 	}
-
 	if len(folders) == 0 {
-		if settingsEmptyState(c, "folders-empty-add", lucide.FolderOpen(), a.t("settings.folders.emptyDesc"), a.t("common.add"), pal) {
+		settingsEmptyState("folders-empty-add", lucide.FolderOpen(), a.t("settings.folders.emptyDesc"), a.t("common.add"), pal).OnClick(a.action(func() {
 			a.foldersModal.newName = ""
 			a.foldersModal.autoPublish = false
 			a.foldersModal.err = ""
 			m.folderModalOpen = true
-		}
+		}))
 		return
 	}
-
-	ui.Row(c).Justify(ui.End).AlignSelf(ui.Stretch).Children(func() {
-		if macPrimaryButtonSmall(c, "folders-add-btn", a.t("dialog.folders.addBtn"), pal) {
+	ui.Row().Style(style.Justify(style.End), style.AlignSelf(style.Stretch)).Children(func() {
+		macPrimaryButtonSmall("folders-add-btn", a.t("dialog.folders.addBtn"), pal).OnClick(a.action(func() {
 			a.foldersModal.newName = ""
 			a.foldersModal.autoPublish = false
 			a.foldersModal.err = ""
 			m.folderModalOpen = true
-		}
+		}))
 	})
-	macInsetCard(c, pal, func() {
+	macInsetCard(pal, func() {
 		for i, f := range folders {
 			fid := f.ID
 			if i > 0 {
-				prefsHairlineH(c, pal)
+				prefsHairlineH(pal)
 			}
-			ui.Row(c.Key("settings-folder-row-" + fid)).PaddingY(4).Gap(8).AlignItems(ui.Center).AlignSelf(ui.Stretch).Children(func() {
-				ui.Column(c).Gap(2).Grow(1).MinWidth(0).Children(func() {
-					ui.Text(c, a.fallbackTitle(f.Name)).Font(macPlanetFont).FontWeight(600).FontSize(13).TextColor(pal.prefsInk)
-					ui.Text(c, f.Path).Font(macPlanetFont).FontSize(11.5).TextColor(pal.prefsMuted).MaxLines(1).Ellipsis("…")
+			ui.Row().Key("settings-folder-row-"+fid).Style(style.Padding(4, 0, 4, 0), style.Gap(8), style.Align(style.Center), style.AlignSelf(style.Stretch)).Children(func() {
+				ui.Column().Style(style.Gap(2), style.Grow(1), style.MinWidth(0)).Children(func() {
+					ui.Text(a.fallbackTitle(f.Name)).Style(style.Font(macPlanetFont), style.FontWeight(600), style.FontSize(13), style.TextColor(pal.prefsInk))
+					ui.Text(f.Path).Style(style.Font(macPlanetFont), style.FontSize(11.5), style.TextColor(pal.prefsMuted), style.MaxLines(1), style.Ellipsis("…"))
 				})
-				if macSecondaryButton(c, "settings-folder-pub-"+fid, a.t("common.publish"), pal) {
+				macSecondaryButton("settings-folder-pub-"+fid, a.t("common.publish"), pal).OnClick(a.action(func() {
 					if _, err := a.backend.PublishFolder(fid); err != nil {
 						m.err = err.Error()
 					} else {
 						m.err = ""
 						a.refreshToolsTab(toolsTabFolders)
 					}
-				}
-				if macSecondaryButton(c, "settings-folder-rm-"+fid, a.t("common.remove"), pal) {
+				}))
+				macSecondaryButton("settings-folder-rm-"+fid, a.t("common.remove"), pal).OnClick(a.action(func() {
 					if err := a.backend.RemovePublishedFolder(fid); err != nil {
 						m.err = err.Error()
 					} else {
 						m.err = ""
 						a.refreshToolsTab(toolsTabFolders)
 					}
-				}
+				}))
 			})
 		}
 	})
 }
 
-func (a *App) viewToolsFolderAddSheet(c *ui.Context) {
+func (a *App) addPublishedFolder() bool {
+	m := &a.foldersModal
+	folder, err := a.backend.AddPublishedFolder(context.Background(), strings.TrimSpace(m.newName), m.autoPublish)
+	if err != nil {
+		m.err = err.Error()
+		return false
+	}
+	if folder.ID == "" {
+		return false
+	}
+	m.newName, m.err = "", ""
+	return true
+}
+
+func (a *App) viewToolsFolderAddSheet() {
 	pal := a.pal
 	m := &a.toolsModal
 	fm := &a.foldersModal
-	if macSheet(c, &m.folderModalOpen, macSheetProps{
+	a.macSheet(&m.folderModalOpen, macSheetProps{
+		Form:         []string{},
 		Title:        a.t("settings.folders.modalTitle"),
 		Width:        440,
 		PrimaryText:  a.t("common.add"),
 		CancelText:   a.t("common.cancel"),
 		CloseTooltip: a.t("common.close"),
 	}, pal, func() {
-		macInsetCard(c, pal, func() {
-			macField(c, a.t("dialog.folders.nameLabel"), "", pal, func() {
-				ui.TextInput(c.Key("folder-sheet-name"), &fm.newName).Placeholder(a.t("dialog.folders.namePlaceholder")).Label(a.t("dialog.folders.nameLabel")).AutoFocus().AlignSelf(ui.Stretch)
+		macInsetCard(pal, func() {
+			macField(a.t("dialog.folders.nameLabel"), "", pal, func() {
+				a.bindText(&fm.newName).initialInput().Placeholder(a.t("dialog.folders.namePlaceholder")).Key("folder-sheet-name").Label(a.t("dialog.folders.nameLabel")).Style(style.AlignSelf(style.Stretch))
 			})
-			ui.Checkbox(c.Key("folder-sheet-auto"), &fm.autoPublish, a.t("dialog.folders.autoPublish"))
+			ui.Checkbox(bindValue(&fm.autoPublish, a.Refresh), a.t("dialog.folders.autoPublish")).Key("folder-sheet-auto")
 		})
-		if fm.err != "" {
-			ui.Text(c, fm.err).Font(macPlanetFont).FontSize(12).TextColor(pal.danger)
-		}
-	}) {
-		if _, err := a.backend.AddPublishedFolder(context.Background(), strings.TrimSpace(fm.newName), fm.autoPublish); err != nil {
-			fm.err = err.Error()
+		a.formError(&fm.err)
+	}, func() {
+		if !a.addPublishedFolder() {
 			return
 		}
-		fm.newName = ""
-		fm.err = ""
 		m.folderModalOpen = false
 		a.refreshToolsTab(toolsTabFolders)
-	}
+	})
 }
 
-func (a *App) viewToolsOffline(c *ui.Context) {
+func (a *App) viewToolsOffline() {
 	pal := a.pal
 	m := &a.toolsModal
 	usage := a.offlineModal.usage
-	macInsetCard(c, pal, func() {
-		ui.Text(c, a.tf("dialog.offline.managedFiles", usage.ManagedFiles, formatBytes(usage.TotalBytes))).Font(macPlanetFont).FontSize(13).FontWeight(500).TextColor(pal.prefsInk)
-		ui.Text(c, a.tf("dialog.offline.reclaimableSpace", usage.ReclaimableFiles, formatBytes(usage.ReclaimableBytes))).Font(macPlanetFont).FontSize(12).TextColor(pal.prefsMuted)
-		ui.Row(c).Gap(8).Children(func() {
-			if macSecondaryButton(c, "settings-offline-clean", a.t("dialog.offline.cleanBtn"), pal) {
+	macInsetCard(pal, func() {
+		ui.Text(a.tf("dialog.offline.managedFiles", usage.ManagedFiles, formatBytes(usage.TotalBytes))).Style(style.Font(macPlanetFont), style.FontSize(13), style.FontWeight(500), style.TextColor(pal.prefsInk))
+		ui.Text(a.tf("dialog.offline.reclaimableSpace", usage.ReclaimableFiles, formatBytes(usage.ReclaimableBytes))).Style(style.Font(macPlanetFont), style.FontSize(12), style.TextColor(pal.prefsMuted))
+		ui.Row().Style(style.Gap(8)).Children(func() {
+			macSecondaryButton("settings-offline-clean", a.t("dialog.offline.cleanBtn"), pal).OnClick(a.action(func() {
 				next, err := a.backend.CleanupOfflineMedia()
 				if err != nil {
 					m.err = err.Error()
@@ -600,34 +612,34 @@ func (a *App) viewToolsOffline(c *ui.Context) {
 					m.err = ""
 					m.msg = a.tf("dialog.offline.reclaimedMsg", formatBytes(next.ReclaimedBytes))
 				}
-			}
-			if macSecondaryButton(c, "settings-offline-refresh", a.t("common.refresh"), pal) {
+			}))
+			macSecondaryButton("settings-offline-refresh", a.t("common.refresh"), pal).OnClick(a.action(func() {
 				a.refreshToolsTab(toolsTabOffline)
-			}
+			}))
 		})
 	})
 }
 
-func (a *App) viewToolsTrash(c *ui.Context) {
+func (a *App) viewToolsTrash() {
 	pal := a.pal
 	m := &a.toolsModal
 	sites := a.removedSites.sites
 	articles := a.removedSites.articles
 	if len(sites) == 0 && len(articles) == 0 {
-		settingsEmptyState(c, "trash-empty-state", lucide.Trash2(), a.t("dialog.removedSites.empty"), "", pal)
+		settingsEmptyState("trash-empty-state", lucide.Trash2(), a.t("dialog.removedSites.empty"), "", pal)
 		return
 	}
 	if len(sites) > 0 {
-		ui.Text(c, a.t("trash.sitesHeading")).Font(macPlanetFont).FontSize(11).FontWeight(600).TextColor(pal.prefsMuted).Padding(0, 4, 2, 4)
-		macInsetCard(c, pal, func() {
+		ui.Text(a.t("trash.sitesHeading")).Style(style.Font(macPlanetFont), style.FontSize(11), style.FontWeight(600), style.TextColor(pal.prefsMuted), style.Padding(0, 4, 2, 4))
+		macInsetCard(pal, func() {
 			for i, s := range sites {
 				sid := s.ID
 				if i > 0 {
-					prefsHairlineH(c, pal)
+					prefsHairlineH(pal)
 				}
-				ui.Row(c.Key("settings-rm-site-" + sid)).PaddingY(4).Gap(8).AlignItems(ui.Center).AlignSelf(ui.Stretch).Children(func() {
-					ui.Text(c, a.fallbackTitle(s.Name)).Font(macPlanetFont).FontSize(13).FontWeight(500).TextColor(pal.prefsInk).Grow(1)
-					if macPrimaryButtonSmall(c, "settings-restore-site-"+sid, a.t("common.restore"), pal) {
+				ui.Row().Key("settings-rm-site-"+sid).Style(style.Padding(4, 0, 4, 0), style.Gap(8), style.Align(style.Center), style.AlignSelf(style.Stretch)).Children(func() {
+					ui.Text(a.fallbackTitle(s.Name)).Style(style.Font(macPlanetFont), style.FontSize(13), style.FontWeight(500), style.TextColor(pal.prefsInk), style.Grow(1))
+					macPrimaryButtonSmall("settings-restore-site-"+sid, a.t("common.restore"), pal).OnClick(a.action(func() {
 						if _, err := a.backend.RestoreSite(sid); err != nil {
 							m.err = err.Error()
 						} else {
@@ -636,33 +648,28 @@ func (a *App) viewToolsTrash(c *ui.Context) {
 							a.refreshToolsTab(toolsTabTrash)
 							a.setStatus(a.t("status.siteRestored"))
 						}
-					}
-					if macSecondaryButton(c, "settings-purge-site-"+sid, a.t("dialog.removedSites.purgeBtn"), pal) {
-						if err := a.backend.PermanentlyDeleteSite(sid); err != nil {
-							m.err = err.Error()
-						} else {
-							m.err = ""
-							a.refreshToolsTab(toolsTabTrash)
-						}
-					}
+					}))
+					macSecondaryButton("settings-purge-site-"+sid, a.t("dialog.removedSites.purgeBtn"), pal).OnClick(a.action(func() {
+						a.confirmPurgeSite(sid, s.Name)
+					}))
 				})
 			}
 		})
 	}
 	if len(articles) > 0 {
-		ui.Text(c, a.t("trash.articlesHeading")).Font(macPlanetFont).FontSize(11).FontWeight(600).TextColor(pal.prefsMuted).Padding(6, 4, 2, 4)
-		macInsetCard(c, pal, func() {
+		ui.Text(a.t("trash.articlesHeading")).Style(style.Font(macPlanetFont), style.FontSize(11), style.FontWeight(600), style.TextColor(pal.prefsMuted), style.Padding(6, 4, 2, 4))
+		macInsetCard(pal, func() {
 			for i, art := range articles {
 				aid, sid := art.ID, art.SiteID
 				if i > 0 {
-					prefsHairlineH(c, pal)
+					prefsHairlineH(pal)
 				}
-				ui.Row(c.Key("settings-rm-art-" + aid)).PaddingY(4).Gap(8).AlignItems(ui.Center).AlignSelf(ui.Stretch).Children(func() {
-					ui.Column(c).Gap(2).Grow(1).MinWidth(0).Children(func() {
-						ui.Text(c, a.fallbackTitle(art.Title)).Font(macPlanetFont).FontSize(13).FontWeight(500).TextColor(pal.prefsInk).MaxLines(1).Ellipsis("…")
-						ui.Text(c, a.trashSiteName(sid)).Font(macPlanetFont).FontSize(11).TextColor(pal.prefsMuted).MaxLines(1).Ellipsis("…")
+				ui.Row().Key("settings-rm-art-"+aid).Style(style.Padding(4, 0, 4, 0), style.Gap(8), style.Align(style.Center), style.AlignSelf(style.Stretch)).Children(func() {
+					ui.Column().Style(style.Gap(2), style.Grow(1), style.MinWidth(0)).Children(func() {
+						ui.Text(a.fallbackTitle(art.Title)).Style(style.Font(macPlanetFont), style.FontSize(13), style.FontWeight(500), style.TextColor(pal.prefsInk), style.MaxLines(1), style.Ellipsis("…"))
+						ui.Text(a.trashSiteName(sid)).Style(style.Font(macPlanetFont), style.FontSize(11), style.TextColor(pal.prefsMuted), style.MaxLines(1), style.Ellipsis("…"))
 					})
-					if macPrimaryButtonSmall(c, "settings-restore-art-"+aid, a.t("common.restore"), pal) {
+					macPrimaryButtonSmall("settings-restore-art-"+aid, a.t("common.restore"), pal).OnClick(a.action(func() {
 						if _, err := a.backend.RestoreArticle(sid, aid); err != nil {
 							m.err = err.Error()
 						} else {
@@ -671,84 +678,80 @@ func (a *App) viewToolsTrash(c *ui.Context) {
 							a.refreshToolsTab(toolsTabTrash)
 							a.setStatus(a.t("status.artRestored"))
 						}
-					}
-					if macSecondaryButton(c, "settings-purge-art-"+aid, a.t("dialog.removedSites.purgeBtn"), pal) {
-						if err := a.backend.PermanentlyDeleteArticle(sid, aid); err != nil {
-							m.err = err.Error()
-						} else {
-							m.err = ""
-							a.refreshToolsTab(toolsTabTrash)
-							a.setStatus(a.t("status.artPurged"))
-						}
-					}
+					}))
+					macSecondaryButton("settings-purge-art-"+aid, a.t("dialog.removedSites.purgeBtn"), pal).OnClick(a.action(func() {
+						a.confirmPurgeArticle(sid, aid, art.Title)
+					}))
 				})
 			}
 		})
 	}
 }
 
-func (a *App) viewToolsKeys(c *ui.Context) {
+func (a *App) viewToolsKeys() {
 	pal := a.pal
 	m := &a.toolsModal
 	if len(m.keys) == 0 {
-		if settingsEmptyState(c, "keys-empty-import", lucide.KeyRound(), a.t("tools.keys.empty"), a.t("tools.keys.importBtn"), pal) {
+		settingsEmptyState("keys-empty-import", lucide.KeyRound(), a.t("tools.keys.empty"), a.t("tools.keys.importBtn"), pal).OnClick(a.action(func() {
 			m.importKeyName = ""
 			m.err = ""
 			m.keyModalOpen = true
-		}
+		}))
 		return
 	}
-
-	ui.Row(c).Justify(ui.End).AlignSelf(ui.Stretch).Children(func() {
-		if macPrimaryButtonSmall(c, "key-imp-open", a.t("tools.keys.importBtn"), pal) {
+	ui.Row().Style(style.Justify(style.End), style.AlignSelf(style.Stretch)).Children(func() {
+		macPrimaryButtonSmall("key-imp-open", a.t("tools.keys.importBtn"), pal).OnClick(a.action(func() {
 			m.importKeyName = ""
 			m.err = ""
 			m.keyModalOpen = true
-		}
+		}))
 	})
-	macInsetCard(c, pal, func() {
+	macInsetCard(pal, func() {
 		for i, k := range m.keys {
 			name := k.Name
 			if i > 0 {
-				prefsHairlineH(c, pal)
+				prefsHairlineH(pal)
 			}
-			ui.Row(c.Key("key-row-" + name)).PaddingY(4).Gap(8).AlignItems(ui.Center).AlignSelf(ui.Stretch).Children(func() {
-				ui.Column(c).Gap(2).Grow(1).MinWidth(0).Children(func() {
-					ui.Text(c, name).Font(macPlanetFont).FontWeight(600).FontSize(12.5).TextColor(pal.ink)
-					ui.Text(c, k.ID).Font(macPlanetFont).FontSize(11).TextColor(pal.muted)
+			ui.Row().Key("key-row-"+name).Style(style.Padding(4, 0, 4, 0), style.Gap(8), style.Align(style.Center), style.AlignSelf(style.Stretch)).Children(func() {
+				ui.Column().Style(style.Gap(2), style.Grow(1), style.MinWidth(0)).Children(func() {
+					ui.Text(name).Style(style.Font(macPlanetFont), style.FontWeight(600), style.FontSize(12.5), style.TextColor(pal.ink))
+					ui.Text(k.ID).Style(style.Font(macPlanetFont), style.FontSize(11), style.TextColor(pal.muted))
 				})
-				if macSecondaryButton(c, "key-exp-"+name, a.t("common.export"), pal) {
+				// Kubo reserves "self" for the node identity. It cannot be exported.
+				if name == "self" {
+					return
+				}
+				macSecondaryButton("key-exp-"+name, a.t("common.export"), pal).OnClick(a.action(func() {
 					if path, err := a.backend.ExportIPNSKey(context.Background(), name); err != nil {
 						m.err = err.Error()
 					} else if path != "" {
 						m.err = ""
 						m.msg = a.tf("tools.keys.exportedMsg", path)
 					}
-				}
+				}))
 			})
 		}
 	})
 }
 
-func (a *App) viewToolsKeyImportSheet(c *ui.Context) {
+func (a *App) viewToolsKeyImportSheet() {
 	pal := a.pal
 	m := &a.toolsModal
-	if macSheet(c, &m.keyModalOpen, macSheetProps{
+	a.macSheet(&m.keyModalOpen, macSheetProps{
+		Form:         []string{},
 		Title:        a.t("settings.keys.modalTitle"),
 		Width:        440,
 		PrimaryText:  a.t("tools.keys.importBtn"),
 		CancelText:   a.t("common.cancel"),
 		CloseTooltip: a.t("common.close"),
 	}, pal, func() {
-		macInsetCard(c, pal, func() {
-			macField(c, a.t("tools.keys.importPlaceholder"), "", pal, func() {
-				ui.TextInput(c.Key("key-imp-name"), &m.importKeyName).Placeholder(a.t("tools.keys.importPlaceholder")).AutoFocus().AlignSelf(ui.Stretch)
+		macInsetCard(pal, func() {
+			macField(a.t("tools.keys.importPlaceholder"), "", pal, func() {
+				a.bindText(&m.importKeyName).initialInput().Placeholder(a.t("tools.keys.importPlaceholder")).Label(a.t("tools.keys.importPlaceholder")).Key("key-imp-name").Style(style.AlignSelf(style.Stretch))
 			})
 		})
-		if m.err != "" {
-			ui.Text(c, m.err).Font(macPlanetFont).FontSize(12).TextColor(pal.danger)
-		}
-	}) {
+		a.formError(&m.err)
+	}, func() {
 		name := strings.TrimSpace(m.importKeyName)
 		if name == "" {
 			m.err = a.t("tools.keys.nameRequired")
@@ -759,67 +762,65 @@ func (a *App) viewToolsKeyImportSheet(c *ui.Context) {
 			m.err = err.Error()
 			return
 		}
+		if id == "" {
+			return
+		}
 		m.importKeyName = ""
 		m.err = ""
 		m.msg = a.tf("tools.keys.importedMsg", id)
 		m.keyModalOpen = false
 		a.refreshToolsTab(toolsTabKeys)
-	}
+	})
 }
 
-func (a *App) viewToolsLogs(c *ui.Context) {
+func (a *App) viewToolsLogs() {
 	pal := a.pal
 	m := &a.toolsModal
+	query := a.bindText(&m.logSearch)
 	labels := logCategories
 	labels[0] = a.t("common.all")
-	ui.Row(c).Gap(8).AlignItems(ui.Center).Justify(ui.SpaceBetween).Wrap().AlignSelf(ui.Stretch).Children(func() {
-		ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
-			prev := m.logCatIdx
-			macSegmented(c, "log-cat", &m.logCatIdx, labels[:], pal)
-			if m.logCatIdx != prev {
+	ui.Row().Style(style.Gap(8), style.Align(style.Center), style.Justify(style.SpaceBetween), style.Wrap(true), style.AlignSelf(style.Stretch)).Children(func() {
+		ui.Row().Style(style.Gap(8), style.Align(style.Center)).Children(func() {
+			a.macSegmented("log-cat", &m.logCatIdx, labels[:], pal, func() {
 				a.refreshToolsTab(toolsTabLogs)
-			}
-			ui.Box(c).Width(180).Children(func() {
-				field.SearchBar(c.Key("log-filter-search"), &m.logSearch, field.SearchBarProps{
-					Placeholder: a.t("tools.logs.searchPlaceholder"),
-					Variant:     field.InputFilled,
-					Size:        theme.Small,
-				})
+			})
+			ui.Box().Style(style.Width(180)).Children(func() {
+				searchBar(query, a.t("tools.logs.searchPlaceholder"))
 			})
 		})
-		ui.Row(c).Gap(6).Children(func() {
-			if macSecondaryButton(c, "log-refresh", a.t("common.refresh"), pal) {
+		ui.Row().Style(style.Gap(6)).Children(func() {
+			macSecondaryButton("log-refresh", a.t("common.refresh"), pal).OnClick(a.action(func() {
 				a.refreshToolsTab(toolsTabLogs)
-			}
-			if macSecondaryButton(c, "log-clear", a.t("tools.logs.clearBtn"), pal) {
+			}))
+			macSecondaryButton("log-clear", a.t("tools.logs.clearBtn"), pal).OnClick(a.action(func() {
 				a.backend.ClearAppLogs(logCategories[m.logCatIdx])
 				a.refreshToolsTab(toolsTabLogs)
-			}
+			}))
 		})
 	})
-
-	q := strings.ToLower(strings.TrimSpace(m.logSearch))
-	var filtered []applog.Entry
-	for _, entry := range m.logs {
-		if q == "" ||
-			strings.Contains(strings.ToLower(entry.Message), q) ||
-			strings.Contains(strings.ToLower(entry.Category), q) ||
-			strings.Contains(strings.ToLower(entry.Time), q) {
-			filtered = append(filtered, entry)
+	ui.DynamicOn(query.Get, func(search string) {
+		q := strings.ToLower(strings.TrimSpace(search))
+		var filtered []applog.Entry
+		for _, entry := range m.logs {
+			if q == "" ||
+				strings.Contains(strings.ToLower(entry.Message), q) ||
+				strings.Contains(strings.ToLower(entry.Category), q) ||
+				strings.Contains(strings.ToLower(entry.Time), q) {
+				filtered = append(filtered, entry)
+			}
 		}
-	}
-
-	macInsetCard(c, pal, func() {
-		if len(m.logs) == 0 {
-			ui.Text(c, a.t("tools.logs.empty")).Font(macPlanetFont).FontSize(12).TextColor(pal.muted)
-			return
-		}
-		if len(filtered) == 0 {
-			ui.Text(c, a.t("tools.logs.noMatch")).Font(macPlanetFont).FontSize(12).TextColor(pal.muted)
-			return
-		}
-		for i, entry := range filtered {
-			ui.Text(c.Key(fmt.Sprintf("app-log-%d", i)), fmt.Sprintf("[%s] [%s] %s", entry.Time, entry.Category, entry.Message)).Font(macPlanetFont).FontSize(11.5).TextColor(pal.secondary)
-		}
+		macInsetCard(pal, func() {
+			if len(m.logs) == 0 {
+				ui.Text(a.t("tools.logs.empty")).Style(style.Font(macPlanetFont), style.FontSize(12), style.TextColor(pal.muted))
+				return
+			}
+			if len(filtered) == 0 {
+				ui.Text(a.t("tools.logs.noMatch")).Style(style.Font(macPlanetFont), style.FontSize(12), style.TextColor(pal.muted))
+				return
+			}
+			for i, entry := range filtered {
+				ui.Textf("[%s] [%s] %s", entry.Time, entry.Category, entry.Message).Key(fmt.Sprintf("app-log-%d", i)).Style(style.Font(macPlanetFont), style.FontSize(11.5), style.TextColor(pal.secondary))
+			}
+		})
 	})
 }

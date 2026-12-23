@@ -129,7 +129,7 @@ func (l *Library) ListIPNSKeys() ([]ipfs.KeyInfo, error) {
 }
 
 func (l *Library) ExportIPNSKey(ctx context.Context, name string) (string, error) {
-	dir, err := mygo.Dialog.Open(mygo.OpenDialogOptions{Parent: mygo.CallerWindow(ctx), Title: "选择导出 .key 的目录", Directory: true})
+	dir, err := l.choosePaths(mygo.OpenDialogOptions{Parent: mygo.CallerWindow(ctx), Title: "选择导出 .key 的目录", Directory: true})
 	if err != nil || len(dir) == 0 {
 		return "", err
 	}
@@ -151,7 +151,7 @@ func (l *Library) ExportIPNSKey(ctx context.Context, name string) (string, error
 }
 
 func (l *Library) ImportIPNSKey(ctx context.Context, name string) (string, error) {
-	paths, err := mygo.Dialog.Open(mygo.OpenDialogOptions{Parent: mygo.CallerWindow(ctx), Title: "选择要导入的 .key 文件"})
+	paths, err := l.choosePaths(mygo.OpenDialogOptions{Parent: mygo.CallerWindow(ctx), Title: "选择要导入的 .key 文件"})
 	if err != nil || len(paths) == 0 {
 		return "", err
 	}

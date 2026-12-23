@@ -12,6 +12,7 @@ import (
 	"windows/internal/ipfs"
 	"windows/internal/localapi"
 	"windows/internal/publicgateway"
+	"windows/internal/publisher"
 	"windows/internal/remoteworkspace"
 	"windows/internal/services"
 	"windows/internal/store"
@@ -20,6 +21,9 @@ import (
 
 // Library exposes the local authoring functions to the application window.
 type Library struct {
+	// Desktop shell operations are replaceable independently of the store.
+	pickPaths           func(mygo.OpenDialogOptions) ([]string, error)
+	revealUpdate        func(string)
 	once                sync.Once
 	store               *store.Store
 	err                 error
@@ -29,6 +33,7 @@ type Library struct {
 	feedSnapshots       sync.RWMutex
 	nodeMu              sync.RWMutex
 	node                *ipfs.Client
+	publishNode         publisher.Node
 	ipfsStarted         func()
 	provideMu           sync.Mutex
 	provideCtx          context.Context

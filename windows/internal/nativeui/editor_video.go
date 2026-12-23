@@ -2,9 +2,12 @@ package nativeui
 
 import (
 	"context"
+	"slices"
 	"strings"
 
-	"github.com/lobehub/lobe-mygo/pkg/lucide"
+	"github.com/egoist/mygo/ui/editor"
+
+	"windows/internal/lucide"
 	"windows/internal/store"
 )
 
@@ -30,7 +33,7 @@ type videoCompressionTask struct {
 }
 
 func (a *App) compressDraftVideo(name, preset, label string) {
-	if !a.pluginEnabledByID(videoCompressionPluginID) || a.videoCompression != nil {
+	if !a.pluginEnabledByID(videoCompressionPluginID) || a.videoCompression != nil || !a.ensureAttachmentDraft() {
 		return
 	}
 	ctx, cancel := context.WithCancel(a.taskContext())
@@ -84,8 +87,40 @@ func (a *App) finishVideoCompression() {
 		if err != nil {
 			a.setError(a.tf("status.compressErr", err.Error()))
 		} else {
+			if task.siteID == a.selectedSiteID {
+				a.reloadDrafts(task.siteID)
+				for _, d := range a.drafts {
+					if d.ID == task.draftID && d.ID == a.activeDraftID && a.editing {
+						a.applyCompressedVideo(d, task.name)
+						break
+					}
+				}
+			}
 			a.setStatus(a.tf("status.compressDone", task.name, task.label))
 		}
 	default:
+	}
+}
+
+func (a *App) applyCompressedVideo(d store.Draft, original string) {
+	a.setEditorAttachments(d)
+	if !slices.Contains(d.RemovedAttachments, original) {
+		return
+	}
+	i := slices.IndexFunc(d.Attachments, isVideoFilename)
+	if i < 0 {
+		return
+	}
+	// Apply only the changed destinations, retaining any typing while
+	// ffmpeg was running and the editor's selection and undo history.
+	var edits []editor.Edit
+	for _, r := range store.AttachmentLinkRanges(a.editorBuffer.String(), original) {
+		edits = append(edits, editor.Edit{Start: r.Start, End: r.Stop, Text: d.Attachments[i]})
+	}
+	if len(edits) != 0 {
+		a.editorBuffer.Edit(edits...)
+		if a.editorBuffer.String() == d.Content {
+			a.editorBuffer.MarkSaved()
+		}
 	}
 }

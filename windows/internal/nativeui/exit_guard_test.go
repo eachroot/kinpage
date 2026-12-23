@@ -20,11 +20,11 @@ func (b exitGuardBackend) SaveDraftWithTags(siteID, draftID, articleID, title, c
 	return b.fakeBackend.SaveDraftWithTags(siteID, draftID, articleID, title, content, tags)
 }
 
-func (b exitGuardBackend) SaveDraftWithSlug(siteID, draftID, articleID, title, content, tags, slug string) (store.Draft, error) {
+func (b exitGuardBackend) SaveEditorDraft(edit store.EditorDraft) (store.Draft, error) {
 	if b.failSave {
 		return store.Draft{}, errors.New("draft save failed")
 	}
-	return b.fakeBackend.SaveDraftWithSlug(siteID, draftID, articleID, title, content, tags, slug)
+	return b.fakeBackend.SaveEditorDraft(edit)
 }
 
 func TestRequestExitProtectsUnsavedEditor(t *testing.T) {
@@ -58,8 +58,43 @@ func TestRequestExitProtectsUnsavedEditor(t *testing.T) {
 			if exited != tc.wantExit || (len(backend.drafts) == 1) != tc.wantSaved {
 				t.Fatalf("exited=%v, saved drafts=%d", exited, len(backend.drafts))
 			}
+			if app.pendingNavAction != nil {
+				t.Error("closed sheet retained the exit callback")
+			}
 			if !tc.wantExit && (!app.isEditorDirty() || app.editorTitle != "正在编辑的标题") {
 				t.Fatal("draft changes were lost after staying in the editor")
+			}
+		})
+	}
+}
+
+func TestDismissUnsavedSheetCancelsNavigation(t *testing.T) {
+	for _, dismissal := range []string{"escape", "backdrop", "close"} {
+		t.Run(dismissal, func(t *testing.T) {
+			a := New(&fakeBackend{sites: []store.Site{{ID: "s", Name: "站点"}}})
+			t.Cleanup(a.Close)
+			a.startNewDraft("s")
+			tt := ui.NewTester(a.View, 1280, 820)
+			if err := tt.Focus(a.t("editor.titleLabel")); err != nil {
+				t.Fatal(err)
+			}
+			tt.Type("原稿")
+			exited := false
+			a.RequestExit(func() { exited = true })
+			tt.Frame()
+			switch dismissal {
+			case "escape":
+				tt.Key(0, ui.KeyEscape)
+			case "backdrop":
+				tt.ClickAt(ui.Point{X: 220, Y: 560})
+			case "close":
+				if err := tt.Click(a.t("common.close")); err != nil {
+					t.Fatal(err)
+				}
+			}
+			tt.Frame()
+			if exited || a.unsavedDialogOpen || a.pendingNavAction != nil || !a.isEditorDirty() {
+				t.Fatalf("exited=%t open=%t pending=%t dirty=%t", exited, a.unsavedDialogOpen, a.pendingNavAction != nil, a.isEditorDirty())
 			}
 		})
 	}

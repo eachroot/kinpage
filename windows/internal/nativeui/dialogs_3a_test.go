@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
+
 	"windows/internal/ipfs"
 	"windows/internal/offline"
 	"windows/internal/siteimage"
@@ -42,6 +43,7 @@ func TestNativeUISiteSettingsAndPublishModal(t *testing.T) {
 	}
 	app.siteSettings.name = "新站点名称"
 	app.siteSettings.author = "测试作者"
+	app.Refresh()
 	tt.Frame()
 	if err := tt.Click("保存站点设置"); err != nil {
 		t.Fatalf("failed to save basic site settings: %v", err)
@@ -64,6 +66,7 @@ func TestNativeUISiteSettingsAndPublishModal(t *testing.T) {
 		t.Fatalf("failed to switch to social tab: %v", err)
 	}
 	app.siteSettings.domain = "blog.example.com"
+	app.Refresh()
 	tt.Frame()
 	if err := tt.Click("保存站点设置"); err != nil {
 		t.Fatalf("failed to save profile: %v", err)
@@ -77,7 +80,7 @@ func TestNativeUISiteSettingsAndPublishModal(t *testing.T) {
 	if err := tt.Click("基本资料"); err != nil {
 		t.Fatalf("failed to switch to basic tab for remove: %v", err)
 	}
-	app.siteSettings.scroll.Y = 400
+	app.siteSettings.scroll.ScrollTo(0, 400)
 	tt.Frame()
 	if err := tt.Click("移入回收站"); err != nil {
 		t.Fatalf("failed to click remove site: %v", err)
@@ -158,7 +161,7 @@ func TestNativeUIIPFSStatusUpdatesAfterDeferredStartup(t *testing.T) {
 	if !ok {
 		t.Fatal("IPFS button missing after initial load")
 	}
-	tt.Move(button.X+button.W/2, button.Y+button.H/2)
+	tt.MoveTo(ui.Point{X: button.X + button.W/2, Y: button.Y + button.H/2})
 	tt.Advance(time.Second)
 	if !tt.HasText("IPFS 离线 · 查看 IPFS 节点状态") {
 		t.Fatal("the rail should show offline before the node starts")
@@ -168,9 +171,11 @@ func TestNativeUIIPFSStatusUpdatesAfterDeferredStartup(t *testing.T) {
 	app.SetBackgroundContext(t.Context(), func() { redraw <- struct{}{} })
 	backend.ipfsStatus = ipfs.KuboStatus{Running: true, Online: true, Peers: 12}
 	app.MarkIPFSStatusDirty()
+	app.Refresh()
 	tt.Frame()
 	select {
 	case <-redraw:
+		app.Refresh()
 		tt.Frame()
 	case <-time.After(2 * time.Second):
 		t.Fatal("the rail did not request a redraw after the node came online")
@@ -222,6 +227,7 @@ func TestNativeUIIPFSDisableSupersedesPendingStartupStatus(t *testing.T) {
 	}
 	app.MarkIPFSStatusDirty()
 	go func() {
+		app.Refresh()
 		tt.Frame()
 		close(frameDone)
 	}()
@@ -241,6 +247,7 @@ func TestNativeUIIPFSDisableSupersedesPendingStartupStatus(t *testing.T) {
 	close(releaseStatus)
 	select {
 	case <-redraw:
+		app.Refresh()
 		tt.Frame()
 	case <-time.After(5 * time.Second):
 		t.Fatal("the delayed status query did not finish")
@@ -305,6 +312,7 @@ func TestNativeUIIPFSOfflineAndFoldersModals(t *testing.T) {
 		t.Fatalf("failed to open add folder secondary modal: %v", err)
 	}
 	app.foldersModal.newName = "图库"
+	app.Refresh()
 	tt.Frame()
 	if err := tt.Click("添加"); err != nil {
 		t.Fatalf("failed to submit add folder modal: %v", err)

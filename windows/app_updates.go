@@ -233,6 +233,10 @@ func (l *Library) RevealDownloadedUpdate() error {
 	if e = updates.VerifyDownloaded(l.downloadedUpdate, *l.checkedUpdate); e != nil {
 		return e
 	}
-	mygo.Shell.ShowItemInFolder(l.downloadedUpdate)
+	if l.revealUpdate != nil {
+		l.revealUpdate(l.downloadedUpdate)
+	} else {
+		mygo.Shell.ShowItemInFolder(l.downloadedUpdate)
+	}
 	return nil
 }

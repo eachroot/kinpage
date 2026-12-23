@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
+
 	"windows/internal/updates"
 )
 
@@ -62,6 +63,7 @@ func TestStartupUpdateCheckHonorsOptInWithoutBlockingFrame(t *testing.T) {
 		tester := ui.NewTester(app.View, 1280, 820)
 		complete := monitorSubscriptionTasks(t, app, tester)
 		app.CheckUpdatesOnStartup()
+		app.Refresh()
 		tester.Frame()
 		if !auto {
 			if app.updateSettings.operation != nil {

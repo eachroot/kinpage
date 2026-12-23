@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
+
 	"windows/internal/store"
 )
 
@@ -105,7 +106,7 @@ func TestWritingDeskDarkroomHoverRevealForArticleAndDraft(t *testing.T) {
 			app := New(backend)
 			tt := ui.NewTester(app.View, 1360, 860)
 			tt.SetDark(dark)
-			tt.Move(4, 4)
+			tt.MoveTo(ui.Point{X: 4, Y: 4})
 			tt.Frame()
 			restImg := tt.Image()
 
@@ -114,7 +115,7 @@ func TestWritingDeskDarkroomHoverRevealForArticleAndDraft(t *testing.T) {
 				if !ok {
 					t.Fatalf("could not find card %q on Writing Desk", target)
 				}
-				tt.Move(rect.X+rect.W/2, rect.Y+rect.H/2)
+				tt.MoveTo(ui.Point{X: rect.X + rect.W/2, Y: rect.Y + rect.H/2})
 				tt.Frame()
 				tt.Advance(320 * time.Millisecond)
 				tt.Frame()
@@ -124,7 +125,7 @@ func TestWritingDeskDarkroomHoverRevealForArticleAndDraft(t *testing.T) {
 					t.Fatalf("expected darkroom cover reveal to visibly update top region of %q (dark=%v), only %d sampled pixels changed", target, dark, changed)
 				}
 
-				tt.Move(4, 4)
+				tt.MoveTo(ui.Point{X: 4, Y: 4})
 				tt.Frame()
 				tt.Advance(300 * time.Millisecond)
 				tt.Frame()
@@ -179,7 +180,7 @@ func TestWritingDeskCardTitleMarqueeRepeatsAndRestarts(t *testing.T) {
 
 	app := New(backend)
 	tt := ui.NewTester(app.View, 1360, 860)
-	tt.Move(4, 4)
+	tt.MoveTo(ui.Point{X: 4, Y: 4})
 	tt.Frame()
 
 	rect, ok := tt.Find(longTitle)
@@ -188,7 +189,7 @@ func TestWritingDeskCardTitleMarqueeRepeatsAndRestarts(t *testing.T) {
 	}
 
 	// First hover: should scroll title horizontally after lead pause.
-	tt.Move(rect.X+rect.W/2, rect.Y+rect.H/2)
+	tt.MoveTo(ui.Point{X: rect.X + rect.W/2, Y: rect.Y + rect.H/2})
 	tt.Frame()
 	startImg1 := tt.Image()
 	tt.Advance(900 * time.Millisecond)
@@ -199,12 +200,12 @@ func TestWritingDeskCardTitleMarqueeRepeatsAndRestarts(t *testing.T) {
 	}
 
 	// Leave card, wait, then hover a second time: must restart and scroll again.
-	tt.Move(4, 4)
+	tt.MoveTo(ui.Point{X: 4, Y: 4})
 	tt.Frame()
 	tt.Advance(200 * time.Millisecond)
 	tt.Frame()
 
-	tt.Move(rect.X+rect.W/2, rect.Y+rect.H/2)
+	tt.MoveTo(ui.Point{X: rect.X + rect.W/2, Y: rect.Y + rect.H/2})
 	tt.Frame()
 	startImg2 := tt.Image()
 	tt.Advance(900 * time.Millisecond)

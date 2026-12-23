@@ -3,8 +3,10 @@ package nativeui
 import (
 	"strings"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
-	"github.com/lobehub/lobe-mygo/pkg/lucide"
+
+	"windows/internal/lucide"
 	"windows/internal/services"
 )
 
@@ -26,11 +28,11 @@ func (a *App) registerTipCreatorPlugin() {
 	})
 }
 
-func (a *App) viewToolsTip(c *ui.Context) {
+func (a *App) viewToolsTip() {
 	pal := a.pal
-	if settingsEmptyState(c, "settings-tip-open", lucide.Heart(), a.t("settings.tip.desc"), a.t("settings.tip.openBtn"), pal) {
+	settingsEmptyState("settings-tip-open", lucide.Heart(), a.t("settings.tip.desc"), a.t("settings.tip.openBtn"), pal).OnClick(a.action(func() {
 		a.openPlugin(tipCreatorPluginID)
-	}
+	}))
 }
 
 func (a *App) openTipModal(recipient string) {
@@ -45,40 +47,47 @@ func (a *App) openTipModal(recipient string) {
 	a.tipModalOpen = true
 }
 
-func (a *App) viewTipCreatorSheet(c *ui.Context) {
+func (a *App) viewTipCreatorSheet() {
 	pal := a.pal
-	if macSheet(c, &a.tipModalOpen, macSheetProps{
+	a.macSheet(&a.tipModalOpen, macSheetProps{
+		Form:         []string{},
 		Title:        a.t("dialog.tip.title"),
 		Width:        460,
 		PrimaryText:  a.t("dialog.tip.primary"),
 		CancelText:   a.t("common.cancel"),
 		CloseTooltip: a.t("common.close"),
 	}, pal, func() {
-		macInsetCard(c, pal, func() {
-			macField(c, a.t("dialog.tip.recipientField"), "", pal, func() {
-				ui.TextInput(c.Key("tip-recipient"), &a.tipRecipient).Placeholder(a.t("dialog.tip.recipientPlaceholder")).Label(a.t("dialog.tip.recipientLabel")).AlignSelf(ui.Stretch)
+		clearError := func() {
+			if a.tipErr != "" {
+				a.tipErr = ""
+				a.Refresh()
+			}
+		}
+		recipient := a.bindText(&a.tipRecipient, clearError)
+		amount := a.bindText(&a.tipAmount, clearError)
+		macInsetCard(pal, func() {
+			macField(a.t("dialog.tip.recipientField"), "", pal, func() {
+				recipient.input().Placeholder(a.t("dialog.tip.recipientPlaceholder")).Key("tip-recipient").Label(a.t("dialog.tip.recipientLabel")).Style(s.AlignSelf(s.Stretch))
 			})
-			macField(c, a.t("dialog.tip.amountField"), "", pal, func() {
-				ui.Row(c).Gap(6).AlignItems(ui.Center).AlignSelf(ui.Stretch).Children(func() {
-					ui.Box(c).Grow(1).MinWidth(0).Children(func() {
-						ui.TextInput(c.Key("tip-amount"), &a.tipAmount).Placeholder("0.005").Label(a.t("dialog.tip.amountLabel")).AlignSelf(ui.Stretch)
+			macField(a.t("dialog.tip.amountField"), "", pal, func() {
+				ui.Row().Style(s.Gap(6), s.Align(s.Center), s.AlignSelf(s.Stretch)).Children(func() {
+					ui.Box().Style(s.Grow(1), s.MinWidth(0)).Children(func() {
+						amount.input().Placeholder("0.005").Key("tip-amount").Label(a.t("dialog.tip.amountLabel")).Style(s.AlignSelf(s.Stretch))
 					})
 					for _, preset := range []string{"0.001", "0.005", "0.01"} {
 						p := preset
-						if macSecondaryButton(c, "tip-preset-"+p, p+" ETH", pal) {
-							a.tipAmount = p
-						}
+						macSecondaryButton("tip-preset-"+p, p+" ETH", pal).OnClick(func() { amount.Set(p) })
 					}
 				})
 			})
 		})
-		if uri, err := services.BuildTipPaymentURI(a.tipRecipient, a.tipAmount); err == nil {
-			ui.Text(c, "EIP-681: "+uri).Font(macPlanetFont).FontSize(11).TextColor(pal.muted).MaxLines(2).Ellipsis("…")
-		}
-		if a.tipErr != "" {
-			ui.Text(c, a.tipErr).Font(macPlanetFont).FontSize(12).TextColor(pal.danger)
-		}
-	}) {
+		ui.Dynamic(func() {
+			if uri, err := services.BuildTipPaymentURI(recipient.Get(), amount.Get()); err == nil {
+				ui.Text("EIP-681: "+uri).Style(s.Font(macPlanetFont), s.FontSize(11), s.TextColor(pal.muted), s.MaxLines(2), s.Ellipsis("…"))
+			}
+		})
+		a.formError(&a.tipErr)
+	}, func() {
 		uri, err := services.BuildTipPaymentURI(a.tipRecipient, a.tipAmount)
 		if err != nil {
 			a.tipErr = err.Error()
@@ -92,5 +101,5 @@ func (a *App) viewTipCreatorSheet(c *ui.Context) {
 		}
 		a.tipModalOpen = false
 		a.setStatus(a.tf("status.tipOpened", a.tipRecipient))
-	}
+	})
 }

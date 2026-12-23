@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
+
 	"windows/internal/feeds"
 	"windows/internal/store"
 )
@@ -89,6 +90,7 @@ func TestNativeUIMacOSContextMenusAndFilters(t *testing.T) {
 		t.Fatal("expected site settings to open from sidebar context menu")
 	}
 	app.siteSettings.open = false
+	app.Refresh()
 	tt.Frame()
 
 	// Select site and test filter menu -> 独立页面.

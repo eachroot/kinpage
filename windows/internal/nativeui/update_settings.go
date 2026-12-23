@@ -4,7 +4,9 @@ import (
 	"context"
 	"strings"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+
 	"windows/internal/updates"
 )
 
@@ -130,93 +132,93 @@ func (a *App) openUpdateConfig() {
 	m.configOpen = true
 }
 
-func (a *App) viewUpdateSettingsCard(c *ui.Context) {
+func (a *App) viewUpdateSettingsCard() {
 	if a.backend == nil {
 		return
 	}
 	a.loadUpdateSettings()
 	m, pal := &a.updateSettings, a.pal
-	macHighlightCard(c, pal, a.toolsModal.highlightID == "global-update", func() {
-		ui.Column(c).Gap(6).AlignSelf(ui.Stretch).Children(func() {
-			ui.Text(c, a.t("update.title")).Font(macPlanetFont).FontSize(13).FontWeight(600).TextColor(pal.prefsInk)
+	macHighlightCard(pal, a.toolsModal.highlightID == "global-update", func() {
+		ui.Column().Style(s.Gap(6), s.AlignSelf(s.Stretch)).Children(func() {
+			ui.Text(a.t("update.title")).Style(s.Font(macPlanetFont), s.FontSize(13), s.FontWeight(600), s.TextColor(pal.prefsInk))
 			if m.info.CurrentVersion != "" {
-				ui.Text(c, a.tf("update.version", m.info.CurrentVersion)).Font(macPlanetFont).FontSize(11.5).TextColor(pal.prefsMuted)
+				ui.Text(a.tf("update.version", m.info.CurrentVersion)).Style(s.Font(macPlanetFont), s.FontSize(11.5), s.TextColor(pal.prefsMuted))
 			}
 			if m.operation != nil {
 				progress := a.t("update.checking")
 				if m.operation.download {
 					progress = a.t("update.downloading")
 				}
-				ui.Text(c, progress).Font(macPlanetFont).FontSize(12).TextColor(pal.muted)
+				ui.Text(progress).Style(s.Font(macPlanetFont), s.FontSize(12), s.TextColor(pal.muted))
 			} else if m.opErr != "" {
-				ui.Text(c, m.opErr).Font(macPlanetFont).FontSize(12).TextColor(pal.danger)
+				ui.Text(m.opErr).Style(s.Font(macPlanetFont), s.FontSize(12), s.TextColor(pal.danger))
 			} else if m.downloaded {
-				ui.Text(c, a.t("update.downloaded")).Font(macPlanetFont).FontSize(12).TextColor(pal.prefsMuted)
+				ui.Text(a.t("update.downloaded")).Style(s.Font(macPlanetFont), s.FontSize(12), s.TextColor(pal.prefsMuted))
 			} else if m.check != nil {
 				status := a.t("update.current")
 				if m.check.Available {
 					status = a.tf("update.available", m.check.Version)
 				}
-				ui.Text(c, status).Font(macPlanetFont).FontSize(12).TextColor(pal.prefsMuted)
+				ui.Text(status).Style(s.Font(macPlanetFont), s.FontSize(12), s.TextColor(pal.prefsMuted))
 			} else if !m.info.Configured {
-				ui.Text(c, a.t("update.noSource")).Font(macPlanetFont).FontSize(12).TextColor(pal.prefsMuted)
+				ui.Text(a.t("update.noSource")).Style(s.Font(macPlanetFont), s.FontSize(12), s.TextColor(pal.prefsMuted))
 			}
-			ui.Row(c).Gap(8).Wrap().Children(func() {
+			ui.Row().Style(s.Gap(8), s.Wrap(true)).Children(func() {
 				if m.operation != nil {
-					if macSecondaryButton(c, "cancel-update", a.t("common.cancel"), pal) {
+					macSecondaryButton("cancel-update", a.t("common.cancel"), pal).OnClick(a.action(func() {
 						m.operation.cancel()
 						a.backend.CancelUpdateOperation()
 						m.operation = nil
 						m.check = nil
-					}
+					}))
 					return
 				}
-				if macSecondaryButton(c, "check-update", a.t("update.check"), pal) {
+				macSecondaryButton("check-update", a.t("update.check"), pal).OnClick(a.action(func() {
 					if m.info.Configured {
 						a.startUpdateOperation(false, false)
 					} else {
 						a.openUpdateConfig()
 					}
-				}
-				if macSecondaryButton(c, "configure-update", a.t("update.configure"), pal) {
+				}))
+				macSecondaryButton("configure-update", a.t("update.configure"), pal).OnClick(a.action(func() {
 					a.openUpdateConfig()
-				}
+				}))
 				if m.downloaded {
-					if macSecondaryButton(c, "show-update", a.t("update.reveal"), pal) {
+					macSecondaryButton("show-update", a.t("update.reveal"), pal).OnClick(a.action(func() {
 						if err := a.backend.RevealDownloadedUpdate(); err != nil {
 							m.opErr = err.Error()
 						}
-					}
-				} else if m.check != nil && m.check.Available &&
-					macPrimaryButtonSmall(c, "download-update", a.t("update.download"), pal) {
-					a.startUpdateOperation(true, false)
+					}))
+				} else if m.check != nil && m.check.Available {
+					macPrimaryButtonSmall("download-update", a.t("update.download"), pal).OnClick(a.action(func() {
+						a.startUpdateOperation(true, false)
+					}))
 				}
 			})
 		})
 	})
 }
 
-func (a *App) viewUpdateConfigSheet(c *ui.Context) {
+func (a *App) viewUpdateConfigSheet() {
 	m, pal := &a.updateSettings, a.pal
-	if macSheet(c, &m.configOpen, macSheetProps{
+	a.macSheet(&m.configOpen, macSheetProps{
+		Form:         []string{},
 		Title:        a.t("update.configure"),
 		Width:        500,
 		PrimaryText:  a.t("update.save"),
 		CancelText:   a.t("common.cancel"),
 		CloseTooltip: a.t("common.close"),
 	}, pal, func() {
-		ui.Text(c, a.t("update.trustHint")).Font(macPlanetFont).FontSize(12).TextColor(pal.muted)
-		macField(c, a.t("update.feed"), "", pal, func() {
-			ui.TextInput(c.Key("update-feed"), &m.feedURL).Label(a.t("update.feed")).AlignSelf(ui.Stretch)
+		ui.Text(a.t("update.trustHint")).Style(s.Font(macPlanetFont), s.FontSize(12), s.TextColor(pal.muted))
+		macField(a.t("update.feed"), "", pal, func() {
+			a.bindText(&m.feedURL).input().Key("update-feed").Label(a.t("update.feed")).Style(s.AlignSelf(s.Stretch))
 		})
-		macField(c, a.t("update.publicKey"), "", pal, func() {
-			ui.TextInput(c.Key("update-key"), &m.key).Label(a.t("update.publicKey")).AlignSelf(ui.Stretch)
+		macField(a.t("update.publicKey"), "", pal, func() {
+			a.bindText(&m.key).input().Key("update-key").Label(a.t("update.publicKey")).Style(s.AlignSelf(s.Stretch))
 		})
-		ui.Checkbox(c.Key("update-on-start"), &m.auto, a.t("update.autoCheck"))
-		if m.configErr != "" {
-			ui.Text(c, m.configErr).Font(macPlanetFont).FontSize(12).TextColor(pal.danger)
-		}
-	}) {
+		ui.Checkbox(bindValue(&m.auto, a.Refresh), a.t("update.autoCheck")).Key("update-on-start")
+		a.formError(&m.configErr)
+	}, func() {
 		info, err := a.backend.SaveUpdateSettings(strings.TrimSpace(m.feedURL), strings.TrimSpace(m.key), m.auto)
 		if err != nil {
 			m.configErr = err.Error()
@@ -224,5 +226,5 @@ func (a *App) viewUpdateConfigSheet(c *ui.Context) {
 		}
 		m.info, m.check, m.downloaded, m.opErr = info, nil, false, ""
 		m.configOpen = false
-	}
+	})
 }

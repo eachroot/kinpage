@@ -12,6 +12,7 @@ import (
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
 	"github.com/egoist/mygo/ui/markdown"
+
 	"windows/internal/desktoppet"
 	"windows/internal/store"
 	"windows/resources"
@@ -48,16 +49,22 @@ const (
 
 // App holds the UI state for the MyGo Native UI shell and editor.
 type App struct {
-	backend         Backend
-	plugins         []nativePlugin
-	enabledPlugins  []string
-	disabledPlugins []string
-	activePlugin    string
-	ideaInbox       ideaInboxState
-
-	mode           viewMode
-	selectedSiteID string
-
+	revision          *ui.Signal[uint64]
+	actionID          uint64
+	editorRefresh     *ui.Signal[uint64]
+	composing         *ui.Signal[*textField]
+	pointerHeld       *ui.Signal[bool]
+	editorFocus       *ui.Signal[string]
+	textFields        map[*string]*textField
+	dialogs           dialogStack
+	backend           Backend
+	plugins           []nativePlugin
+	enabledPlugins    []string
+	disabledPlugins   []string
+	activePlugin      string
+	ideaInbox         ideaInboxState
+	mode              viewMode
+	selectedSiteID    string
 	dashboard         store.DashboardSnapshot
 	activity          []store.DailyActivity
 	sites             []store.Site
@@ -69,59 +76,65 @@ type App struct {
 	subList           *subscriptionList
 	subReader         *subscriptionReader
 	sortedSubs        []store.Subscription
-	subScroll         ui.ListState
+	subScroll         *ui.ScrollState
 	articleExcerpts   map[string]string
 	articleWordCounts map[string]int
 	articleCovers     map[string]*ui.Bitmap
 	articleCoverNames map[string]string
 
 	// Reading / editing selection within the selected site.
-	editing              bool
-	activeDraftID        string
-	activeArticleID      string
-	selectedReadID       string
-	editorTitle          string
-	savedTitle           string
-	editorSlug           string
-	savedSlug            string
-	editorPaneMode       int
-	editorMetaOpen       bool
-	editorTags           map[string]string
-	editorTagsDirty      bool
-	newTagInput          string
-	editorAttachments    []string
-	editorHeroImage      string
-	editorState          *editor.State
-	videoCompression     *videoCompressionTask
-	editorBuffer         *editor.Buffer
-	editorInspiration    editorInspiration
-	markdownOpts         markdown.Options
-	previewScroll        ui.ScrollState
-	readerScroll         ui.ScrollState
-	readerOutlineOpen    bool
-	readerOutlineScroll  ui.ScrollState
-	readerOutlineArtID   string
-	readerDocument       *readerDocument
-	markdownDocuments    map[string]viewMarkdownDocument
-	markdownFrame        uint64
-	readerContentTopY    float32
-	readerContentTopSet  bool
-	readerHeadingOffsets []float32
-	dashboardScroll      ui.ScrollState
-	postsListScroll      ui.ScrollState
-	sidebarScroll        ui.ScrollState
-	postsPanelWidth      float32
-	sidebarWidth         float32
-	editorSplitRatio     float32
-	postSearchQuery      string
-	listSearchOpen       bool
-	listFilter           listFilterKind
-	starTypeFilter       int // -1 = all star types, 0..5 = specific store.StarType
-	archivedExpanded     bool
+	editing           bool
+	activeDraftID     string
+	activeArticleID   string
+	editBaseModified  time.Time
+	selectedReadID    string
+	editorTitle       string
+	savedTitle        string
+	editorSlug        string
+	savedSlug         string
+	editorPaneMode    int
+	editorMetaOpen    bool
+	editorTags        map[string]string
+	editorTagsDirty   bool
+	newTagInput       string
+	editorAttachments []string
+	editorHeroImage   string
+	editorState       *editor.State
+	videoCompression  *videoCompressionTask
+	editorBuffer      *editor.Buffer
+	editorInspiration editorInspiration
+
+	markdownOpts        markdown.Options
+	previewScroll       *ui.ScrollState
+	readerScroll        *ui.ScrollState
+	readerOutlineOpen   bool
+	readerOutlineScroll *ui.ScrollState
+
+	readerDocument         *readerDocument
+	markdownDocuments      map[string]viewMarkdownDocument
+	codeBlocks             map[string]*mounted[map[int]*codeBlockState]
+	panelScrolls           map[scrollKey]*mounted[*ui.ScrollState]
+	marqueeStarts          map[string]*mounted[*time.Time]
+	markdownFrame          uint64
+	readerContent          ui.Element
+	readerHeadingAnchors   []ui.Element
+	dashboardScroll        *ui.ScrollState
+	postsListScroll        *ui.ScrollState
+	sidebarScroll          *ui.ScrollState
+	postsPanelWidth        float32
+	sidebarWidth           float32
+	sidebarSize, postsSize *ui.Signal[float32]
+	editorSplitRatio       float32
+	postSearchQuery        string
+	listSearchOpen         bool
+	listFilter             listFilterKind
+	starTypeFilter         int // -1 = all star types, 0..5 = specific store.StarType
+	archivedExpanded       bool
 
 	// Unsaved draft navigation guard.
 	unsavedDialogOpen bool
-	pendingNavAction  func()
+	pendingNavAction  func(discard bool)
+	confirmation      confirmationState
 
 	// Create-site modal state.
 	createSiteOpen  bool
@@ -172,32 +185,30 @@ type App struct {
 	composePickerOpen   bool
 	badgeWallOpen       bool
 	badgeWallWasOpen    bool
-	badgeWallTrigger    ui.Handle
+	badgeWallTrigger    ui.Element
 	badgeShowcaseIdx    int
 	badgeSpinY          float32
 	badgeSpinX          float32
 	badgeSpinDragging   bool
-	badgeSpinJump       bool
-	yearReviewOpen      bool
-	yearReviewScroll    ui.ScrollState
-	ttsRun              uint64
-	ttsTitle            string
-	cardMarqueeRun      map[string]uint64
-	cardMarqueePrev     map[string]bool
-	badgesHidden        bool
-	badgePositions      map[string]ui.Point
-	badgeDragOffsets    map[string]*ui.Point
-	badgeZOrder         []string
-	badgeDraggingID     string
-	calendarLayoutDate  string
-	calendarLayoutID    int
-	calendarStyleID     int
+
+	yearReviewOpen   bool
+	yearReviewScroll *ui.ScrollState
+
+	ttsTitle string
+
+	badgesHidden       bool
+	badgePositions     map[string]ui.Point
+	badgeDragOffsets   map[string]*ui.Point
+	badgeZOrder        []string
+	badgeDraggingID    string
+	calendarLayoutDate string
+	calendarLayoutID   int
+	calendarStyleID    int
 
 	// Background operations.
-	backgroundContext context.Context
-	invalidateWindow  func()
-	ipfsStatusDirty   atomic.Bool
-
+	backgroundContext  context.Context
+	invalidateWindow   func()
+	ipfsStatusDirty    atomic.Bool
 	subscriptionsDirty atomic.Bool
 	subscriptionTask   *subscriptionTask
 	publicationJobs    []store.PublishJob
@@ -212,7 +223,7 @@ type App struct {
 	selectedSubItemSubURL string
 	selectedSubItemKey    string
 	subSearchQuery        string
-	subReaderScroll       ui.ScrollState
+	subReaderScroll       *ui.ScrollState
 	followModalOpen       bool
 	followAddress         string
 	followErr             string
@@ -283,17 +294,17 @@ type App struct {
 	appIconPreviews     map[resources.AppIcon]*ui.Bitmap
 	applyAppIcon        func(resources.AppIcon) error
 	applyShortcut       func(resources.AppIcon, bool) (bool, error)
-
-	desktopPetPrefs    desktopPetPrefs
-	desktopPet         *desktoppet.Window
-	desktopPetAnchor   uintptr
-	onDesktopPetChange func()
+	desktopPetPrefs     desktopPetPrefs
+	desktopPet          *desktoppet.Window
+	desktopPetAnchor    uintptr
+	onDesktopPetChange  func()
 
 	// Feedback status (dispatched as non-blocking macOS bottom-right toasts).
 	statusText       string
 	statusIsErr      bool
 	statusIsInfo     bool
 	statusSeq        int
+	statusUpdates    *ui.Signal[int]
 	shownStatusSeq   int
 	loaded           bool
 	loadingInitial   bool
@@ -318,14 +329,23 @@ func newApp(backend Backend) *App {
 	buf := editor.NewBuffer("")
 	buf.SetLanguage(editor.LanguageFor("post.md"))
 	a := &App{
-		backend:        backend,
-		mode:           viewOverview,
-		editorPaneMode: editorPaneWrite,
-		editorTags:     map[string]string{},
-		editorBuffer:   buf,
+		subScroll:           ui.NewScrollState(),
+		previewScroll:       ui.NewScrollState(),
+		readerScroll:        ui.NewScrollState(),
+		readerOutlineScroll: ui.NewScrollState(),
+		dashboardScroll:     ui.NewScrollState(),
+		postsListScroll:     ui.NewScrollState(),
+		sidebarScroll:       ui.NewScrollState(),
+		yearReviewScroll:    ui.NewScrollState(),
+		subReaderScroll:     ui.NewScrollState(),
+		backend:             backend,
+		mode:                viewOverview,
+		editorPaneMode:      editorPaneWrite,
+		editorTags:          map[string]string{},
+		editorBuffer:        buf,
 		editorState: &editor.State{
 			Buffer:         buf,
-			Font:           ui.Font{Family: macPlanetFont, Size: 15},
+			Font:           editor.Font{Family: macPlanetFont, Size: 15},
 			LineHeight:     1.8,
 			SoftWrap:       true,
 			LineNumbers:    editor.LineNumbersOff,
@@ -345,9 +365,11 @@ func newApp(backend Backend) *App {
 		imgLoader:        newImageLoader(),
 		locale:           LocaleZhCN,
 	}
-	a.editorState.OnInput = func(event ui.InputEvent) bool {
-		if event.Kind == ui.InputPointerDown {
-			a.editorInspiration.phase = inspirationClosed
+	a.editorInspiration.phase = ui.NewSignal(inspirationClosed)
+	a.editorInspiration.promptKey = ui.NewSignal("")
+	a.editorState.OnInput = func(event editor.InputEvent) bool {
+		if event.Kind == editor.InputPointerDown {
+			a.editorInspiration.phase.Set(inspirationClosed)
 		}
 		return false
 	}
@@ -440,7 +462,7 @@ func (a *App) toggleSpeak(title, body string) {
 		a.setError(a.tf("status.speakErr", err.Error()))
 		return
 	}
-	a.ttsRun++
+
 	a.ttsTitle = title
 	a.setInfoStatus(a.t("status.speaking"))
 }
@@ -484,6 +506,16 @@ func (a *App) reloadDrafts(siteID string) {
 		return
 	}
 	a.drafts = drafts
+	// A different entry point can detach the current draft. Only reconcile
+	// ownership and files here, keeping unsaved text, tags and undo history.
+	if a.editing && a.selectedSiteID == siteID && a.activeDraftID != "" && a.activeArticleID != "" {
+		for _, d := range drafts {
+			if d.ID == a.activeDraftID && d.ArticleID == "" {
+				a.setEditorAttachments(d)
+				break
+			}
+		}
+	}
 }
 
 func (a *App) refreshDashboardExcerpts() {
@@ -492,7 +524,6 @@ func (a *App) refreshDashboardExcerpts() {
 	wordCounts := make(map[string]int, capHint)
 	covers := make(map[string]*ui.Bitmap, capHint)
 	coverNames := make(map[string]string, capHint)
-
 	resolveCover := func(cacheKey, siteID, articleID, draftID, heroImage, content string, attachments []string) {
 		hero := strings.TrimSpace(heroImage)
 		if hero == "" {
@@ -519,7 +550,6 @@ func (a *App) refreshDashboardExcerpts() {
 		covers[cacheKey] = bmp
 		coverNames[cacheKey] = hero
 	}
-
 	recentArticles := make(map[string]bool, len(a.dashboard.RecentArticles))
 	for _, entry := range a.dashboard.RecentArticles {
 		recentArticles["art:"+entry.SiteID+":"+entry.ID] = true
@@ -612,21 +642,28 @@ func (a *App) setStatus(msg string) {
 	a.statusText = msg
 	a.statusIsErr = false
 	a.statusIsInfo = false
-	a.statusSeq++
+	a.notifyStatus()
 }
 
 func (a *App) setInfoStatus(msg string) {
 	a.statusText = msg
 	a.statusIsErr = false
 	a.statusIsInfo = true
-	a.statusSeq++
+	a.notifyStatus()
 }
 
 func (a *App) setError(msg string) {
 	a.statusText = msg
 	a.statusIsErr = true
 	a.statusIsInfo = false
+	a.notifyStatus()
+}
+
+func (a *App) notifyStatus() {
 	a.statusSeq++
+	if a.statusUpdates != nil {
+		a.statusUpdates.Set(a.statusSeq)
+	}
 }
 
 func (a *App) clearStatus() {
@@ -650,7 +687,7 @@ func (a *App) selectSite(siteID string) {
 	a.selectedSiteID = siteID
 	a.editing = false
 	a.activeDraftID = ""
-	a.activeArticleID = ""
+	a.clearArticleBinding()
 	a.selectedReadID = ""
 	a.postSearchQuery = ""
 	a.listSearchOpen = false
@@ -677,9 +714,21 @@ func (a *App) startNewDraft(siteID string) {
 		a.selectedSiteID = siteID
 		a.loadSiteItems(siteID)
 	}
+	a.resetEditor()
 	a.editing = true
-	a.activeDraftID = ""
+	a.setStatus(a.t("status.newDraft"))
+}
+
+func (a *App) clearArticleBinding() {
 	a.activeArticleID = ""
+	a.editBaseModified = time.Time{}
+}
+
+func (a *App) resetEditor() {
+	a.editing = false
+	a.editorMetaOpen = false
+	a.activeDraftID = ""
+	a.clearArticleBinding()
 	a.selectedReadID = ""
 	a.editorTitle = ""
 	a.savedTitle = ""
@@ -691,7 +740,6 @@ func (a *App) startNewDraft(siteID string) {
 	a.editorAttachments = nil
 	a.editorHeroImage = ""
 	a.editorBuffer.Reset("")
-	a.setStatus(a.t("status.newDraft"))
 }
 
 func (a *App) openDraft(d store.Draft) {
@@ -703,6 +751,10 @@ func (a *App) openDraft(d store.Draft) {
 	a.editing = true
 	a.activeDraftID = d.ID
 	a.activeArticleID = d.ArticleID
+	a.editBaseModified = time.Time{}
+	if d.BaseModified != nil {
+		a.editBaseModified = *d.BaseModified
+	}
 	a.selectedReadID = ""
 	a.editorTitle = d.Title
 	a.savedTitle = d.Title
@@ -711,8 +763,7 @@ func (a *App) openDraft(d store.Draft) {
 	a.editorTags = cloneTagsMap(d.Tags)
 	a.editorTagsDirty = false
 	a.newTagInput = ""
-	a.editorAttachments = append([]string(nil), d.Attachments...)
-	a.editorHeroImage = d.HeroImage
+	a.setEditorAttachments(d)
 	a.editorBuffer.Reset(d.Content)
 	a.clearStatus()
 }
@@ -735,9 +786,9 @@ func (a *App) openArticleForRead(siteID, articleID string) {
 	}
 	a.editing = false
 	a.activeDraftID = ""
-	a.activeArticleID = ""
+	a.clearArticleBinding()
 	a.selectedReadID = articleID
-	a.readerScroll.Y = 0
+	a.readerScroll.ScrollTo(0, 0)
 	a.clearStatus()
 }
 
@@ -752,6 +803,7 @@ func (a *App) openArticleForEdit(art store.Article) {
 	a.editing = true
 	a.activeDraftID = ""
 	a.activeArticleID = art.ID
+	a.editBaseModified = art.Modified
 	a.selectedReadID = ""
 	a.editorTitle = art.Title
 	a.savedTitle = art.Title
@@ -766,6 +818,25 @@ func (a *App) openArticleForEdit(art store.Article) {
 	a.setStatus(a.t("status.editingPublished"))
 }
 
+func (a *App) saveEditorDraft(content, tagsJSON string) (store.Draft, error) {
+	draft, err := a.backend.SaveEditorDraft(store.EditorDraft{
+		SiteID: a.selectedSiteID, DraftID: a.activeDraftID, ArticleID: a.activeArticleID,
+		BaseModified: a.editBaseModified, Title: a.editorTitle, Content: content,
+		TagsJSON: tagsJSON, Slug: a.editorSlug,
+	})
+	if err != nil {
+		return store.Draft{}, err
+	}
+	detached := a.activeArticleID != "" && draft.ArticleID == ""
+	a.activeDraftID, a.activeArticleID = draft.ID, draft.ArticleID
+	a.editorSlug, a.savedSlug = draft.Slug, draft.Slug
+	if detached {
+		a.loadSiteItems(a.selectedSiteID)
+	}
+	a.setEditorAttachments(draft)
+	return draft, nil
+}
+
 func (a *App) saveCurrentDraft() bool {
 	if !a.editing || a.selectedSiteID == "" || a.backend == nil {
 		return false
@@ -775,21 +846,14 @@ func (a *App) saveCurrentDraft() bool {
 		a.setError(a.tf("status.marshalTagsErr", err.Error()))
 		return false
 	}
-	content := a.editorBuffer.String()
-	draft, err := a.backend.SaveDraftWithSlug(a.selectedSiteID, a.activeDraftID, a.activeArticleID, a.editorTitle, content, tagsJSON, a.editorSlug)
+	draft, err := a.saveEditorDraft(a.editorBuffer.String(), tagsJSON)
 	if err != nil {
 		a.setError(a.tf("status.saveDraftErr", err.Error()))
 		return false
 	}
-	a.activeDraftID = draft.ID
-	a.activeArticleID = draft.ArticleID
 	a.savedTitle = draft.Title
-	a.editorSlug = draft.Slug
-	a.savedSlug = draft.Slug
 	a.editorTags = cloneTagsMap(draft.Tags)
 	a.editorTagsDirty = false
-	a.editorAttachments = append([]string(nil), draft.Attachments...)
-	a.editorHeroImage = draft.HeroImage
 	a.editorBuffer.MarkSaved()
 	i := slices.IndexFunc(a.drafts, func(item store.Draft) bool { return item.ID == draft.ID })
 	if i < 0 {
@@ -829,15 +893,10 @@ func (a *App) publishCurrentDraft() {
 	}
 	content := a.editorBuffer.String()
 	if a.activeDraftID == "" || strings.TrimSpace(a.editorSlug) != strings.TrimSpace(a.savedSlug) {
-		draft, err := a.backend.SaveDraftWithSlug(a.selectedSiteID, a.activeDraftID, a.activeArticleID, a.editorTitle, content, tagsJSON, a.editorSlug)
-		if err != nil {
+		if _, err := a.saveEditorDraft(content, tagsJSON); err != nil {
 			a.setError(a.tf("status.publishErr", err.Error()))
 			return
 		}
-		a.activeDraftID = draft.ID
-		a.activeArticleID = draft.ArticleID
-		a.editorSlug = draft.Slug
-		a.savedSlug = draft.Slug
 	}
 	art, err := a.backend.PublishDraftWithTags(a.selectedSiteID, a.activeDraftID, a.editorTitle, content, tagsJSON)
 	if err != nil {
@@ -847,7 +906,7 @@ func (a *App) publishCurrentDraft() {
 	a.cancelDraftVideoCompression(a.selectedSiteID, a.activeDraftID, "")
 	a.editing = false
 	a.activeDraftID = ""
-	a.activeArticleID = ""
+	a.clearArticleBinding()
 	a.editorSlug = ""
 	a.savedSlug = ""
 	a.selectedReadID = art.ID
@@ -862,18 +921,23 @@ func (a *App) publishCurrentDraft() {
 }
 
 func (a *App) deleteCurrentDraft() {
-	if !a.editing || a.selectedSiteID == "" || a.activeDraftID == "" || a.backend == nil {
+	if a.editing {
+		a.deleteDraft(a.selectedSiteID, a.activeDraftID)
+	}
+}
+
+func (a *App) deleteDraft(siteID, draftID string) {
+	if siteID == "" || draftID == "" || a.backend == nil {
 		return
 	}
-	if err := a.backend.DeleteDraft(a.selectedSiteID, a.activeDraftID); err != nil {
+	if err := a.backend.DeleteDraft(siteID, draftID); err != nil {
 		a.setError(a.tf("status.deleteDraftErr", err.Error()))
 		return
 	}
-	a.cancelDraftVideoCompression(a.selectedSiteID, a.activeDraftID, "")
-	a.editing = false
-	a.activeDraftID = ""
-	a.activeArticleID = ""
-	a.editorTagsDirty = false
+	a.cancelDraftVideoCompression(siteID, draftID, "")
+	if a.selectedSiteID == siteID && a.activeDraftID == draftID {
+		a.resetEditor()
+	}
 	a.Reload()
 	a.setStatus(a.t("status.draftDeleted"))
 }
@@ -906,12 +970,12 @@ func (a *App) anyModalOpen() bool {
 			return true
 		}
 	}
-	return a.createSiteOpen || a.composePickerOpen || a.badgeWallOpen || a.yearReviewOpen || a.articleSettingsOpen ||
+	return a.confirmation.open || a.createSiteOpen || a.composePickerOpen || a.badgeWallOpen || a.yearReviewOpen || a.articleSettingsOpen ||
 		a.moveArticleOpen || a.quickPostOpen || a.deleteArticleOpen || a.unsavedDialogOpen ||
 		a.followModalOpen || a.editSubOpen || a.unfollowOpen ||
 		a.searchModalOpen || a.relatedModalOpen ||
 		a.siteSettings.open || a.siteSettings.removeConfirm ||
-		a.publishModal.open || a.ipfsModal.open || a.offlineModal.open ||
+		a.publishModal.open || a.offlineModal.open ||
 		a.openIPFSResOpen || a.foldersModal.open || a.removedSites.open ||
 		a.toolsModal.open || a.templatePreview.open
 }

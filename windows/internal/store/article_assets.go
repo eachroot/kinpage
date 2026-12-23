@@ -5,6 +5,7 @@ import (
 	"net/url"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 )
@@ -81,7 +82,7 @@ func (s *Store) AddAttachmentWithMetadata(siteID, articleID, name string, durati
 	next := s.data
 	next.Articles = append([]Article{}, s.data.Articles...)
 	for i, article := range next.Articles {
-		if article.SiteID != siteID || article.ID != articleID {
+		if article.SiteID != siteID || article.ID != articleID || article.Removed {
 			continue
 		}
 		for _, existing := range article.Attachments {
@@ -128,7 +129,7 @@ func (s *Store) RemoveAttachment(siteID, articleID, name string) (Article, error
 	next := s.data
 	next.Articles = append([]Article{}, s.data.Articles...)
 	for i, article := range next.Articles {
-		if article.SiteID != siteID || article.ID != articleID {
+		if article.SiteID != siteID || article.ID != articleID || article.Removed {
 			continue
 		}
 		found := false
@@ -194,7 +195,7 @@ func (s *Store) SetHeroImage(siteID, articleID, name string) (Article, error) {
 	next := s.data
 	next.Articles = append([]Article{}, s.data.Articles...)
 	for i, article := range next.Articles {
-		if article.SiteID != siteID || article.ID != articleID {
+		if article.SiteID != siteID || article.ID != articleID || article.Removed {
 			continue
 		}
 		if name != "" {
@@ -283,8 +284,39 @@ func (s *Store) SetDraftHeroImage(siteID, draftID, name string) (Draft, error) {
 
 // ChangeDraftAttachment changes only the private draft metadata.
 func (s *Store) ChangeDraftAttachment(siteID, draftID, name string, add bool) (Draft, error) {
+	return s.changeDraftAttachment(siteID, draftID, name, add, "")
+}
+
+// ReplaceInheritedVideo registers the private copy and hides the original in
+// one write so a failed compression cannot leave the draft without its video.
+func (s *Store) ReplaceInheritedVideo(siteID, draftID, original, replacement string) (Draft, error) {
+	if mediaType(original) != "video" || mediaType(replacement) != "video" {
+		return Draft{}, errors.New("只能替换视频附件")
+	}
+	return s.changeDraftAttachment(siteID, draftID, replacement, true, original)
+}
+
+func (s *Store) changeDraftAttachment(siteID, draftID, name string, add bool, original string) (Draft, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	return s.changeDraftAttachmentLocked(siteID, draftID, name, add, original)
+}
+
+// RemoveEditorAttachment resolves ownership in the same critical section as
+// the edit. Deleting the source article can turn an inherited file into a
+// private draft file between rendering the button and clicking it.
+func (s *Store) RemoveEditorAttachment(siteID, draftID, name string) (Draft, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for _, d := range s.data.Drafts {
+		if d.SiteID == siteID && d.ID == draftID && d.ArticleID != "" && !slices.Contains(d.Attachments, name) {
+			return s.setDraftExistingAttachmentRemovedLocked(siteID, draftID, name, true)
+		}
+	}
+	return s.changeDraftAttachmentLocked(siteID, draftID, name, false, "")
+}
+
+func (s *Store) changeDraftAttachmentLocked(siteID, draftID, name string, add bool, original string) (Draft, error) {
 	if !s.hasSite(siteID) {
 		return Draft{}, errors.New("站点不存在")
 	}
@@ -316,6 +348,15 @@ func (s *Store) ChangeDraftAttachment(siteID, draftID, name string, add bool) (D
 						}
 					}
 				}
+			}
+			if original != "" {
+				article := s.activeArticle(siteID, draft.ArticleID)
+				if !slices.Contains(article.Attachments, original) || slices.Contains(draft.RemovedAttachments, original) ||
+					slices.ContainsFunc(draft.Attachments, func(file string) bool { return mediaType(file) == "video" }) {
+					return Draft{}, errors.New("视频附件已改变，请重新压缩")
+				}
+				draft.RemovedAttachments = append(slices.Clone(draft.RemovedAttachments), original)
+				draft.Content = renameAttachmentLinks(draft.Content, original, name)
 			}
 			draft.Attachments = append(append([]string(nil), draft.Attachments...), name)
 			next.DraftStaging = make([]DraftCleanup, 0, len(s.data.DraftStaging))
@@ -357,6 +398,10 @@ func (s *Store) ChangeDraftAttachment(siteID, draftID, name string, add bool) (D
 func (s *Store) SetDraftExistingAttachmentRemoved(siteID, draftID, name string, removed bool) (Draft, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	return s.setDraftExistingAttachmentRemovedLocked(siteID, draftID, name, removed)
+}
+
+func (s *Store) setDraftExistingAttachmentRemovedLocked(siteID, draftID, name string, removed bool) (Draft, error) {
 	if !s.hasSite(siteID) {
 		return Draft{}, errors.New("站点不存在")
 	}
@@ -388,7 +433,10 @@ func (s *Store) SetDraftExistingAttachmentRemoved(siteID, draftID, name string, 
 				remaining = append(remaining, item)
 			}
 		}
-		if removed && !found {
+		if removed && found {
+			return cloneDraft(draft), nil
+		}
+		if removed {
 			remaining = append(remaining, name)
 		}
 		if !removed && !found {

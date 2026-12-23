@@ -10,64 +10,61 @@ import (
 // switches selection directly inside the app. Returns true if handled.
 func (a *App) NavigateInternalLink(rawURL string) bool {
 	target := strings.TrimSpace(rawURL)
-	if target == "" {
+	u, err := url.Parse(target)
+	if err != nil || target == "" || u.User != nil {
 		return false
 	}
+	navigate := func(action func()) bool {
+		a.guardUnsaved(action)
+		return true
+	}
 
-	// 1. planet://<ipns-or-domain>
-	if strings.HasPrefix(strings.ToLower(target), "planet://") {
-		addr := strings.Trim(target[len("planet://"):], "/")
-		if addr == "" {
+	// Resolve the full path before switching sites. A link to a file or
+	// an unknown page on a local domain still belongs in the browser.
+	path := strings.Trim(strings.TrimPrefix(u.Path, "./"), "/")
+	openArticle := func(siteID string) bool {
+		if path == "" || strings.Contains(path, "/") {
 			return false
 		}
-		for _, s := range a.sites {
-			if strings.EqualFold(s.IPNS, addr) || (s.Domain != "" && strings.EqualFold(s.Domain, addr)) {
-				a.selectSite(s.ID)
-				return true
+		articles := a.articles
+		if siteID != a.selectedSiteID {
+			if a.backend == nil {
+				return false
+			}
+			var err error
+			articles, err = a.backend.Articles(siteID)
+			if err != nil {
+				return false
 			}
 		}
-		for _, sub := range a.subscriptions {
-			if strings.EqualFold(sub.URL, addr) || strings.Contains(strings.ToLower(sub.URL), strings.ToLower(addr)) {
-				a.openSubscriptionView(viewSubscription, sub.URL)
-				return true
-			}
-		}
-		return false
-	}
-
-	// 2. Relative article link (/slug/ or /UUID/ or slug) within current site.
-	if !strings.Contains(target, "://") && a.selectedSiteID != "" {
-		seg := strings.Trim(target, "/.")
-		if idx := strings.IndexByte(seg, '/'); idx >= 0 {
-			seg = seg[:idx]
-		}
-		if seg != "" {
-			for _, art := range a.articles {
-				if strings.EqualFold(art.ID, seg) || (art.Slug != "" && strings.EqualFold(art.Slug, seg)) {
-					a.openArticleForRead(art.SiteID, art.ID)
-					return true
-				}
+		for _, art := range articles {
+			if strings.EqualFold(art.ID, path) || strings.EqualFold(art.Slug, path) {
+				return navigate(func() { a.openArticleForRead(siteID, art.ID) })
 			}
 		}
 		return false
 	}
-
-	// 3. Full http(s) URL matching a subscribed Planet or local site domain.
-	u, err := url.Parse(target)
-	if err != nil || u.Host == "" {
+	if u.Scheme == "" {
+		return u.Host == "" && a.mode == viewSite && a.selectedSiteID != "" && openArticle(a.selectedSiteID)
+	}
+	if (u.Scheme != "planet" && u.Scheme != "http" && u.Scheme != "https") || u.Hostname() == "" {
 		return false
 	}
 	host := strings.ToLower(u.Hostname())
 	for _, s := range a.sites {
-		if s.Domain != "" && strings.EqualFold(s.Domain, host) {
-			a.selectSite(s.ID)
-			return true
+		if strings.EqualFold(s.Domain, host) || (u.Scheme == "planet" && strings.EqualFold(s.IPNS, host)) {
+			if path != "" {
+				return openArticle(s.ID)
+			}
+			return navigate(func() { a.selectSite(s.ID) })
 		}
 	}
 	for _, sub := range a.subscriptions {
-		if strings.EqualFold(sub.URL, target) || strings.EqualFold(sub.URL, host) || strings.HasPrefix(host, strings.ToLower(sub.URL)+".") {
-			a.openSubscriptionView(viewSubscription, sub.URL)
-			return true
+		if strings.EqualFold(sub.URL, target) || (path == "" && (strings.EqualFold(sub.URL, host) || strings.HasPrefix(host, strings.ToLower(sub.URL)+"."))) {
+			return navigate(func() { a.openSubscriptionView(viewSubscription, sub.URL) })
+		}
+		if feed, err := url.Parse(sub.URL); u.Scheme == "planet" && err == nil && strings.EqualFold(feed.Hostname(), host) {
+			return navigate(func() { a.openSubscriptionView(viewSubscription, sub.URL) })
 		}
 	}
 	return false

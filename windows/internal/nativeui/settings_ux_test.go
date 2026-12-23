@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
+
 	"windows/internal/applog"
 	"windows/internal/services"
 	"windows/internal/store"
@@ -19,11 +20,15 @@ func TestGlobalSettingsFieldSearchLocateAndReturn(t *testing.T) {
 	tt := ui.NewTester(app.View, 1360, 860)
 
 	app.openToolsModal(toolsTabGeneral)
+	app.Refresh()
 	tt.Frame()
 
 	// Search for "休眠" -> should return Prevent Sleep under General.
-	app.toolsModal.search = "休眠"
-	tt.Frame()
+	if err := tt.Focus(app.t("settings.searchPlaceholder")); err != nil {
+		t.Fatal(err)
+	}
+	tt.Type("休")
+	tt.Type("眠")
 	if err := tt.Click("运行期间防止系统休眠 (通用 · 通用)"); err != nil {
 		t.Fatalf("expected sleep setting search result to be clickable: %v", err)
 	}
@@ -44,6 +49,7 @@ func TestGlobalSettingsFieldSearchLocateAndReturn(t *testing.T) {
 
 	// Search locates the plugin switch until the settings page is available.
 	app.toolsModal.search = "端口"
+	app.Refresh()
 	tt.Frame()
 	if err := tt.Click("本地 API (智能与扩展 · 插件)"); err != nil {
 		t.Fatalf("expected disabled Local API search result to locate the plugin: %v", err)
@@ -55,6 +61,7 @@ func TestGlobalSettingsFieldSearchLocateAndReturn(t *testing.T) {
 		t.Fatal(err)
 	}
 	app.toolsModal.search = "端口"
+	app.Refresh()
 	tt.Frame()
 	if err := tt.Click("本地 API (智能与扩展 · 本地 API)"); err != nil {
 		t.Fatalf("expected Local API port search result to be clickable: %v", err)
@@ -98,6 +105,7 @@ func TestSiteSettingsIdentitySearchPublishIsolationAndDeployPersistence(t *testi
 
 	// Open Site Settings for s1: verify site identity shown and Deploy loads persisted summary.
 	app.openSiteSettings(backend.sites[0])
+	app.Refresh()
 	tt.Frame()
 	if !tt.HasText("山野通信") {
 		t.Fatal("expected current site name visible in Site Settings")
@@ -105,6 +113,7 @@ func TestSiteSettingsIdentitySearchPublishIsolationAndDeployPersistence(t *testi
 
 	// Search "预热" in Site Settings -> jumps to Publish Behavior tab.
 	app.siteSettings.search = "预热"
+	app.Refresh()
 	tt.Frame()
 	if err := tt.Click("发布行为 (发布与固定 · 发布行为)"); err != nil {
 		t.Fatalf("expected Publish Behavior search result to be clickable: %v", err)
@@ -125,6 +134,7 @@ func TestSiteSettingsIdentitySearchPublishIsolationAndDeployPersistence(t *testi
 
 	// Switch to Deploy tab: verify persisted Cloudflare Pages summary is loaded and cancel modal preserves it.
 	app.siteSettings.tab = siteSettingsTabDeploy
+	app.Refresh()
 	tt.Frame()
 	if !tt.HasText("Cloudflare Pages · my-pages") {
 		t.Fatalf("expected persisted Cloudflare Pages summary, got texts %v", tt.Texts())
@@ -132,6 +142,7 @@ func TestSiteSettingsIdentitySearchPublishIsolationAndDeployPersistence(t *testi
 	app.openDeployModal("cloudflare")
 	app.integrations.deployName = "unsaved-draft-name"
 	app.integrations.deployModalOpen = false
+	app.Refresh()
 	tt.Frame()
 	if !tt.HasText("Cloudflare Pages · my-pages") {
 		t.Fatal("canceling deploy config modal must keep the saved summary intact")
@@ -140,6 +151,7 @@ func TestSiteSettingsIdentitySearchPublishIsolationAndDeployPersistence(t *testi
 	// Switch to site s2: verify s2 shows its own unconfigured Deploy state.
 	app.openSiteSettings(backend.sites[1])
 	app.siteSettings.tab = siteSettingsTabDeploy
+	app.Refresh()
 	tt.Frame()
 	if !tt.HasText("配置 Cloudflare Pages") {
 		t.Fatalf("expected unconfigured deploy action for s2, got texts %v", tt.Texts())
@@ -165,6 +177,7 @@ func TestGlobalSettingsAIDraftIsolationAndLogsInPageSearch(t *testing.T) {
 		t.Fatal(err)
 	}
 	app.openToolsModal(toolsTabAI)
+	app.Refresh()
 	tt.Frame()
 	if !tt.HasText("llama3") {
 		t.Fatal("expected saved AI model visible in summary")
@@ -172,6 +185,7 @@ func TestGlobalSettingsAIDraftIsolationAndLogsInPageSearch(t *testing.T) {
 	app.openAIConfigSheet()
 	app.toolsModal.aiModel = "unsaved-model-draft"
 	app.toolsModal.aiModalOpen = false
+	app.Refresh()
 	tt.Frame()
 	if !tt.HasText("llama3") {
 		t.Fatal("canceling AI config modal must preserve saved summary")
@@ -181,6 +195,7 @@ func TestGlobalSettingsAIDraftIsolationAndLogsInPageSearch(t *testing.T) {
 	app.toolsModal.tab = toolsTabLogs
 	app.refreshToolsTab(toolsTabLogs)
 	app.toolsModal.logSearch = "8086"
+	app.Refresh()
 	tt.Frame()
 	if !tt.HasText("[10:00:02] [API] port 8086 bound") {
 		t.Fatalf("expected matching log entry visible, got %v", tt.Texts())

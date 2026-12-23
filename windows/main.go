@@ -7,7 +7,6 @@ import (
 	"os"
 	"path/filepath"
 	"sync"
-	"sync/atomic"
 	"time"
 
 	"github.com/egoist/mygo"
@@ -139,11 +138,18 @@ func main() {
 			Content:        ui.View(nativeApp.View),
 		}
 		win := mygo.NewWindow(opts)
-		nativeApp.SetBackgroundContext(maintenanceCtx, win.Invalidate)
+		library.pickPaths = func(options mygo.OpenDialogOptions) ([]string, error) {
+			if options.Parent == nil {
+				options.Parent = win
+			}
+			return mygo.Dialog.Open(options)
+		}
+		invalidate := func() { win.Update(nativeApp.Refresh) }
+		nativeApp.SetBackgroundContext(maintenanceCtx, invalidate)
 		library.ipfsStarted = func() {
 			if maintenanceCtx.Err() == nil {
 				nativeApp.MarkIPFSStatusDirty()
-				win.Invalidate()
+				invalidate()
 			}
 		}
 		maintenance.Go(func() { library.maintainPublished(maintenanceCtx) })
@@ -151,15 +157,15 @@ func main() {
 			if s, err := library.open(); err == nil {
 				s.WatchExternalChanges(maintenanceCtx, 2*time.Second, func() {
 					nativeApp.MarkDirtyExternal()
-					win.Invalidate()
+					invalidate()
 				})
 			}
 		})
 		library.publicationChanged = func() {
 			nativeApp.MarkPublicationJobsDirty()
-			win.Invalidate()
+			invalidate()
 		}
-		remoteReady := library.openRemoteWorkspace(win.Invalidate)
+		remoteReady := library.openRemoteWorkspace(invalidate)
 		nativeApp.RestoreServicePlugins()
 		maintenance.Add(1)
 		go func() { defer maintenance.Done(); library.runPublicationQueue(maintenanceCtx) }()
@@ -173,7 +179,7 @@ func main() {
 			defer maintenance.Done()
 			library.maintainSubscriptions(maintenanceCtx, func() {
 				nativeApp.MarkSubscriptionsDirty()
-				win.Invalidate()
+				invalidate()
 			})
 		}()
 		appIconPNG := nativeApp.AppIcon().PNG()
@@ -181,92 +187,56 @@ func main() {
 			log.Printf("window icon unavailable: %v", err)
 		}
 		nativeApp.SetWebViewFactory(func() (nativeui.WebViewHost, error) {
-			wv, err := win.NewWebView(mygo.WebViewOptions{
-				Page: mygo.PageOptions{Untrusted: true},
-			})
-			if err != nil {
-				return nil, err
-			}
-			return &mygoWebViewHost{wv: wv}, nil
+			return newDesktopWebView(win)
 		})
 		nativeApp.RestoreDesktopPet(win.NativeHandle())
 		win.OnClosed(nativeApp.CloseDesktopPet)
 
-		showMainWindow := func() {
-			if win.IsDestroyed() {
-				return
-			}
-			if win.IsMinimized() {
-				win.Restore()
-			}
-			win.Show()
-			win.Focus()
-		}
-
 		var tray *mygo.Tray
-		var quitting atomic.Bool
-		var closing atomic.Bool
-
-		finishQuit := func() {
-			if !quitting.CompareAndSwap(false, true) {
-				return
-			}
-			cancelMaintenance()
-			done := make(chan struct{})
+		life := &desktopLifecycle{win: win, app: nativeApp, publishing: func() bool { return library.ActivePublishCount() > 0 }}
+		offSecond := mygo.App.OnSecondInstance(life.secondInstance)
+		win.OnClosed(offSecond)
+		life.finishQuit = func() {
 			go func() {
-				library.closeNode()
-				close(done)
+				cancelMaintenance()
+				done := make(chan struct{})
+				go func() {
+					library.closeNode()
+					close(done)
+				}()
+				select {
+				case <-done:
+				case <-time.After(4 * time.Second):
+				}
+				mygo.RunOnMain(func() {
+					if tray != nil {
+						tray.Destroy()
+						tray = nil
+					}
+					nativeApp.Close()
+					if !win.IsDestroyed() {
+						win.Destroy()
+					}
+					mygo.App.Quit()
+				})
 			}()
-			select {
-			case <-done:
-			case <-time.After(4 * time.Second):
-			}
-			mygo.RunOnMain(func() {
-				if tray != nil {
-					tray.Destroy()
-					tray = nil
-				}
-				nativeApp.Close()
-				if !win.IsDestroyed() {
-					win.Destroy()
-				}
-				mygo.App.Quit()
-			})
 		}
 
-		quitApp := func() {
-			if quitting.Load() || !closing.CompareAndSwap(false, true) {
-				return
-			}
-			win.Update(func() {
-				showMainWindow()
-				requestEditorExit := func() {
-					closing.Store(false)
-					nativeApp.RequestExit(func() { go finishQuit() })
-				}
-				if library.ActivePublishCount() == 0 && !nativeApp.HasPendingPublications() {
-					requestEditorExit()
-					return
-				}
-				title, msg, detail, cancelBtn, quitBtn := trayQuitConfirmStrings(nativeApp.Locale())
-				go func() {
-					result, err := mygo.Dialog.Message(mygo.MessageOptions{
-						Parent:        win,
-						Type:          mygo.MessageQuestion,
-						Title:         title,
-						Message:       msg,
-						Detail:        detail,
-						Buttons:       []string{cancelBtn, quitBtn},
-						DefaultButton: 0,
-						CancelButton:  0,
-					})
-					if err != nil || result.Button != 1 {
-						closing.Store(false)
-						return
-					}
-					win.Update(requestEditorExit)
-				}()
-			})
+		life.confirmPublishExit = func(done func(bool)) {
+			title, msg, detail, cancelBtn, quitBtn := trayQuitConfirmStrings(nativeApp.Locale())
+			go func() {
+				result, err := mygo.Dialog.Message(mygo.MessageOptions{
+					Parent:        win,
+					Type:          mygo.MessageQuestion,
+					Title:         title,
+					Message:       msg,
+					Detail:        detail,
+					Buttons:       []string{cancelBtn, quitBtn},
+					DefaultButton: 0,
+					CancelButton:  0,
+				})
+				done(err == nil && result.Button == 1)
+			}()
 		}
 
 		buildTrayMenu := func(loc nativeui.Locale) *mygo.Menu {
@@ -275,7 +245,7 @@ func main() {
 				{
 					Label: showLabel,
 					Click: func(_ *mygo.MenuItem, _ *mygo.Window) {
-						showMainWindow()
+						life.activate()
 					},
 				},
 			}
@@ -285,13 +255,13 @@ func main() {
 					Type:    mygo.MenuItemCheckbox,
 					Checked: nativeApp.DesktopPetEnabled(),
 					Click: func(item *mygo.MenuItem, _ *mygo.Window) {
-						if quitting.Load() {
+						if life.quitting {
 							return
 						}
 						if !nativeApp.SetDesktopPetEnabled(item.IsChecked()) {
 							item.SetChecked(nativeApp.DesktopPetEnabled())
-							showMainWindow()
-							win.Invalidate()
+							life.activate()
+							invalidate()
 						}
 					},
 				})
@@ -300,7 +270,7 @@ func main() {
 				&mygo.MenuItem{
 					Label: quitLabel,
 					Click: func(_ *mygo.MenuItem, _ *mygo.Window) {
-						quitApp()
+						life.requestQuit()
 					},
 				},
 			))
@@ -318,14 +288,14 @@ func main() {
 			Menu:    buildTrayMenu(nativeApp.Locale()),
 		}); err == nil {
 			tray = createdTray
-			tray.OnClick(showMainWindow)
+			tray.OnClick(life.activate)
 			nativeApp.SetOnLocaleChange(refreshTrayMenu)
 		} else {
 			log.Printf("system tray unavailable: %v", err)
 		}
 		nativeApp.SetOnDesktopPetChange(func() {
 			refreshTrayMenu(nativeApp.Locale())
-			win.Invalidate()
+			invalidate()
 		})
 		nativeApp.SetAppIconHandlers(func(icon resources.AppIcon) error {
 			png := icon.PNG()
@@ -339,17 +309,11 @@ func main() {
 		}, desktopshortcut.Apply)
 
 		win.OnClose(func(event *mygo.CloseEvent) {
-			if quitting.Load() {
+			if life.quitting {
 				return
 			}
 			event.PreventDefault()
-			// Hide to the Windows taskbar system tray so Planet continues running
-			// in the background (IPFS node, Local API, and site maintenance).
-			if tray != nil {
-				win.Hide()
-				return
-			}
-			quitApp()
+			life.closeWindow(tray != nil)
 		})
 		maintenance.Go(nativeApp.InitialLoad(maintenanceCtx, mygo.RunOnMain))
 	})
@@ -380,6 +344,14 @@ func trayQuitConfirmStrings(loc nativeui.Locale) (title, msg, detail, cancelBtn,
 	}
 }
 
+func newDesktopWebView(win *mygo.Window) (*mygoWebViewHost, error) {
+	wv, err := win.NewWebView(mygo.WebViewOptions{Page: mygo.PageOptions{Untrusted: true}})
+	if err != nil {
+		return nil, err
+	}
+	return &mygoWebViewHost{wv: wv}, nil
+}
+
 type mygoWebViewHost struct {
 	wv *mygo.WebView
 }
@@ -399,7 +371,7 @@ func (h *mygoWebViewHost) LoadHTML(html, baseURL string) {
 
 func (h *mygoWebViewHost) LoadURL(rawURL string) error {
 	if h == nil || h.wv == nil || h.wv.IsDestroyed() {
-		return nil
+		return fmt.Errorf("WebView2 unavailable")
 	}
 	return h.wv.Page().LoadURL(rawURL)
 }

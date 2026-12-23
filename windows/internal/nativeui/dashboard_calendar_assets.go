@@ -44,10 +44,9 @@ type calendarArtStyle struct {
 const maxCalendarArtCacheEntries = 24
 
 var (
-	calendarDataOnce sync.Once
-	calendarEntries  map[string]calendarDayEntry
-	calendarOrder    []calendarDayEntry
-
+	calendarDataOnce     sync.Once
+	calendarEntries      map[string]calendarDayEntry
+	calendarOrder        []calendarDayEntry
 	calendarArtMu        sync.Mutex
 	calendarArtIndexed   bool
 	calendarArtRoot      string
@@ -181,7 +180,6 @@ func resolveCalendarImagesRoot() string {
 			dir = parent
 		}
 	}
-
 	for _, c := range candidates {
 		if info, err := os.Stat(c); err == nil && info.IsDir() {
 			return c
@@ -198,13 +196,11 @@ func ensureCalendarArtIndexedLocked() {
 	calendarArtCache = make(map[string]*ui.Bitmap)
 	calendarArtCacheRing = nil
 	calendarArtStyles = nil
-
 	root := resolveCalendarImagesRoot()
 	calendarArtRoot = root
 	if root == "" {
 		return
 	}
-
 	entries, err := os.ReadDir(root)
 	if err != nil {
 		return
@@ -286,7 +282,6 @@ func calendarArtworkForStyle(t time.Time, styleIdx int) *ui.Bitmap {
 		idx += len(calendarArtStyles)
 	}
 	style := calendarArtStyles[idx]
-
 	key := t.Format("01-02")
 	filePath, ok := style.files[key]
 	if !ok && key == "02-29" {
@@ -303,14 +298,12 @@ func calendarArtworkForStyle(t time.Time, styleIdx int) *ui.Bitmap {
 		key = style.keys[fallbackIdx]
 		filePath = style.files[key]
 	}
-
 	cacheKey := style.name + "/" + key
 	if bmp, cached := calendarArtCache[cacheKey]; cached {
 		calendarArtMu.Unlock()
 		return bmp
 	}
 	calendarArtMu.Unlock()
-
 	raw, err := os.ReadFile(filePath)
 	if err != nil {
 		return nil
@@ -319,7 +312,6 @@ func calendarArtworkForStyle(t time.Time, styleIdx int) *ui.Bitmap {
 	if bmp == nil {
 		return nil
 	}
-
 	calendarArtMu.Lock()
 	if calendarArtCache == nil {
 		calendarArtCache = make(map[string]*ui.Bitmap)
@@ -351,10 +343,8 @@ func decodeWatercolorBitmap(raw []byte, maxDim int) *ui.Bitmap {
 	if w <= 0 || h <= 0 {
 		return nil
 	}
-
 	nrgba := image.NewNRGBA(image.Rect(0, 0, w, h))
 	draw.Draw(nrgba, nrgba.Bounds(), src, b.Min, draw.Src)
-
 	knockOutOuterWhite(nrgba)
 	cropped := cropTightWithMargin(nrgba, 0.04)
 	scaled := scaleImageToMaxDim(cropped, maxDim)
@@ -374,7 +364,6 @@ func knockOutOuterWhite(img *image.NRGBA) {
 	}
 	bg := make([]bool, w*h)
 	queue := make([]int, 0, (w+h)*2)
-
 	enqueue := func(x, y int) {
 		idx := y*w + x
 		if bg[idx] {
@@ -386,7 +375,6 @@ func knockOutOuterWhite(img *image.NRGBA) {
 			queue = append(queue, idx)
 		}
 	}
-
 	for x := range w {
 		enqueue(x, 0)
 		enqueue(x, h-1)
@@ -395,7 +383,6 @@ func knockOutOuterWhite(img *image.NRGBA) {
 		enqueue(0, y)
 		enqueue(w-1, y)
 	}
-
 	for head := 0; head < len(queue); head++ {
 		idx := queue[head]
 		x, y := idx%w, idx/w
@@ -443,7 +430,6 @@ func knockOutOuterWhite(img *image.NRGBA) {
 			}
 		}
 	}
-
 	for i, ring := range fringe {
 		if ring == 0 {
 			continue
@@ -500,7 +486,6 @@ func cropTightWithMargin(img *image.NRGBA, marginFrac float32) *image.NRGBA {
 	minY = max(0, minY-padY)
 	maxX = min(w-1, maxX+padX)
 	maxY = min(h-1, maxY+padY)
-
 	cw, ch := maxX-minX+1, maxY-minY+1
 	dst := image.NewNRGBA(image.Rect(0, 0, cw, ch))
 	draw.Draw(dst, dst.Bounds(), img, image.Pt(minX, minY), draw.Src)

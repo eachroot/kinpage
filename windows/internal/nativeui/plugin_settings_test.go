@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
+
 	"windows/internal/ideainbox"
 	"windows/internal/localapi"
 	"windows/internal/remoteworkspace"
@@ -28,6 +29,7 @@ func TestNativeBuiltInPluginSettings(t *testing.T) {
 		app.EnablePrefsPersistence(prefsPath)
 		tt := ui.NewTester(app.View, 1280, 820)
 		app.openToolsModal(toolsTabGeneral)
+		app.Refresh()
 		tt.Frame()
 		if err := tt.Click("插件"); err != nil {
 			t.Fatal(err)
@@ -100,6 +102,7 @@ func TestNativeBuiltInPluginSettings(t *testing.T) {
 	click(tt, "灵感收集箱")
 	deadline := time.Now().Add(time.Second)
 	for app.ideaInbox.pending != nil && time.Now().Before(deadline) {
+		app.Refresh()
 		tt.Frame()
 		time.Sleep(time.Millisecond)
 	}
@@ -221,7 +224,7 @@ func TestNativeServicePluginsRestoreEnablementAndKeepSettings(t *testing.T) {
 	if !ok {
 		t.Fatal("built-in plugin list is not visible")
 	}
-	tt.Scroll(heading.X+heading.W/2, heading.Y+heading.H/2, 0, 480)
+	tt.Scroll(ui.Point{X: heading.X + heading.W/2, Y: heading.Y + heading.H/2}, 0, 480)
 	if err := tt.Click("设置手机远程"); err != nil {
 		t.Fatalf("open the remote plugin settings: %v", err)
 	}
@@ -303,6 +306,7 @@ func TestOptionalBuiltInPluginsActivation(t *testing.T) {
 		t.Fatal("a disabled plugin accepted a command")
 	}
 	app.openToolsModal(toolsTabGeneral)
+	app.Refresh()
 	tt.Frame()
 	for _, plugin := range optional {
 		if app.pluginEnabledByID(plugin.id) {
@@ -314,6 +318,7 @@ func TestOptionalBuiltInPluginsActivation(t *testing.T) {
 	}
 	for _, plugin := range optional {
 		app.toolsModal.search = plugin.title
+		app.Refresh()
 		tt.Frame()
 		click(tt, plugin.title+" (智能与扩展 · 插件)")
 		if app.toolsModal.tab != toolsTabPlugins || app.toolsModal.aiModalOpen || app.tipModalOpen {
@@ -412,6 +417,7 @@ func TestNativePluginConfigurationFromList(t *testing.T) {
 		t.Fatal("reopening the form should load the saved model")
 	}
 	m.aiModel = "updated-model"
+	app.Refresh()
 	tt.Frame()
 	click("保存 AI 配置")
 	if m.aiModalOpen || m.tab != toolsTabPlugins || backend.aiConfig.Model != "updated-model" {
@@ -421,6 +427,7 @@ func TestNativePluginConfigurationFromList(t *testing.T) {
 	if err := app.setPluginEnabled(aiAssistantPluginID, false); err != nil {
 		t.Fatal(err)
 	}
+	app.Refresh()
 	tt.Frame()
 	if _, found := tt.Find(configureAI); m.aiModalOpen || found {
 		t.Fatal("disabling the plugin should close the form and hide the settings button")

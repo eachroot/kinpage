@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
+
 	"windows/internal/feeds"
 	"windows/internal/ipfs"
 	"windows/internal/siteimage"
@@ -112,14 +113,17 @@ func TestNativeUIRenderSnapshots(t *testing.T) {
 	savePNG(t, outDir, "01-dashboard.png", tt)
 
 	app.selectSite("s1")
+	app.Refresh()
 	tt.Frame()
 	savePNG(t, outDir, "02-site-reader.png", tt)
 
 	app.openDraft(backend.drafts[0])
+	app.Refresh()
 	tt.Frame()
 	savePNG(t, outDir, "03-editor.png", tt)
 
 	app.openSubscriptionView(viewSubscription, "https://river.example/rss")
+	app.Refresh()
 	tt.Frame()
 	savePNG(t, outDir, "04-subscription.png", tt)
 
@@ -132,6 +136,7 @@ func TestNativeUIRenderSnapshots(t *testing.T) {
 	// Light mode macSheet snapshot.
 	tt.SetDark(false)
 	app.createSiteOpen = true
+	app.Refresh()
 	tt.Frame()
 	savePNG(t, outDir, "06-sheet-create-site.png", tt)
 	app.createSiteOpen = false
@@ -144,36 +149,43 @@ func TestNativeUIRenderSnapshots(t *testing.T) {
 	}
 	backend.ipfsRepoSize = 49859789
 	app.openIPFSModal()
+	app.Refresh()
 	tt.Frame()
 	savePNG(t, outDir, "07-ipfs-popover.png", tt)
 	app.ipfsModal.open = false
 	backend.ipfsStatus = ipfs.KuboStatus{}
 	backend.ipfsRepoSize = 0
+	app.Refresh()
 	tt.Frame()
 	tt.Advance(300 * time.Millisecond)
 
 	// Left-rail docked Settings popover snapshot.
 	app.settingsPopoverOpen = true
+	app.Refresh()
 	tt.Frame()
 	savePNG(t, outDir, "07b-settings-popover.png", tt)
 	app.settingsPopoverOpen = false
+	app.Refresh()
 	tt.Frame()
 	tt.Advance(300 * time.Millisecond)
 
 	// Site settings two-column macOS Preferences sheet snapshot.
 	app.openSiteSettings(backend.sites[0])
+	app.Refresh()
 	tt.Frame()
 	savePNG(t, outDir, "08-sheet-site-settings.png", tt)
 	app.siteSettings.open = false
 
 	// System tools two-column macOS Preferences sheet snapshot.
 	app.openToolsModal(toolsTabPlugins)
+	app.Refresh()
 	tt.Frame()
 	savePNG(t, outDir, "09-sheet-tools.png", tt)
 	app.toolsModal.open = false
 
 	// Unified Site Settings -> Templates tab snapshot.
 	app.openIntegrationsModal(backend.sites[0])
+	app.Refresh()
 	tt.Frame()
 	savePNG(t, outDir, "10-sheet-integrations.png", tt)
 	app.siteSettings.open = false
@@ -187,6 +199,7 @@ func TestNativeUIRenderSnapshots(t *testing.T) {
 
 	tt.SetDark(false)
 	app.badgeWallOpen = true
+	app.Refresh()
 	tt.Frame()
 	tt.Advance(300 * time.Millisecond)
 	tt.Frame()
@@ -198,14 +211,18 @@ func TestNativeUIRenderSnapshots(t *testing.T) {
 	tt.Frame()
 	savePNG(t, outDir, "13-sheet-badge-wall-dark.png", tt)
 	app.badgeWallOpen = false
+	app.Refresh()
+	tt.Advance(300 * time.Millisecond)
 
 	// Weekly and Monthly heatmap mode snapshots.
 	tt.SetDark(false)
 	app.activityMode = activityModeWeekly
+	app.Refresh()
 	tt.Frame()
 	savePNG(t, outDir, "14-dashboard-weekly.png", tt)
 
 	app.activityMode = activityModeMonthly
+	app.Refresh()
 	tt.Frame()
 	savePNG(t, outDir, "15-dashboard-monthly.png", tt)
 	app.activityMode = activityModeDaily
@@ -214,24 +231,26 @@ func TestNativeUIRenderSnapshots(t *testing.T) {
 	// Dark mode site settings sheet snapshot.
 	tt.SetDark(true)
 	app.openSiteSettings(backend.sites[0])
+	app.Refresh()
 	tt.Frame()
 	savePNG(t, outDir, "11-sheet-site-settings-dark.png", tt)
 	app.siteSettings.open = false
 	app.mode = viewOverview
+	app.Refresh()
 	tt.Frame()
 	savePNG(t, outDir, "12-dashboard-dark.png", tt)
 
 	// Writing Desk darkroom cover hover snapshots (light & dark).
 	if rect, ok := tt.Find("一封写给秋天的信"); ok {
 		tt.SetDark(false)
-		tt.Move(rect.X+rect.W/2, rect.Y+rect.H/2)
+		tt.MoveTo(ui.Point{X: rect.X + rect.W/2, Y: rect.Y + rect.H/2})
 		tt.Frame()
 		tt.Advance(320 * time.Millisecond)
 		tt.Frame()
 		savePNG(t, outDir, "16-dashboard-hover-light.png", tt)
 
 		tt.SetDark(true)
-		tt.Move(rect.X+rect.W/2, rect.Y+rect.H/2)
+		tt.MoveTo(ui.Point{X: rect.X + rect.W/2, Y: rect.Y + rect.H/2})
 		tt.Frame()
 		tt.Advance(320 * time.Millisecond)
 		tt.Frame()
@@ -244,8 +263,9 @@ func TestNativeUIRenderSnapshots(t *testing.T) {
 		{Task: store.PublishTask{SiteID: "s2", SiteName: "设计观察", Status: store.PublishAccepted}},
 	}
 	tt.SetDark(false)
-	tt.Move(0, 0)
+	tt.MoveTo(ui.Point{X: 0, Y: 0})
 	app.mode = viewOverview
+	app.Refresh()
 	tt.Frame()
 	tt.Advance(240 * time.Millisecond)
 	tt.Frame()
@@ -253,6 +273,7 @@ func TestNativeUIRenderSnapshots(t *testing.T) {
 
 	tt.SetDark(true)
 	app.selectSite("s1")
+	app.Refresh()
 	tt.Frame()
 	tt.Advance(240 * time.Millisecond)
 	tt.Frame()
@@ -457,6 +478,8 @@ func TestGenerateReadmeScreenshots(t *testing.T) {
 		app.badgeWallOpen = true
 		renderPair("writing-achievements")
 		app.badgeWallOpen = false
+		app.Refresh()
+		tt.Advance(300 * time.Millisecond)
 
 		// 3. Global Settings
 		app.openToolsModal(toolsTabGeneral)

@@ -148,3 +148,76 @@ func TestMoveArticleRecordAndSlugDeduplication(t *testing.T) {
 		t.Fatalf("expected 0 in A and 2 in B, got %d and %d", len(artsA), len(artsB))
 	}
 }
+
+func TestMoveArticleKeepsDraftConflictAndUniqueSlug(t *testing.T) {
+	s, err := Open(filepath.Join(t.TempDir(), "library.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	from, err := s.CreateSite("from", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	to, err := s.CreateSite("to", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	create := func(site string) Article {
+		t.Helper()
+		a, err := s.SaveArticle(site, "", "About", "original")
+		if err != nil {
+			t.Fatal(err)
+		}
+		a, err = s.UpdateArticleSettings(site, a.ID, "about", 0, "", false, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return a
+	}
+	a := create(from.ID)
+	create(to.ID)
+	stale, err := s.SaveDraft(from.ID, "", a.ID, "old", "changes to old")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = s.SaveArticle(from.ID, a.ID, "new", "newer version"); err != nil {
+		t.Fatal(err)
+	}
+	fresh, err := s.SaveDraft(from.ID, "", a.ID, "new", "changes to new")
+	if err != nil {
+		t.Fatal(err)
+	}
+	other, err := s.SaveDraft(from.ID, "", a.ID, "other", "another edit")
+	if err != nil {
+		t.Fatal(err)
+	}
+	moved, err := s.MoveArticleRecord(from.ID, a.ID, to.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	bases := make(map[string]*time.Time)
+	for _, d := range s.data.Drafts {
+		bases[d.ID] = d.BaseModified
+	}
+	if bases[fresh.ID] == bases[other.ID] {
+		t.Fatal("moved drafts share a mutable revision")
+	}
+	_, snapshot, _, err := s.DraftSnapshot(to.ID, other.ID)
+	if err != nil || snapshot.BaseModified == nil || !snapshot.BaseModified.Equal(moved.Modified) {
+		t.Fatalf("incorrect revision after move: %v, %v", snapshot.BaseModified, err)
+	}
+	*snapshot.BaseModified = time.Time{}
+	for _, id := range []string{fresh.ID, other.ID} {
+		_, d, _, err := s.DraftSnapshot(to.ID, id)
+		if err != nil || d.BaseModified == nil || !d.BaseModified.Equal(moved.Modified) {
+			t.Errorf("mutating a snapshot changed revision of draft %s: %v, %v", id, d.BaseModified, err)
+		}
+	}
+	if _, err = s.PublishDraft(to.ID, stale.ID, stale.Title, stale.Content); err == nil || err.Error() != "原文章已更改，请先检查草稿以免覆盖新内容" {
+		t.Fatalf("move lost original conflict: %v", err)
+	}
+	published, err := s.PublishDraft(to.ID, fresh.ID, fresh.Title, fresh.Content)
+	if err != nil || published.ID != moved.ID || published.Slug != "about-2" || published.Content != fresh.Content {
+		t.Fatalf("current revision should remain publishable at moved URL: %q %v", published.Slug, err)
+	}
+}

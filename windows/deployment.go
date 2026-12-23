@@ -125,7 +125,7 @@ func (l *Library) DisableDeployment(siteID, kind string) error {
 }
 
 func (l *Library) SelectSSHKey(ctx context.Context) (string, error) {
-	paths, err := mygo.Dialog.Open(mygo.OpenDialogOptions{Parent: mygo.CallerWindow(ctx), Title: "选择 SSH 私钥"})
+	paths, err := l.choosePaths(mygo.OpenDialogOptions{Parent: mygo.CallerWindow(ctx), Title: "选择 SSH 私钥"})
 	if err != nil || len(paths) == 0 {
 		return "", err
 	}
@@ -147,16 +147,19 @@ func (l *Library) stageSiteSnapshot(root string, site store.Site, articles []sto
 		return "", err
 	}
 	defer cache.Trim(1 << 30)
+	// The comment widget replaces cached HTML and adds comments.json. Build
+	// custom URLs only after both files are final, including on imported sites.
+	var beforeAliases func() error
+	if includeComments {
+		beforeAliases = func() error { return l.stageNostrComments(root, dir, site, articles) }
+	}
 	if len(raw) == 0 {
-		err = publisher.StagePublicSiteCached(dir, site, articles, templateDir, root, cache)
+		err = publisher.StagePublicSiteCached(dir, site, articles, templateDir, root, cache, beforeAliases)
 	} else {
-		err = migration.StageImportedPublicCached(filepath.Join(root, "imports", site.ID), dir, raw, site, articles, templateDir, cache)
+		err = migration.StageImportedPublicCached(filepath.Join(root, "imports", site.ID), dir, raw, site, articles, templateDir, cache, beforeAliases)
 		if err != nil {
 			err = fmt.Errorf("无法发布原版备份：%w", err)
 		}
-	}
-	if err == nil && includeComments {
-		err = l.stageNostrComments(root, dir, site, articles)
 	}
 	if err != nil {
 		_ = os.RemoveAll(dir)

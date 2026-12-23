@@ -6,7 +6,9 @@
 
 ## 构建和静态校验
 
-当前审查覆盖 MyGo Go 模块 `0.10.0` 和 CLI `0.11.1`。已核对 CLI 二进制的源码修订 `a6b1443931c10e6308c5fec726ec9544ee54bba5`。该模板新增安装目录选择和卸载页钩子，在 `customUnInstall` 后执行递归清理，现有 hook 会先重定向清理路径。版本变化需重新核对模板和 hook 后更新对应的精确版本检查。交付包由本仓库的独立安全安装器脚本构建。 [NSIS 模板](https://github.com/egoist/mygo/blob/a6b1443931c10e6308c5fec726ec9544ee54bba5/cmd/mygo/nsis.go)
+构建时，`scripts/mygo-version.ts check` 核对 Go 实际解析的 MyGo 版本、`package.json` 声明、已安装的 CLI 包及 CLI 可执行文件的模块版本。四者必须一致。使用精确版本更新依赖和锁文件，构建期间不查询最新版本。另以 `cmd/mygo/nsis.go` 的 SHA-256 识别已审查的模板。同一模板可跨版本复用，模板内容变化时须重新核对安装和卸载逻辑，再更新摘要及测试。
+
+已核对 [0.11.1 模板](https://github.com/egoist/mygo/blob/a6b1443931c10e6308c5fec726ec9544ee54bba5/cmd/mygo/nsis.go) 和 [1.0.0-beta.14 模板](https://github.com/egoist/mygo/blob/de401c21db371f73ddabc8e84c596c78105f31ac/cmd/mygo/nsis.go)。后者在清理快捷方式和注册表之前增加 `customUnInstallBefore`。两者都在 `customUnInstall` 后递归清理安装目录，现有钩子会先重定向清理路径。此项只验证模板与钩子的兼容性。交付包仍由本仓库的独立安全安装器脚本构建，须单独完成安装验收。
 
 2026-11-05 的升级验证包括：冻结锁文件安装、生成绑定无差异、本地安全扫描、Windows 原生构建、10 项安装内容哈希一致，以及合成安装包的正常接受/篡改拒绝测试。隔离资料库中的真实窗口通过启动、中文表单输入、本地站点创建和退出检查；测试数据未提交。检查应用互斥锁的单元测试应在测试应用退出后执行。
 

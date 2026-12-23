@@ -1,6 +1,9 @@
 package nativeui
 
-import "github.com/egoist/mygo/ui"
+import (
+	"github.com/egoist/mygo/ui"
+	"strings"
+)
 
 // WebViewHost abstracts an embedded sandboxed WebView2 instance created by
 // mygo.Window.NewWebView so nativeui stays testable in headless ui.Tester runs.
@@ -25,6 +28,39 @@ func (a *App) destroyTemplatePreviewWV() {
 	if a.templatePreview.wv != nil {
 		a.templatePreview.wv.Destroy()
 		a.templatePreview.wv = nil
+	}
+}
+
+// Resolve the original-page mode before the toolbar and reader render, so
+// both offer the same mode and a failed preview can be retried immediately.
+func (a *App) syncSubscriptionWebView() {
+	inSubMode := a.mode == viewToday || a.mode == viewUnread || a.mode == viewStarred || a.mode == viewSubscription
+	if !inSubMode || !a.subShowWebView || a.newWebView == nil {
+		a.destroySubWebView()
+		return
+	}
+	cur, ok := a.currentSubItem()
+	if !ok || strings.TrimSpace(cur.item.Link) == "" {
+		a.destroySubWebView()
+		return
+	}
+	target := strings.TrimSpace(cur.item.Link)
+	if a.subWebView == nil {
+		wv, err := a.newWebView()
+		if err != nil || wv == nil {
+			a.subShowWebView = false
+			return
+		}
+		a.subWebView = wv
+	}
+	if target != a.subWebViewURL {
+		if err := a.subWebView.LoadURL(target); err != nil {
+			a.destroySubWebView()
+			a.subShowWebView = false
+			a.setError(a.tf("status.openWebErr", err.Error()))
+			return
+		}
+		a.subWebViewURL = target
 	}
 }
 

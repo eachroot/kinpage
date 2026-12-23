@@ -5,99 +5,124 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+
 	"windows/internal/store"
 )
 
-func (a *App) viewXSyncConfigSheet(c *ui.Context, pal macPalette, m *integrationsModalState) {
-	if macSheet(c, &m.xModalOpen, macSheetProps{
+func (a *App) viewXSyncConfigSheet(pal macPalette, m *integrationsModalState) {
+	a.macSheet(&m.xModalOpen, macSheetProps{
+		Form: []string{m.siteID},
+		OnCancel: func() {
+			m.xAPIKey, m.xAPISecret, m.xAccessToken, m.xAccessSecret = "", "", "", ""
+			m.xAutoSync = m.saved.XAutoSync
+		},
 		Title:        a.t("int.x.modalTitle"),
 		Width:        500,
 		PrimaryText:  a.t("int.x.save"),
 		CancelText:   a.t("common.cancel"),
 		CloseTooltip: a.t("common.close"),
 	}, pal, func() {
-		macInsetCard(c, pal, func() {
-			ui.Row(c).Gap(12).AlignSelf(ui.Stretch).Children(func() {
-				ui.Box(c).Grow(1).MinWidth(0).Children(func() {
-					macField(c, "API Key", "", pal, func() { ui.TextInput(c.Key("x-ak"), &m.xAPIKey).Password().AlignSelf(ui.Stretch) })
+		macInsetCard(pal, func() {
+			ui.Row().Style(style.Gap(12), style.AlignSelf(style.Stretch)).Children(func() {
+				ui.Box().Style(style.Grow(1), style.MinWidth(0)).Children(func() {
+					macField("API Key", "", pal, func() {
+						a.bindText(&m.xAPIKey).input().Password(true).Label("X API Key").Key("x-ak").Style(style.AlignSelf(style.Stretch))
+					})
 				})
-				ui.Box(c).Grow(1).MinWidth(0).Children(func() {
-					macField(c, "API Secret", "", pal, func() { ui.TextInput(c.Key("x-as"), &m.xAPISecret).Password().AlignSelf(ui.Stretch) })
-				})
-			})
-			ui.Row(c).Gap(12).AlignSelf(ui.Stretch).Children(func() {
-				ui.Box(c).Grow(1).MinWidth(0).Children(func() {
-					macField(c, "Access Token", "", pal, func() { ui.TextInput(c.Key("x-at"), &m.xAccessToken).Password().AlignSelf(ui.Stretch) })
-				})
-				ui.Box(c).Grow(1).MinWidth(0).Children(func() {
-					macField(c, "Access Secret", "", pal, func() { ui.TextInput(c.Key("x-ats"), &m.xAccessSecret).Password().AlignSelf(ui.Stretch) })
+				ui.Box().Style(style.Grow(1), style.MinWidth(0)).Children(func() {
+					macField("API Secret", "", pal, func() {
+						a.bindText(&m.xAPISecret).input().Password(true).Label("X API Secret").Key("x-as").Style(style.AlignSelf(style.Stretch))
+					})
 				})
 			})
-			ui.Checkbox(c.Key("x-auto"), &m.xAutoSync, a.t("int.x.autoSync"))
+			ui.Row().Style(style.Gap(12), style.AlignSelf(style.Stretch)).Children(func() {
+				ui.Box().Style(style.Grow(1), style.MinWidth(0)).Children(func() {
+					macField("Access Token", "", pal, func() {
+						a.bindText(&m.xAccessToken).input().Password(true).Label("X Access Token").Key("x-at").Style(style.AlignSelf(style.Stretch))
+					})
+				})
+				ui.Box().Style(style.Grow(1), style.MinWidth(0)).Children(func() {
+					macField("Access Secret", "", pal, func() {
+						a.bindText(&m.xAccessSecret).input().Password(true).Label("X Access Secret").Key("x-ats").Style(style.AlignSelf(style.Stretch))
+					})
+				})
+			})
+			ui.Checkbox(bindValue(&m.xAutoSync, a.Refresh), a.t("int.x.autoSync")).Key("x-auto")
 		})
-		if m.err != "" {
-			ui.Text(c, m.err).Font(macPlanetFont).FontSize(12).TextColor(pal.danger)
-		}
-	}) {
+		a.formError(&m.err)
+	}, func() {
 		if err := a.backend.ConfigureXSync(m.siteID, m.xAPIKey, m.xAPISecret, m.xAccessToken, m.xAccessSecret, m.xAutoSync); err != nil {
 			m.err = err.Error()
 		} else {
-			m.xConfigured = true
+			m.saved.X = true
+			m.saved.XAutoSync = m.xAutoSync
+			m.xAPIKey, m.xAPISecret, m.xAccessToken, m.xAccessSecret = "", "", "", ""
 			m.err = ""
 			m.msg = a.t("int.x.saved")
 			m.xModalOpen = false
 		}
-	}
+	})
 }
 
-func (a *App) viewTelegramConfigSheet(c *ui.Context, pal macPalette, m *integrationsModalState) {
-	if macSheet(c, &m.tgModalOpen, macSheetProps{
+func (a *App) viewTelegramConfigSheet(pal macPalette, m *integrationsModalState) {
+	a.macSheet(&m.tgModalOpen, macSheetProps{
+		OnCancel:     func() { m.tgToken, m.tgChatID, m.err = "", m.tgSavedChatID, "" },
+		Form:         []string{m.siteID},
 		Title:        a.t("int.tg.modalTitle"),
 		Width:        460,
 		PrimaryText:  a.t("int.tg.save"),
 		CancelText:   a.t("common.cancel"),
 		CloseTooltip: a.t("common.close"),
 	}, pal, func() {
-		macInsetCard(c, pal, func() {
-			macField(c, a.t("int.tg.chatIDField"), "", pal, func() {
-				ui.TextInput(c.Key("tg-chat"), &m.tgChatID).Placeholder(a.t("int.tg.chatIDPlaceholder")).AlignSelf(ui.Stretch)
+		macInsetCard(pal, func() {
+			macField(a.t("int.tg.chatIDField"), "", pal, func() {
+				a.bindText(&m.tgChatID).input().Placeholder(a.t("int.tg.chatIDPlaceholder")).Key("tg-chat").Label(a.t("int.tg.chatIDField")).Style(style.AlignSelf(style.Stretch))
 			})
-			macField(c, "Bot Token", "", pal, func() { ui.TextInput(c.Key("tg-token"), &m.tgToken).Password().AlignSelf(ui.Stretch) })
+			macField("Bot Token", "", pal, func() {
+				a.bindText(&m.tgToken).input().Password(true).Key("tg-token").Label("Bot Token").Style(style.AlignSelf(style.Stretch))
+			})
 		})
-		if m.err != "" {
-			ui.Text(c, m.err).Font(macPlanetFont).FontSize(12).TextColor(pal.danger)
-		}
-	}) {
+		a.formError(&m.err)
+	}, func() {
 		if err := a.backend.ConfigureTelegram(m.siteID, strings.TrimSpace(m.tgChatID), strings.TrimSpace(m.tgToken)); err != nil {
 			m.err = err.Error()
 		} else {
-			m.tgConfigured = true
 			m.tgToken = ""
+			m.tgConfigured = true
+			// The service resolves @names to numeric IDs. Match the stored
+			// target on the next edit so an unchanged token can be reused.
+			m.tgSavedChatID = strings.TrimSpace(m.tgChatID)
+			if info, err := a.backend.TelegramSummary(m.siteID); err == nil && info.Configured && info.ChatID != "" {
+				m.tgSavedChatID = info.ChatID
+				m.tgPaused = info.Paused
+			}
+			m.tgChatID = m.tgSavedChatID
 			m.err = ""
 			m.msg = a.t("int.tg.saved")
 			m.tgModalOpen = false
 		}
-	}
+	})
 }
 
-func (a *App) viewAggregationConfigSheet(c *ui.Context, pal macPalette, m *integrationsModalState) {
-	if macSheet(c, &m.aggModalOpen, macSheetProps{
+func (a *App) viewAggregationConfigSheet(pal macPalette, m *integrationsModalState) {
+	a.macSheet(&m.aggModalOpen, macSheetProps{
+		OnCancel:     func() { m.err = "" },
+		Form:         []string{m.siteID},
 		Title:        a.t("int.agg.modalTitle"),
 		Width:        500,
 		PrimaryText:  a.t("int.agg.save"),
 		CancelText:   a.t("common.cancel"),
 		CloseTooltip: a.t("common.close"),
 	}, pal, func() {
-		macInsetCard(c, pal, func() {
-			macField(c, a.t("int.agg.sourcesField"), a.t("int.agg.sourcesHint"), pal, func() {
-				ui.TextArea(c.Key("agg-sources"), &m.aggSources).Lines(6, 10).Label(a.t("int.agg.sourcesField")).AlignSelf(ui.Stretch)
+		macInsetCard(pal, func() {
+			macField(a.t("int.agg.sourcesField"), a.t("int.agg.sourcesHint"), pal, func() {
+				a.bindText(&m.aggSources).area().Lines(6, 10).Key("agg-sources").Label(a.t("int.agg.sourcesField")).Style(style.AlignSelf(style.Stretch))
 			})
 		})
-		if m.err != "" {
-			ui.Text(c, m.err).Font(macPlanetFont).FontSize(12).TextColor(pal.danger)
-		}
-	}) {
+		a.formError(&m.err)
+	}, func() {
 		if _, err := a.backend.UpdateSiteAggregation(m.siteID, m.aggSources); err != nil {
 			m.err = err.Error()
 		} else {
@@ -106,47 +131,49 @@ func (a *App) viewAggregationConfigSheet(c *ui.Context, pal macPalette, m *integ
 			m.aggModalOpen = false
 			a.Reload()
 		}
-	}
+	})
 }
 
-func (a *App) viewWeb3ConfigSheet(c *ui.Context, pal macPalette, m *integrationsModalState) {
-	if macSheet(c, &m.web3ModalOpen, macSheetProps{
+func (a *App) viewWeb3ConfigSheet(pal macPalette, m *integrationsModalState) {
+	a.macSheet(&m.web3ModalOpen, macSheetProps{
+		OnCancel:     func() { m.err = "" },
+		Form:         []string{m.siteID},
 		Title:        a.t("int.web3.modalTitle"),
 		Width:        520,
 		PrimaryText:  a.t("int.web3.save"),
 		CancelText:   a.t("common.cancel"),
 		CloseTooltip: a.t("common.close"),
 	}, pal, func() {
-		macInsetCard(c, pal, func() {
-			ui.Checkbox(c.Key("w3-donate"), &m.web3Donate, a.t("int.web3.donateCheck"))
-			ui.Row(c).Gap(12).AlignSelf(ui.Stretch).Children(func() {
-				ui.Box(c).Grow(1).MinWidth(0).Children(func() {
-					macField(c, a.t("int.web3.ethField"), "", pal, func() {
-						ui.TextInput(c.Key("w3-eth"), &m.web3ETH).Placeholder(a.t("int.web3.ethPlaceholder")).AlignSelf(ui.Stretch)
+		macInsetCard(pal, func() {
+			ui.Checkbox(bindValue(&m.web3Donate, a.Refresh), a.t("int.web3.donateCheck")).Key("w3-donate")
+			ui.Row().Style(style.Gap(12), style.AlignSelf(style.Stretch)).Children(func() {
+				ui.Box().Style(style.Grow(1), style.MinWidth(0)).Children(func() {
+					macField(a.t("int.web3.ethField"), "", pal, func() {
+						a.bindText(&m.web3ETH).input().Placeholder(a.t("int.web3.ethPlaceholder")).Key("w3-eth").Style(style.AlignSelf(style.Stretch))
 					})
 				})
-				ui.Box(c).Grow(1).MinWidth(0).Children(func() {
-					macField(c, a.t("int.web3.donateMsgField"), "", pal, func() { ui.TextInput(c.Key("w3-msg"), &m.web3Message).AlignSelf(ui.Stretch) })
+				ui.Box().Style(style.Grow(1), style.MinWidth(0)).Children(func() {
+					macField(a.t("int.web3.donateMsgField"), "", pal, func() {
+						a.bindText(&m.web3Message).input().Key("w3-msg").Style(style.AlignSelf(style.Stretch))
+					})
 				})
 			})
 		})
-		macInsetCard(c, pal, func() {
-			ui.Row(c).Gap(12).AlignItems(ui.Center).AlignSelf(ui.Stretch).Children(func() {
-				ui.Checkbox(c.Key("w3-jb"), &m.web3Juicebox, a.t("int.web3.juiceboxCheck"))
-				ui.Box(c).Width(160).Children(func() {
-					ui.TextInput(c.Key("w3-jbid"), &m.web3JuiceboxID).Placeholder("Juicebox ID").AlignSelf(ui.Stretch)
+		macInsetCard(pal, func() {
+			ui.Row().Style(style.Gap(12), style.Align(style.Center), style.AlignSelf(style.Stretch)).Children(func() {
+				ui.Checkbox(bindValue(&m.web3Juicebox, a.Refresh), a.t("int.web3.juiceboxCheck")).Key("w3-jb")
+				ui.Box().Style(style.Width(160)).Children(func() {
+					a.bindText(&m.web3JuiceboxID).input().Placeholder("Juicebox ID").Key("w3-jbid").Style(style.AlignSelf(style.Stretch))
 				})
 			})
 		})
-		macInsetCard(c, pal, func() {
-			macField(c, a.t("int.web3.farcasterField"), "", pal, func() {
-				ui.TextArea(c.Key("w3-farcaster"), &m.web3Farcaster).Placeholder(`{"accountAssociation":{...}}`).Lines(3, 5).AlignSelf(ui.Stretch)
+		macInsetCard(pal, func() {
+			macField(a.t("int.web3.farcasterField"), "", pal, func() {
+				a.bindText(&m.web3Farcaster).area().Placeholder(`{"accountAssociation":{...}}`).Lines(3, 5).Key("w3-farcaster").Style(style.AlignSelf(style.Stretch))
 			})
 		})
-		if m.err != "" {
-			ui.Text(c, m.err).Font(macPlanetFont).FontSize(12).TextColor(pal.danger)
-		}
-	}) {
+		a.formError(&m.err)
+	}, func() {
 		jbID := 0
 		if s := strings.TrimSpace(m.web3JuiceboxID); s != "" {
 			parsed, err := strconv.Atoi(s)
@@ -172,5 +199,5 @@ func (a *App) viewWeb3ConfigSheet(c *ui.Context, pal macPalette, m *integrations
 			m.web3ModalOpen = false
 			a.Reload()
 		}
-	}
+	})
 }

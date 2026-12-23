@@ -14,11 +14,24 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
 	"windows/internal/updates"
 )
+
+// Exercise a real upgrade even when the embedded release version changes.
+func nextTestUpdateVersion(t *testing.T) string {
+	t.Helper()
+	core, _, _ := strings.Cut(appVersion, "-")
+	start := strings.LastIndexByte(core, '.') + 1
+	patch, err := strconv.ParseUint(core[start:], 10, 32)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return core[:start] + strconv.FormatUint(patch+1, 10)
+}
 
 type afterDownloadTransport struct {
 	base               http.RoundTripper
@@ -64,7 +77,7 @@ func TestTrustChangeAfterPublishingDownloadCleansOnlyOwnedCache(t *testing.T) {
 	old := http.DefaultTransport
 	http.DefaultTransport = &afterDownloadTransport{server.Client().Transport, published, release}
 	t.Cleanup(func() { http.DefaultTransport = old })
-	r := updates.Release{Schema: 1, App: updates.AppID, Platform: "windows-amd64", Version: "0.4.0", MinimumVersion: appVersion, URL: server.URL + "/setup.exe", SHA256: hex.EncodeToString(sum[:]), Size: int64(len(body)), PublishedAt: time.Now().Add(-time.Hour), ExpiresAt: time.Now().Add(time.Hour)}
+	r := updates.Release{Schema: 1, App: updates.AppID, Platform: "windows-amd64", Version: nextTestUpdateVersion(t), MinimumVersion: appVersion, URL: server.URL + "/setup.exe", SHA256: hex.EncodeToString(sum[:]), Size: int64(len(body)), PublishedAt: time.Now().Add(-time.Hour), ExpiresAt: time.Now().Add(time.Hour)}
 	payload, _ := json.Marshal(r)
 	envelope, _ = json.Marshal(map[string][]byte{"payload": payload, "signature": ed25519.Sign(key, payload)})
 	lib := &Library{}
@@ -72,8 +85,8 @@ func TestTrustChangeAfterPublishingDownloadCleansOnlyOwnedCache(t *testing.T) {
 		t.Fatal(e)
 	}
 	info, e := lib.CheckUpdates()
-	if e != nil {
-		t.Fatal(e)
+	if e != nil || !info.Available || info.Version != r.Version {
+		t.Fatal(info, e)
 	}
 	done := make(chan error, 1)
 	go func() { _, e := lib.DownloadUpdate(info.Version, info.SHA256); done <- e }()
@@ -174,7 +187,7 @@ func TestUpdateCheckPersistsSeenVersionAndRejectsStaleDownload(t *testing.T) {
 	oldTransport := http.DefaultTransport
 	http.DefaultTransport = server.Client().Transport
 	t.Cleanup(func() { http.DefaultTransport = oldTransport })
-	r := updates.Release{Schema: 1, App: updates.AppID, Platform: "windows-amd64", Version: "0.4.0", MinimumVersion: appVersion, URL: server.URL + "/setup.exe", SHA256: strings.Repeat("a", 64), Size: 10, PublishedAt: time.Now().Add(-time.Hour), ExpiresAt: time.Now().Add(time.Hour)}
+	r := updates.Release{Schema: 1, App: updates.AppID, Platform: "windows-amd64", Version: nextTestUpdateVersion(t), MinimumVersion: appVersion, URL: server.URL + "/setup.exe", SHA256: strings.Repeat("a", 64), Size: 10, PublishedAt: time.Now().Add(-time.Hour), ExpiresAt: time.Now().Add(time.Hour)}
 	payload, _ := json.Marshal(r)
 	envelope, _ = json.Marshal(map[string][]byte{"payload": payload, "signature": ed25519.Sign(key, payload)})
 	lib := &Library{}
@@ -182,11 +195,11 @@ func TestUpdateCheckPersistsSeenVersionAndRejectsStaleDownload(t *testing.T) {
 		t.Fatal(e)
 	}
 	info, e := lib.CheckUpdates()
-	if e != nil || !info.Available || info.Version != "0.4.0" {
+	if e != nil || !info.Available || info.Version != r.Version {
 		t.Fatal(info, e)
 	}
 	cfg, e := updates.LoadConfig(root)
-	if e != nil || cfg.HighestVersion != "0.4.0" {
+	if e != nil || cfg.HighestVersion != r.Version {
 		t.Fatal(cfg, e)
 	}
 	lib.CancelUpdateOperation()

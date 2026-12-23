@@ -4,6 +4,10 @@ User-facing changes are recorded here. Release entries use `MAJOR.MINOR.PATCH` w
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-23
+
+Windows 独立下载包未签名。请先备份资料，查看[本版安装验收范围与未测项目](docs/acceptance-0.4.0.md)。
+
 ### Added
 
 - 可从工具栏导入站点备份，从站点菜单导出备份或静态网站。导出含私钥的备份前会提示妥善保管。
@@ -11,6 +15,7 @@ User-facing changes are recorded here. Release entries use `MAJOR.MINOR.PATCH` w
 
 ### Changed
 
+- Windows 客户端升级到 MyGo 1.0.0-beta.14，按钮、搜索框、提示和 Markdown 阅读视图改用原生控件，移除 lobe-mygo 依赖。
 - 调整简繁中文界面、网站和使用说明。年度回顾按字数展示最长文章，灵感输入和托管核验提示也更清楚。
 - Update the Chinese KinPage homepage headline to “独立写作，自由订阅。”
 - Show the published Windows installer version on both KinPage website languages, with separate Microsoft Store and KinPage Mobile links. Credit EachRoot and link to the KinTalk and KinLink guides.
@@ -32,7 +37,6 @@ User-facing changes are recorded here. Release entries use `MAJOR.MINOR.PATCH` w
 - 混合拖入多个附件时跳过无效路径和重复文件，保留成功添加的附件和链接。
 - 订阅原网页无法打开时恢复阅读模式。清理离线缓存后立即更新剩余文件数和占用空间。
 - 密钥管理中隐藏 Kubo 节点身份 `self` 不支持的导出操作。
-
 - 快捷发文默认使用当前站点，发布后保留正在编辑的未保存内容。放弃编辑后跳转至订阅文章，不再重复提示或误存草稿。
 - 修复已发布文章再次编辑时附件消失、无法更换封面或移除附件的问题。视频压缩先保存到草稿，重新发布前保留原视频。
 - 恢复 Markdown 站内链接跳转，离开未保存的预览前会提示确认。列表搜索打开后自动聚焦，侧栏浮层和后台刷新不再打断编辑及设置表单的撤销操作。

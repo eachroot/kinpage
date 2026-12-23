@@ -224,7 +224,7 @@ func TestDesktopUpdateDownload(t *testing.T) {
 	old := http.DefaultTransport
 	http.DefaultTransport = srv.Client().Transport
 	defer func() { http.DefaultTransport = old }()
-	release := updates.Release{Schema: 1, App: updates.AppID, Platform: "windows-amd64", Version: "0.4.0", MinimumVersion: appVersion, URL: srv.URL + "/setup.exe", SHA256: hex.EncodeToString(sum[:]), Size: int64(len(content)), PublishedAt: time.Now().Add(-time.Hour), ExpiresAt: time.Now().Add(time.Hour)}
+	release := updates.Release{Schema: 1, App: updates.AppID, Platform: "windows-amd64", Version: appVersion, MinimumVersion: appVersion, URL: srv.URL + "/setup.exe", SHA256: hex.EncodeToString(sum[:]), Size: int64(len(content)), PublishedAt: time.Now().Add(-time.Hour), ExpiresAt: time.Now().Add(time.Hour)}
 	payload, _ := json.Marshal(release)
 	setFeed := func(signature []byte) {
 		data, _ := json.Marshal(map[string][]byte{"payload": payload, "signature": signature})
@@ -247,6 +247,14 @@ func TestDesktopUpdateDownload(t *testing.T) {
 	if d.HasText("下载更新") {
 		t.Fatal("invalid signature allowed download")
 	}
+	setFeed(ed25519.Sign(private, payload))
+	d.click("检查更新")
+	d.waitText("当前已是最新版本")
+	if d.HasText("下载更新") || downloads.Load() != 0 {
+		t.Fatal("same-version update offered a download")
+	}
+	release.Version = nextTestUpdateVersion(t)
+	payload, _ = json.Marshal(release)
 	setFeed(ed25519.Sign(private, payload))
 	d.click("检查更新")
 	d.waitText("下载更新")

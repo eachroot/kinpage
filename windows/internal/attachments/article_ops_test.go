@@ -2,6 +2,7 @@ package attachments
 
 import (
 	"archive/zip"
+	"io"
 	"os"
 	"path/filepath"
 	"testing"
@@ -9,6 +10,57 @@ import (
 
 	"windows/internal/store"
 )
+
+func TestDeleteArticleInheritsAttachmentRegisteredAfterDraft(t *testing.T) {
+	root := t.TempDir()
+	lib, err := store.Open(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	site, err := lib.CreateSite("Site", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	post, err := lib.SaveArticle(site.ID, "", "Post", "original")
+	if err != nil {
+		t.Fatal(err)
+	}
+	draft, err := lib.SaveDraft(site.ID, "", post.ID, "Edit", "pending")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Prepare the delete before another writer registers the file.
+	copies := articleCopies{root: root}
+	stage := copies.preserveDraftFile
+	source := filepath.Join(root, "late.txt")
+	if err := os.WriteFile(source, []byte("latest"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Add(root, lib, site.ID, post.ID, source); err != nil {
+		t.Fatal(err)
+	}
+	if err := lib.DeleteArticlePrepared(site.ID, post.ID, stage); err != nil {
+		t.Fatal(err)
+	}
+
+	disk, err := store.Open(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, saved, _, err := disk.DraftSnapshot(site.ID, draft.ID)
+	if err != nil || saved.ArticleID != "" || saved.BaseModified != nil || len(saved.Attachments) != 1 || saved.Attachments[0] != "late.txt" {
+		t.Fatalf("detached draft: %+v, err=%v", saved, err)
+	}
+	file, err := OpenDraftAttachment(root, saved, "late.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer file.Close()
+	if content, err := io.ReadAll(file); err != nil || string(content) != "latest" {
+		t.Fatalf("inherited attachment: %q, err=%v", content, err)
+	}
+}
 
 func TestMoveArticleCopiesAttachmentsAndCleansSource(t *testing.T) {
 	root := t.TempDir()

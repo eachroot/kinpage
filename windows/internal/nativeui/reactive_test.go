@@ -36,6 +36,41 @@ func TestDeferredLibraryReplacesLoadingWithoutUserInput(t *testing.T) {
 	}
 }
 
+func TestEditorDetachmentClearsRevisionWithoutLosingChanges(t *testing.T) {
+	for _, action := range []string{"reload", "save"} {
+		t.Run(action, func(t *testing.T) {
+			base := time.Now()
+			draft := store.Draft{ID: "d", SiteID: "s", ArticleID: "a", BaseModified: &base, Title: "修订", Content: "原稿"}
+			backend := &fakeBackend{sites: []store.Site{{ID: "s"}}, drafts: []store.Draft{draft}}
+			app := New(backend)
+			t.Cleanup(app.Close)
+			app.openDraft(draft)
+			tt := ui.NewTester(app.View, 1280, 820)
+			if err := tt.Focus(app.t("editor.label")); err != nil {
+				t.Fatal(err)
+			}
+			tt.Type("续写")
+			edited := app.editorBuffer.String()
+			if edited == draft.Content || !app.editBaseModified.Equal(base) {
+				t.Fatal("expected a pending edit to the original revision")
+			}
+			backend.drafts[0].ArticleID, backend.drafts[0].BaseModified = "", nil
+			if action == "reload" {
+				app.Reload()
+				tt.Frame()
+			} else {
+				tt.Key(ui.Ctrl, ui.KeyS)
+			}
+			if app.activeArticleID != "" || !app.editBaseModified.IsZero() {
+				t.Fatalf("detached draft kept article %q or revision %v", app.activeArticleID, app.editBaseModified)
+			}
+			if app.activeDraftID != draft.ID || app.editorBuffer.String() != edited || app.isEditorDirty() != (action == "reload") {
+				t.Fatal("detachment changed the edit or its save state")
+			}
+		})
+	}
+}
+
 func TestEditorPreviewAndFocusSurviveRefreshAndSave(t *testing.T) {
 	backend := &fakeBackend{sites: []store.Site{{ID: "s1", Name: "验证站点"}}}
 	app := New(backend)

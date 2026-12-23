@@ -106,6 +106,15 @@ func TestDesktopDeploymentSettings(t *testing.T) {
 }
 
 func TestDesktopRepositorySelection(t *testing.T) {
+	assertDir := func(got, want string) {
+		t.Helper()
+		// Windows can normalize case and expand 8.3 names during migration.
+		gotInfo, gotErr := os.Stat(got)
+		wantInfo, wantErr := os.Stat(want)
+		if gotErr != nil || wantErr != nil || !gotInfo.IsDir() || !os.SameFile(gotInfo, wantInfo) {
+			t.Fatalf("repository = %q (%v), want %q (%v)", got, gotErr, want, wantErr)
+		}
+	}
 	d := newDesktopFlow(t)
 	site := d.site("迁移测试")
 	original := d.lib.store.Directory()
@@ -129,14 +138,17 @@ func TestDesktopRepositorySelection(t *testing.T) {
 	}
 	paths = []string{dest}
 	d.click("更改数据存储位置…")
-	if !d.HasText("将在下次启动") || store.ResolveDataDir(original) != original {
-		t.Fatal("migration was not deferred")
+	if !d.HasText("将在下次启动") {
+		t.Fatal("missing notice that migration will run on next startup")
 	}
+	assertDir(store.ResolveDataDir(original), original)
 	d.click("关闭")
 	next, err := store.ApplyScheduledDataDirMigration(original)
-	if err != nil || !strings.EqualFold(next, dest) {
-		t.Fatalf("next startup %q: %v", next, err)
+	if err != nil {
+		t.Fatalf("next startup: %v", err)
 	}
+	assertDir(next, dest)
+	assertDir(store.ResolveDataDir(original), dest)
 	db, err := store.Open(next)
 	if err != nil {
 		t.Fatal(err)

@@ -32,6 +32,8 @@ try {
     if ($Native) {
         go run $modFlag -mod=readonly $pkg -out $out.FullName
         if ($LASTEXITCODE) { $failed += 'native window' }
+        go test $modFlag -mod=readonly -tags kinpage_native -count=1 -timeout 1m -run '^TestDesktopNativeWindow$' .
+        if ($LASTEXITCODE) { $failed += 'native desktop app' }
     }
     if ($CheckClient) {
         go build $modFlag -mod=readonly '-gcflags=windows/...=-e' -o (Join-Path $out.FullName 'client.exe') .

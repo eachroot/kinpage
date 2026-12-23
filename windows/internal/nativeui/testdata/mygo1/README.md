@@ -46,4 +46,8 @@ powershell -NoProfile -File internal/nativeui/testdata/mygo1/verify.ps1 -Version
 
 客户端的 Go 模块和 CLI 已同步到 `v1.0.0-beta.14`。窗口通过 `Window.Update` 派发后台更新，文本输入、预览、列表和分栏使用信号。直接编译客户端和原生界面测试时，上述 396 条生产代码诊断及 54 条测试诊断均已消除。
 
-回归测试覆盖异步加载、列表搜索和清空、后台刷新时的输入焦点与光标位置、模拟中文组合输入、撤销重做、保存后继续输入、阅读目录定位。隐藏窗口使用合成资料库。真实 Windows 输入法、在线发布和安装升级仍需单独验收。
+回归测试覆盖异步加载、列表搜索和清空、后台刷新时的输入焦点与光标位置、模拟中文组合输入、撤销重做、保存后继续输入、阅读目录定位。真实 Windows 输入法、在线发布和安装升级仍需单独验收。
+
+运行 `verify.ps1 -Native` 时还会执行 `go test -tags kinpage_native -count=1 -timeout 1m -run '^TestDesktopNativeWindow$' .`（工作目录为 `windows/`）。测试在临时目录和独立进程中挂载客户端的 `nativeui.App`、`Library` 和磁盘资料库，验证草稿保存、二次启动通知和两次打开与释放 WebView2。预览内容使用本地 HTML。托盘图标点击、系统文件选择框及输入法仍需手动验收。
+
+单独验证备份往返时，可把 `PLANET_TEST_KUBO` 设为本地构建的 `ipfs.exe` 完整路径，在 `windows/` 运行 `go test -count=1 -run '^TestDesktopPlanetBackupRoundTrip$' .`。测试在两个空的临时资料库间离线导入导出，使用测试时生成的站点和密钥。

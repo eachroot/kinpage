@@ -82,6 +82,9 @@ func TestNativeUIToolsModalBatch3C(t *testing.T) {
 	if err := tt.Click("密钥管理"); err != nil {
 		t.Fatalf("failed to switch to Keys tab: %v", err)
 	}
+	if _, ok := tt.Find("导出"); ok {
+		t.Fatal("the node identity cannot be exported")
+	}
 	if err := tt.Click("导入密钥"); err != nil {
 		t.Fatalf("failed to open import key secondary modal: %v", err)
 	}

@@ -20,7 +20,7 @@ const (
 	maxTaskPage     = 50
 )
 
-// ServePairedMobile serves the workspace and queue for a device already authenticated by the relay host.
+// ServePairedMobile serves mobile requests already authenticated by the relay host.
 func (srv *Server) ServePairedMobile(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 	path, ok := strings.CutPrefix(r.URL.Path, mobilePrefix)
@@ -51,13 +51,17 @@ func (srv *Server) dispatchMobile(w http.ResponseWriter, r *http.Request) {
 		srv.legacyMobilePublication(w, r, lib, parts[1], parts[3])
 		return
 	}
-	if parts[0] == "publish-tasks" {
+	articles := path == "articles" && r.Method == http.MethodGet && r.URL.RawQuery == ""
+	if articles || parts[0] == "publish-tasks" {
 		desktopID := targetDesktop(r.Header)
 		if desktopID == "" || !lib.MatchesPublishDesktop(desktopID) {
 			writeMobileError(w, http.StatusPreconditionFailed, "desktop_mismatch")
 			return
 		}
 		switch {
+		case articles:
+			srv.writeMobileArticles(w, lib)
+			return
 		case len(parts) == 1 && r.Method == http.MethodPost:
 			srv.acceptMobilePublication(w, r, lib, desktopID)
 			return
@@ -94,7 +98,9 @@ func writeMobileWorkspace(w http.ResponseWriter, lib *store.Store, legacy bool) 
 		writeJSON(w, http.StatusOK, publishable)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"desktopId": id, "publishTasksVersion": 1, "publishImagesVersion": 1, "sites": sites})
+	writeJSON(w, http.StatusOK, map[string]any{
+		"desktopId": id, "publishTasksVersion": 1, "publishImagesVersion": 1, "articlesVersion": 1, "sites": sites,
+	})
 }
 
 func writeMobileTaskList(w http.ResponseWriter, r *http.Request, lib *store.Store) {

@@ -53,10 +53,12 @@ func TestProtectedPublishWorkspace(t *testing.T) {
 	var workspace struct {
 		DesktopID string              `json:"desktopId"`
 		Version   int                 `json:"publishTasksVersion"`
+		Articles  int                 `json:"articlesVersion"`
+		Images    int                 `json:"publishImagesVersion"`
 		Sites     []store.PublishSite `json:"sites"`
 	}
 	if err := json.Unmarshal(rec.Body.Bytes(), &workspace); rec.Code != http.StatusOK || err != nil ||
-		workspace.Version != 1 || workspace.DesktopID == "" ||
+		workspace.Version != 1 || workspace.Articles != 1 || workspace.Images != 1 || workspace.DesktopID == "" ||
 		len(workspace.Sites) != 1 || workspace.Sites[0].ID != site.ID || !workspace.Sites[0].CanPublish {
 		t.Fatalf("workspace: %d %s", rec.Code, rec.Body)
 	}
@@ -71,18 +73,20 @@ func TestProtectedPublishWorkspace(t *testing.T) {
 		{"wrong", workspace.DesktopID, 412},
 		{"", "", 412},
 	} {
-		req := httptest.NewRequest(http.MethodGet, "/v0/mobile/publish-tasks", nil)
-		req.SetBasicAuth("Planet", "test-passcode")
-		if tc.current != "" {
-			req.Header.Set(DesktopIDHeader, tc.current)
-		}
-		if tc.old != "" {
-			req.Header.Set("X-Kinpage-Desktop-Id", tc.old)
-		}
-		rec := httptest.NewRecorder()
-		handler.ServeHTTP(rec, req)
-		if rec.Code != tc.want {
-			t.Fatalf("header transition %+v: got %d", tc, rec.Code)
+		for _, path := range []string{"/v0/mobile/publish-tasks", mobileArticlesPath} {
+			req := httptest.NewRequest(http.MethodGet, path, nil)
+			req.SetBasicAuth("Planet", "test-passcode")
+			if tc.current != "" {
+				req.Header.Set(DesktopIDHeader, tc.current)
+			}
+			if tc.old != "" {
+				req.Header.Set("X-Kinpage-Desktop-Id", tc.old)
+			}
+			rec := httptest.NewRecorder()
+			handler.ServeHTTP(rec, req)
+			if rec.Code != tc.want {
+				t.Fatalf("%s header transition %+v: got %d", path, tc, rec.Code)
+			}
 		}
 	}
 }

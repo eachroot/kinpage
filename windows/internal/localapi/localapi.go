@@ -59,6 +59,7 @@ type Backend struct {
 	OpenStore        func() (*store.Store, error)
 	PublishSite      func(ctx context.Context, siteID string) error
 	WakePublications func()
+	PublicGateway    func() string
 }
 
 type Server struct {

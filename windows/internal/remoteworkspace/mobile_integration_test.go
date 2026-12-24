@@ -144,6 +144,7 @@ func TestPairedMobileClientRecoversSharedPublication(t *testing.T) {
 		req.Header.Set("Authorization", "Bearer "+token)
 		if desktopID != "" {
 			req.Header.Set("X-KinLink-Desktop-Id", desktopID)
+			req.Header.Set("X-Kinpage-Desktop-Id", desktopID)
 		}
 		if body != nil {
 			req.Header.Set("Content-Type", "application/json")
@@ -163,6 +164,9 @@ func TestPairedMobileClientRecoversSharedPublication(t *testing.T) {
 		if res.StatusCode != want {
 			t.Fatalf("%s %s: got %d, want %d", method, path, res.StatusCode, want)
 		}
+		if res.Header.Get("Cache-Control") != "no-store" {
+			t.Fatalf("cacheable mobile response for %s", path)
+		}
 		if result != nil {
 			if err := json.NewDecoder(res.Body).Decode(result); err != nil {
 				t.Fatal(err)
@@ -180,10 +184,11 @@ func TestPairedMobileClientRecoversSharedPublication(t *testing.T) {
 		DesktopID            string
 		PublishTasksVersion  int
 		PublishImagesVersion int
+		ArticlesVersion      int
 		Sites                []store.PublishSite
 	}
 	send("mobile/workspace", "", nil, http.StatusOK, &workspace)
-	if workspace.DesktopID != paired.DesktopID || workspace.PublishTasksVersion != 1 || workspace.PublishImagesVersion != 1 ||
+	if workspace.DesktopID != paired.DesktopID || workspace.PublishTasksVersion != 1 || workspace.PublishImagesVersion != 1 || workspace.ArticlesVersion != 1 ||
 		len(workspace.Sites) != 1 || !strings.EqualFold(workspace.Sites[0].ID, site.ID) || !workspace.Sites[0].CanPublish {
 		t.Fatal("paired desktop returned an unexpected workspace")
 	}
@@ -197,6 +202,10 @@ func TestPairedMobileClientRecoversSharedPublication(t *testing.T) {
 	}
 	checkMismatch("", nil)
 	checkMismatch(testDesktopID, nil)
+	const articlesPath = "mobile/articles"
+	send(articlesPath, "", nil, http.StatusPreconditionFailed, nil)
+	send(articlesPath, testDesktopID, nil, http.StatusPreconditionFailed, nil)
+	send(articlesPath, paired.DesktopID, map[string]string{}, http.StatusNotFound, nil)
 
 	photo := image.NewRGBA(image.Rect(0, 0, 24, 16))
 	photo.Set(8, 8, color.RGBA{R: 104, G: 192, B: 216, A: 255})
@@ -220,6 +229,7 @@ func TestPairedMobileClientRecoversSharedPublication(t *testing.T) {
 		return relayDesktopStatus(t.Context(), server, hostID) == http.StatusServiceUnavailable
 	})
 	send("mobile/workspace", "", nil, http.StatusServiceUnavailable, nil)
+	send(articlesPath, paired.DesktopID, nil, http.StatusServiceUnavailable, nil)
 	library, err = store.Open(root)
 	if err != nil {
 		t.Fatal(err)
@@ -287,8 +297,28 @@ func TestPairedMobileClientRecoversSharedPublication(t *testing.T) {
 	if len(recent.Tasks) != 2 || len(expected) != 0 {
 		t.Fatal("expected both mobile and desktop publications in the shared queue")
 	}
+	edit, err := library.SaveDraft(site.ID, "", articles[0].ID, "Desktop edit", "Saved locally")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var mirror struct {
+		Articles []struct{ ArticleID, Status, Title string }
+	}
+	send(articlesPath, paired.DesktopID, nil, http.StatusOK, &mirror)
+	if len(mirror.Articles) != 2 || mirror.Articles[0].ArticleID != edit.ID || mirror.Articles[0].Status != "draft" ||
+		mirror.Articles[0].Title != edit.Title || !strings.EqualFold(mirror.Articles[1].ArticleID, articleID) || mirror.Articles[1].Status != "published" {
+		t.Fatalf("unexpected paired mirror: %+v", mirror)
+	}
+	if err := library.RemoveSite(site.ID); err != nil {
+		t.Fatal(err)
+	}
+	send(articlesPath, paired.DesktopID, nil, http.StatusOK, &mirror)
+	if mirror.Articles == nil || len(mirror.Articles) != 0 {
+		t.Fatalf("removed site remained in paired mirror: %+v", mirror)
+	}
 	if err := host.Revoke(deviceID(server.URL, token)); err != nil {
 		t.Fatal(err)
 	}
 	send("mobile/workspace", "", nil, http.StatusUnauthorized, nil)
+	send(articlesPath, paired.DesktopID, nil, http.StatusUnauthorized, nil)
 }

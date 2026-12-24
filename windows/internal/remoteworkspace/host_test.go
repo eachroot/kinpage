@@ -101,6 +101,13 @@ func TestHostPersistsDeviceGrantsAndIsolatesDesktops(t *testing.T) {
 	root := t.TempDir()
 	identify := func() (string, error) { return testDesktopID, nil }
 	mobile := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/v0/mobile/articles" {
+			if r.Method != http.MethodGet || r.Header.Get("X-KinLink-Desktop-Id") != testDesktopID {
+				t.Error("incorrect method or target for the article list")
+			}
+			_, _ = io.WriteString(w, `{"articles":[]}`)
+			return
+		}
 		if r.URL.Path != "/v0/mobile/workspace" {
 			t.Error("unexpected desktop path", r.URL.Path)
 		}
@@ -158,6 +165,17 @@ func TestHostPersistsDeviceGrantsAndIsolatesDesktops(t *testing.T) {
 	pair(unused, secondToken, http.StatusForbidden)
 	send(host, hostID, http.MethodGet, "mobile/workspace", token, "", http.StatusOK)
 	send(otherHost, otherID, http.MethodGet, "mobile/workspace", token, "", http.StatusUnauthorized)
+	req := request{ID: 2, Method: http.MethodGet, Path: "mobile/articles", Credential: token, DesktopID: testDesktopID}
+	if res := host.handle(t.Context(), origin, hostID, req); res.Status != http.StatusOK || string(res.Body) != `{"articles":[]}` {
+		t.Fatalf("article list was not forwarded: %d %s", res.Status, res.Body)
+	}
+	send(otherHost, otherID, http.MethodGet, "mobile/articles", token, "", http.StatusUnauthorized)
+	send(host, hostID, http.MethodPost, "mobile/articles", token, "", http.StatusBadRequest)
+	send(host, hostID, http.MethodGet, "mobile/articles/extra", token, "", http.StatusBadRequest)
+	req.Query = "limit=1"
+	if res := host.handle(t.Context(), origin, hostID, req); res.Status != http.StatusBadRequest {
+		t.Fatalf("accepted a partial mirror request: %d", res.Status)
+	}
 	var restartedID string
 	host, restartedID = open(root, "Desktop A")
 	if restartedID != hostID || len(host.Status().Devices) != 1 {

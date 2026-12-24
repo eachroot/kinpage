@@ -4,7 +4,7 @@ User-facing changes are recorded here. Release entries use `MAJOR.MINOR.PATCH` w
 
 ## [Unreleased]
 
-## [0.4.0] - 2026-12-23
+## [0.4.0] - 2026-12-24
 
 Windows 独立下载包未签名。请先备份资料，查看[本版安装验收范围与未测项目](docs/acceptance-0.4.0.md)。
 

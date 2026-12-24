@@ -24,6 +24,7 @@ func (l *Library) ensureAPIServer() *localapi.Server {
 			OpenStore:        l.open,
 			PublishSite:      l.publishSiteAndWait,
 			WakePublications: l.wakePublications,
+			PublicGateway:    l.selectedPublicGateway,
 		})
 	}
 	return l.apiServer

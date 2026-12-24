@@ -81,7 +81,7 @@ func allowed(method, path, query string) bool {
 	}
 	switch method {
 	case http.MethodGet:
-		return path == "mobile/workspace" || path == "mobile/sites" || taskPattern.MatchString(path)
+		return path == "mobile/workspace" || path == "mobile/sites" || path == "mobile/articles" || taskPattern.MatchString(path)
 	case http.MethodPost:
 		return path == "pair" || path == "mobile/publish-tasks"
 	}

@@ -204,6 +204,7 @@ type App struct {
 	calendarLayoutDate string
 	calendarLayoutID   int
 	calendarStyleID    int
+	mobileCalendar     atomic.Pointer[mobileCalendarPrefs]
 
 	// Background operations.
 	backgroundContext  context.Context

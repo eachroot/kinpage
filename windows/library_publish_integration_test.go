@@ -60,6 +60,7 @@ func TestMobileClientSharedPublishIntegration(t *testing.T) {
 	openDesktop := func(s *store.Store) *Library {
 		t.Helper()
 		l := &Library{publicationWake: make(chan struct{}, 1)}
+		l.mobileCalendar = func(time.Time) (string, string) { return "", "03-atmospheric-wash" }
 		l.once.Do(func() { l.store = s })
 		if err := l.ensureAPIServer().Sync(root); err != nil {
 			t.Fatal(err)

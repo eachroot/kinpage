@@ -9,8 +9,10 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"windows/internal/attachments"
+	"windows/internal/deskcalendar"
 	"windows/internal/store"
 )
 
@@ -43,7 +45,7 @@ func (srv *Server) dispatchMobile(w http.ResponseWriter, r *http.Request) {
 	}
 	path := strings.TrimPrefix(r.URL.Path, mobilePrefix)
 	if (path == "workspace" || path == "sites") && r.Method == http.MethodGet {
-		writeMobileWorkspace(w, lib, path == "sites")
+		srv.writeMobileWorkspace(w, lib, path == "sites")
 		return
 	}
 	parts := strings.Split(path, "/")
@@ -78,7 +80,7 @@ func (srv *Server) dispatchMobile(w http.ResponseWriter, r *http.Request) {
 	writeMobileError(w, http.StatusNotFound, "not_found")
 }
 
-func writeMobileWorkspace(w http.ResponseWriter, lib *store.Store, legacy bool) {
+func (srv *Server) writeMobileWorkspace(w http.ResponseWriter, lib *store.Store, legacy bool) {
 	id, sites, err := lib.PublishWorkspace()
 	if err != nil {
 		writeMobileError(w, http.StatusInternalServerError, "library_unavailable")
@@ -98,8 +100,14 @@ func writeMobileWorkspace(w http.ResponseWriter, lib *store.Store, legacy bool) 
 		writeJSON(w, http.StatusOK, publishable)
 		return
 	}
+	now := time.Now()
+	var weekday, style string
+	if srv.backend.MobileCalendar != nil {
+		weekday, style = srv.backend.MobileCalendar(now)
+	}
 	writeJSON(w, http.StatusOK, map[string]any{
 		"desktopId": id, "publishTasksVersion": 1, "publishImagesVersion": 1, "articlesVersion": 1, "sites": sites,
+		"daily": deskcalendar.DailyFor(now, weekday, style),
 	})
 }
 

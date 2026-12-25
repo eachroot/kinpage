@@ -17,6 +17,23 @@ import (
 
 var markdown = goldmark.New(goldmark.WithExtensions(extension.GFM, extension.Footnote), goldmark.WithRendererOptions(html.WithHardWraps()))
 
+// MarkdownText returns visible text without link targets, media or HTML markup.
+// Keep inline spans together and collapse the renderer's block separators.
+func MarkdownText(source string) string {
+	var rendered bytes.Buffer
+	if err := markdown.Convert([]byte(source), &rendered); err != nil {
+		return ""
+	}
+	tokens := xhtml.NewTokenizer(&rendered)
+	var text strings.Builder
+	for kind := tokens.Next(); kind != xhtml.ErrorToken; kind = tokens.Next() {
+		if kind == xhtml.TextToken {
+			text.Write(tokens.Text())
+		}
+	}
+	return strings.Join(strings.Fields(text.String()), " ")
+}
+
 func Markdown(source string) (string, error) {
 	segs := SplitMarkdownYouTube(source)
 	if len(segs) == 0 {

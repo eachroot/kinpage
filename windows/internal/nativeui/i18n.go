@@ -93,6 +93,7 @@ func (a *App) SetOnLocaleChange(fn func(Locale)) {
 // and refreshes dynamic editor labels.
 func (a *App) SetLocale(l Locale) {
 	a.locale = NormalizeLocale(string(l))
+	a.syncMobileCalendar()
 	a.syncEditorLocale()
 	a.maybeSaveLayoutPrefs()
 	if a.onLocaleChange != nil {

@@ -15,6 +15,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -185,10 +186,16 @@ func TestPairedMobileClientRecoversSharedPublication(t *testing.T) {
 		PublishTasksVersion  int
 		PublishImagesVersion int
 		ArticlesVersion      int
-		Sites                []store.PublishSite
+		Daily                struct {
+			Date, CalendarText, Quote, ImageURL string
+			Images                              []string
+		}
+		Sites []store.PublishSite
 	}
 	send("mobile/workspace", "", nil, http.StatusOK, &workspace)
 	if workspace.DesktopID != paired.DesktopID || workspace.PublishTasksVersion != 1 || workspace.PublishImagesVersion != 1 || workspace.ArticlesVersion != 1 ||
+		workspace.Daily.Date == "" || workspace.Daily.CalendarText == "" || workspace.Daily.Quote == "" ||
+		len(workspace.Daily.Images) != 6 || !slices.Contains(workspace.Daily.Images, workspace.Daily.ImageURL) ||
 		len(workspace.Sites) != 1 || !strings.EqualFold(workspace.Sites[0].ID, site.ID) || !workspace.Sites[0].CanPublish {
 		t.Fatal("paired desktop returned an unexpected workspace")
 	}

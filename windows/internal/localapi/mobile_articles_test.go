@@ -15,6 +15,19 @@ import (
 
 const mobileArticlesPath = "/v0/mobile/articles"
 
+func TestArticlePreviewVisibleText(t *testing.T) {
+	for _, tc := range []struct{ body, want string }{
+		{"# 文章\n\n**邻页**用 [Markdown](https://example.org/private) 写作。", "文章 邻页用 Markdown 写作。"},
+		{"![secret](private.jpg)\n\n第一行\n下一行 &amp; `代码`", "第一行 下一行 & 代码"},
+		{"<script>private()</script>\n\n正文", "正文"},
+		{"**" + strings.Repeat("邻📓", 91) + "**", strings.Repeat("邻📓", 90)},
+	} {
+		if got := articlePreview(tc.body); got != tc.want {
+			t.Errorf("preview = %q, want %q", got, tc.want)
+		}
+	}
+}
+
 type articleListResponse struct {
 	Articles []struct {
 		ArticleID, SiteID, SiteName, Title, Preview, Status string
@@ -128,7 +141,7 @@ func TestMobileArticlesMirrorTracksSavedEdits(t *testing.T) {
 		}
 		return list
 	}
-	post, err := lib.SaveArticle(first.ID, "", "Field notes", "Write offline.\n")
+	post, err := lib.SaveArticle(first.ID, "", "Field notes", "# Write\n\n[**offline**](https://example.org/private).\n")
 	if err != nil {
 		t.Fatal(err)
 	}

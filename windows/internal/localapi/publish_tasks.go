@@ -81,12 +81,12 @@ func (srv *Server) dispatchMobile(w http.ResponseWriter, r *http.Request) {
 }
 
 func (srv *Server) writeMobileWorkspace(w http.ResponseWriter, lib *store.Store, legacy bool) {
-	id, sites, err := lib.PublishWorkspace()
-	if err != nil {
-		writeMobileError(w, http.StatusInternalServerError, "library_unavailable")
-		return
-	}
 	if legacy {
+		_, sites, err := lib.PublishWorkspace()
+		if err != nil {
+			writeMobileError(w, http.StatusInternalServerError, "library_unavailable")
+			return
+		}
 		type legacySite struct {
 			ID   string `json:"id"`
 			Name string `json:"name"`
@@ -101,13 +101,19 @@ func (srv *Server) writeMobileWorkspace(w http.ResponseWriter, lib *store.Store,
 		return
 	}
 	now := time.Now()
+	workspace, err := lib.MobileWorkspace(now)
+	if err != nil {
+		writeMobileError(w, http.StatusInternalServerError, "library_unavailable")
+		return
+	}
 	var weekday, style string
 	if srv.backend.MobileCalendar != nil {
 		weekday, style = srv.backend.MobileCalendar(now)
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
-		"desktopId": id, "publishTasksVersion": 1, "publishImagesVersion": 1, "articlesVersion": 1, "sites": sites,
-		"daily": deskcalendar.DailyFor(now, weekday, style),
+		"desktopId": workspace.DesktopID, "publishTasksVersion": 1, "publishImagesVersion": 1, "articlesVersion": 1, "sites": workspace.Sites,
+		"daily":        deskcalendar.DailyFor(now, weekday, style),
+		"writingStats": workspace.Stats, "badges": workspace.Badges,
 	})
 }
 

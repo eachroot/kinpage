@@ -78,7 +78,6 @@ type App struct {
 	sortedSubs        []store.Subscription
 	subScroll         *ui.ScrollState
 	articleExcerpts   map[string]string
-	articleWordCounts map[string]int
 	articleCovers     map[string]*ui.Bitmap
 	articleCoverNames map[string]string
 
@@ -410,7 +409,7 @@ func (a *App) InitialLoad(ctx context.Context, dispatch func(func())) func() {
 			a.dashboard, a.activity, a.sites = loaded.dashboard, loaded.activity, loaded.sites
 			a.subscriptions, a.ipfsModal.status = loaded.subscriptions, loaded.ipfsModal.status
 			a.subStats = loaded.subStats
-			a.articleExcerpts, a.articleWordCounts = loaded.articleExcerpts, loaded.articleWordCounts
+			a.articleExcerpts = loaded.articleExcerpts
 			a.articleCovers, a.articleCoverNames = loaded.articleCovers, loaded.articleCoverNames
 			if loaded.statusText != "" {
 				a.setError(loaded.statusText)
@@ -522,7 +521,6 @@ func (a *App) reloadDrafts(siteID string) {
 func (a *App) refreshDashboardExcerpts() {
 	capHint := len(a.dashboard.RecentArticles) + len(a.dashboard.RecentDrafts)
 	excerpts := make(map[string]string, capHint)
-	wordCounts := make(map[string]int, capHint)
 	covers := make(map[string]*ui.Bitmap, capHint)
 	coverNames := make(map[string]string, capHint)
 	resolveCover := func(cacheKey, siteID, articleID, draftID, heroImage, content string, attachments []string) {
@@ -568,7 +566,6 @@ func (a *App) refreshDashboardExcerpts() {
 					continue
 				}
 				excerpts[k] = excerptText(art.Content, 120)
-				wordCounts[k] = countBodyChars(art.Content)
 				resolveCover(k, art.SiteID, art.ID, "", art.HeroImage, art.Content, art.Attachments)
 			}
 		}
@@ -590,25 +587,13 @@ func (a *App) refreshDashboardExcerpts() {
 					continue
 				}
 				excerpts[k] = excerptText(d.Content, 140)
-				wordCounts[k] = countBodyChars(d.Content)
 				resolveCover(k, d.SiteID, "", d.ID, d.HeroImage, d.Content, d.Attachments)
 			}
 		}
 	}
 	a.articleExcerpts = excerpts
-	a.articleWordCounts = wordCounts
 	a.articleCovers = covers
 	a.articleCoverNames = coverNames
-}
-
-func countBodyChars(raw string) int {
-	n := 0
-	for _, r := range raw {
-		if r != ' ' && r != '\t' && r != '\n' && r != '\r' {
-			n++
-		}
-	}
-	return n
 }
 
 func (a *App) loadSiteItems(siteID string) {

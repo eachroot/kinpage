@@ -186,6 +186,8 @@ func TestPairedMobileClientRecoversSharedPublication(t *testing.T) {
 		PublishTasksVersion  int
 		PublishImagesVersion int
 		ArticlesVersion      int
+		WritingStats         store.WritingStats
+		Badges               []store.WritingBadge
 		Daily                struct {
 			Date, CalendarText, Quote, ImageURL string
 			Images                              []string
@@ -194,6 +196,7 @@ func TestPairedMobileClientRecoversSharedPublication(t *testing.T) {
 	}
 	send("mobile/workspace", "", nil, http.StatusOK, &workspace)
 	if workspace.DesktopID != paired.DesktopID || workspace.PublishTasksVersion != 1 || workspace.PublishImagesVersion != 1 || workspace.ArticlesVersion != 1 ||
+		workspace.WritingStats.ActiveDates == nil || len(workspace.Badges) != 4 || workspace.Badges[2].Unlocked ||
 		workspace.Daily.Date == "" || workspace.Daily.CalendarText == "" || workspace.Daily.Quote == "" ||
 		len(workspace.Daily.Images) != 6 || !slices.Contains(workspace.Daily.Images, workspace.Daily.ImageURL) ||
 		len(workspace.Sites) != 1 || !strings.EqualFold(workspace.Sites[0].ID, site.ID) || !workspace.Sites[0].CanPublish {
@@ -308,6 +311,11 @@ func TestPairedMobileClientRecoversSharedPublication(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	send("mobile/workspace", "", nil, http.StatusOK, &workspace)
+	if workspace.WritingStats.TotalChars != library.Dashboard().TotalChars || workspace.WritingStats.TotalDrafts != 1 ||
+		workspace.WritingStats.PublishedCount != 1 || !slices.Equal(workspace.Badges, store.ComputeWritingBadges(library.WritingActivity(), library.Dashboard())) {
+		t.Fatal("relay returned different writing totals or badges than the desktop")
+	}
 	var mirror struct {
 		Articles []struct{ ArticleID, Status, Title string }
 	}
@@ -318,6 +326,10 @@ func TestPairedMobileClientRecoversSharedPublication(t *testing.T) {
 	}
 	if err := library.RemoveSite(site.ID); err != nil {
 		t.Fatal(err)
+	}
+	send("mobile/workspace", "", nil, http.StatusOK, &workspace)
+	if workspace.WritingStats.TotalChars != 0 || len(workspace.WritingStats.ActiveDates) != 0 || workspace.Badges[2].Unlocked {
+		t.Fatal("relay retained writing activity from removed site")
 	}
 	send(articlesPath, paired.DesktopID, nil, http.StatusOK, &mirror)
 	if mirror.Articles == nil || len(mirror.Articles) != 0 {

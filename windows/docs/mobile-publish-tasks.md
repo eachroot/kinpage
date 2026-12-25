@@ -56,6 +56,39 @@ KinLink 默认关闭，填写中继地址不会自动启用插件。停用插件
 
 图片由手机单独读取，不应附带桌面登录信息、设备令牌或任务请求头。工作区不会访问图片服务器，也不会发送本地图片或文件路径。
 
+### 写作统计与徽章
+
+通过 KinLink 或手动直连获取 `GET /v0/mobile/workspace` 时，`writingStats` 和 `badges` 与 `daily` 同级。两者来自同一份桌面资料库快照，以 `daily.date` 为当天日期。下例为一篇文章和一篇草稿的统计节选。
+
+```json
+{
+  "writingStats": {
+    "totalChars": 1200, "totalDrafts": 1, "publishedCount": 1,
+    "activeDaysCount": 2, "currentStreak": 2, "bestStreak": 2,
+    "activeDates": ["2026-12-23", "2026-12-24"]
+  },
+  "badges": [
+    { "id": "active_days", "kind": "active_days", "value": 2, "tier": 1, "currentGoal": 1, "nextGoal": 7, "progress": 0.2857142857142857, "unlocked": true },
+    { "id": "streak", "kind": "streak", "value": 2, "tier": 1, "currentGoal": 2, "nextGoal": 7, "progress": 0.2857142857142857, "unlocked": true },
+    { "id": "published", "kind": "published", "value": 1, "tier": 1, "currentGoal": 1, "nextGoal": 5, "progress": 0.2, "unlocked": true },
+    { "id": "planet", "kind": "planet", "value": 0, "tier": 0, "currentGoal": 0, "nextGoal": 1, "progress": 0, "unlocked": false }
+  ]
+}
+```
+
+- `totalChars` 累计所有有效站点的已发布文章和已保存草稿正文，按 Unicode 码点计数，跳过半角空格、制表符、回车和换行。已归档站点参与统计，回收站和待删除站点不计。修改已发布文章时，单独保存的草稿另计一份。
+- `activeDates` 按桌面本地日期升序去重，包含每篇文章和草稿的创建日及最后修改日，无记录时为 `[]`。`currentStreak` 从今天向前数，今天未写时从昨天开始。连续写作徽章使用历史最长记录 `bestStreak`。
+- `value` 为当前值，`tier` 为已达等级。未解锁时 `tier` 和 `currentGoal` 均为 0。`progress` 为当前值除以下一级目标 `nextGoal`，满级时 `nextGoal` 为 0，进度为 1。手机按返回顺序显示，直接使用桌面下发的等级、进度和解锁状态。
+
+| 徽章 ID 与类型 | 统计项 | 各级门槛 |
+| --- | --- | --- |
+| `active_days` | 累计写作天数 | 1、7、30、100、365 |
+| `streak` | 连续写作记录 | 2、7、14、30、100 |
+| `published` | 文章发布里程碑 | 1、5、20、50、100 |
+| `planet` | 有发布记录的站点数 | 1、3、5、10 |
+
+离线时，手机优先沿用所选桌面上次同步的快照，跨天更新日历和当前连续天数。连接旧版桌面或没有有效快照时，按相同规则统计手机可用的稿件和站点发布记录。同一稿件只计一次。只有摘要时无法精确还原正文字数，旧草稿缺少创建时间时使用升级前的最后修改时间。
+
 ### 文章与草稿同步
 
 手机刷新工作区后读取所有可见站点的已发布文章和已保存草稿，按 `updatedAt` 倒序排列。已归档站点仍可读取。移入回收站的文章、已删除的草稿和已移除站点的所有内容均不返回。成功响应会替换该桌面在手机上的整份列表，空列表为 `{"articles":[]}`。请求失败时应保留上次同步的列表。

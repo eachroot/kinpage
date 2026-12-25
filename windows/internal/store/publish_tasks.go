@@ -103,6 +103,10 @@ type MobileImagePreparation func(article Article, name string, image []byte) (ro
 func (s *Store) PublishWorkspace() (string, []PublishSite, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	return s.publishWorkspaceLocked()
+}
+
+func (s *Store) publishWorkspaceLocked() (string, []PublishSite, error) {
 	if s.data.DesktopID == "" {
 		next := s.data
 		if err := ensurePublishIdentity(&next); err != nil {

@@ -13,6 +13,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
+	"windows/internal/deskcalendar"
 	"windows/internal/store"
 )
 
@@ -85,10 +86,20 @@ func TestCalendarExternalMultiStyleDecode(t *testing.T) {
 	}
 
 	sampleDate := time.Date(2026, 12, 8, 12, 0, 0, 0, time.Local)
+	app := New(&fakeBackend{})
+	defer app.Close()
 	for s := range 6 {
 		if bmp := calendarArtworkForStyle(sampleDate, s); bmp == nil {
 			t.Fatalf("expected decoded watercolor bitmap for style %d (%s)", s, calendarStyleNames()[s])
 		}
+		weekday, style := app.MobileCalendar(sampleDate)
+		day := deskcalendar.DailyFor(sampleDate, weekday, style)
+		active := app.activeCalendarStyleID(sampleDate)
+		if style != styles[active] || weekday != app.calendarWeekdayText(sampleDate) ||
+			day.Images[active] != day.ImageURL || day.ImageURL != "https://daily.eachroot.com/v1/"+style+"/12-08.webp" {
+			t.Fatalf("mobile artwork out of sync: %+v", day)
+		}
+		app.cycleCalendarLayout(sampleDate)
 	}
 }
 
@@ -148,6 +159,12 @@ func TestDashboardCalendar16LayoutsShuffleAndPersistence(t *testing.T) {
 	}
 	if got := reloaded.activeCalendarStyleID(now); got != wantStyle {
 		t.Fatalf("reloaded calendar style = %d, want %d", got, wantStyle)
+	}
+	if names := calendarStyleNames(); len(names) > 0 {
+		_, restored := reloaded.MobileCalendar(now)
+		if restored != names[wantStyle] {
+			t.Fatalf("restored mobile style = %s, want %s", restored, names[wantStyle])
+		}
 	}
 }
 

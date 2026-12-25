@@ -44,7 +44,7 @@ func (d *desktopFlow) site(name string) store.Site {
 
 func (d *desktopFlow) mount() {
 	d.t.Helper()
-	a := nativeui.NewDeferred(d.lib)
+	a := d.lib.newDesktopApp()
 	d.t.Cleanup(a.Close)
 	a.SetLocale(nativeui.LocaleZhCN)
 	d.app = a

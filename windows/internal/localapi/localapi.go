@@ -60,6 +60,7 @@ type Backend struct {
 	PublishSite      func(ctx context.Context, siteID string) error
 	WakePublications func()
 	PublicGateway    func() string
+	MobileCalendar   func(time.Time) (weekday, style string)
 }
 
 type Server struct {

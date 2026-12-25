@@ -128,6 +128,7 @@ func (a *App) EnablePrefsPersistence(path string) {
 			a.calendarStyleID = p.CalendarStyleID
 		}
 	}
+	a.syncMobileCalendar()
 	if len(p.BadgePositions) > 0 {
 		a.badgePositions = make(map[string]ui.Point, len(p.BadgePositions))
 		a.badgeDragOffsets = make(map[string]*ui.Point, len(p.BadgePositions))

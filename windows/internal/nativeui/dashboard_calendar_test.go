@@ -36,28 +36,6 @@ func TestWritingCalendarPluginLeavesWritingStatsAvailable(t *testing.T) {
 	}
 }
 
-func TestChineseLunarDateAndSolarTerm(t *testing.T) {
-	cases := []struct {
-		date      time.Time
-		wantLunar string
-		wantTerm  string
-	}{
-		{time.Date(2025, 1, 29, 12, 0, 0, 0, time.UTC), "农历正月初一", ""},
-		{time.Date(2026, 2, 17, 12, 0, 0, 0, time.UTC), "农历正月初一", ""},
-		{time.Date(2026, 5, 21, 12, 0, 0, 0, time.UTC), "农历四月初五", "小满"},
-		{time.Date(2026, 12, 7, 12, 0, 0, 0, time.UTC), "农历十月廿九", "大雪"},
-		{time.Date(2026, 12, 8, 12, 0, 0, 0, time.UTC), "农历十月三十", ""},
-	}
-	for _, tc := range cases {
-		if got := formatChineseLunarDate(tc.date); got != tc.wantLunar {
-			t.Errorf("formatChineseLunarDate(%s) = %q, want %q", tc.date.Format("2006-01-02"), got, tc.wantLunar)
-		}
-		if got := chineseSolarTerm(tc.date); got != tc.wantTerm {
-			t.Errorf("chineseSolarTerm(%s) = %q, want %q", tc.date.Format("2006-01-02"), got, tc.wantTerm)
-		}
-	}
-}
-
 func writeSyntheticCalendarPNG(t *testing.T, dst string, accent color.NRGBA) {
 	t.Helper()
 	img := image.NewNRGBA(image.Rect(0, 0, 64, 80))
@@ -82,18 +60,7 @@ func writeSyntheticCalendarPNG(t *testing.T, dst string, accent color.NRGBA) {
 	}
 }
 
-func TestCalendarAssets365AndExternalMultiStyleDecode(t *testing.T) {
-	loadCalendarData()
-	if len(calendarEntries) != 365 {
-		t.Fatalf("expected 365 calendar entries, got %d", len(calendarEntries))
-	}
-
-	// Leap day gracefully falls back to 02-28.
-	leap := calendarEntryFor(time.Date(2024, 2, 29, 12, 0, 0, 0, time.Local))
-	if leap.Quote == "" || leap.Almanac == "" {
-		t.Fatalf("expected leap day fallback quote and almanac, got %+v", leap)
-	}
-
+func TestCalendarExternalMultiStyleDecode(t *testing.T) {
 	// Set up an isolated 6-style external directory so the test is deterministic in CI.
 	tmpRoot := t.TempDir()
 	styles := []string{

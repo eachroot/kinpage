@@ -196,17 +196,15 @@ func (c *Client) Init() error {
 	if resolvers == nil {
 		resolvers = map[string]json.RawMessage{}
 	}
-	if _, exists := resolvers["eth."]; !exists {
-		resolvers["eth."] = json.RawMessage(`"https://dns.eth.limo/dns-query"`)
+	// Kubo initializes "." to "auto". Keep explicit overrides, including
+	// the empty string for system DNS, and leave private networks alone.
+	if root, ok := resolvers["."]; (!ok || string(root) == `"auto"`) && usesMainnetAutoConf(config, c.repo) {
+		resolvers["."] = json.RawMessage(`"https://cloudflare-dns.com/dns-query"`)
 	}
-	if _, exists := resolvers["bit."]; !exists {
-		resolvers["bit."] = json.RawMessage(`"https://dns.eth.limo/dns-query"`)
-	}
-	if _, exists := resolvers["sol."]; !exists {
-		resolvers["sol."] = json.RawMessage(`"https://dns.eth.limo/dns-query"`)
-	}
-	if _, exists := resolvers["fc."]; !exists {
-		resolvers["fc."] = json.RawMessage(`"https://dns.eth.limo/dns-query"`)
+	for _, suffix := range []string{"eth.", "bit.", "sol.", "fc."} {
+		if _, exists := resolvers[suffix]; !exists {
+			resolvers[suffix] = json.RawMessage(`"https://dns.eth.limo/dns-query"`)
+		}
 	}
 	dns["Resolvers"], err = json.Marshal(resolvers)
 	if err != nil {
@@ -310,14 +308,19 @@ func applyKuboDefaults(config map[string]json.RawMessage, repo string) error {
 	if _, exists := connMgr["Type"]; !exists {
 		connMgr["Type"] = json.RawMessage(`"basic"`)
 	}
-	if _, exists := connMgr["LowWater"]; !exists {
-		connMgr["LowWater"] = json.RawMessage(`20`)
+	// Init persists defaults, so upgrade only the complete previous KinPage
+	// profile. A different value or an extra option indicates a custom profile.
+	previousDefaults := len(connMgr) == 4 && string(connMgr["Type"]) == `"basic"` &&
+		string(connMgr["LowWater"]) == "20" && string(connMgr["HighWater"]) == "40" &&
+		string(connMgr["GracePeriod"]) == `"1m0s"`
+	if _, exists := connMgr["LowWater"]; !exists || previousDefaults {
+		connMgr["LowWater"] = json.RawMessage(`10`)
 	}
-	if _, exists := connMgr["HighWater"]; !exists {
-		connMgr["HighWater"] = json.RawMessage(`40`)
+	if _, exists := connMgr["HighWater"]; !exists || previousDefaults {
+		connMgr["HighWater"] = json.RawMessage(`20`)
 	}
-	if _, exists := connMgr["GracePeriod"]; !exists {
-		connMgr["GracePeriod"] = json.RawMessage(`"1m0s"`)
+	if _, exists := connMgr["GracePeriod"]; !exists || previousDefaults {
+		connMgr["GracePeriod"] = json.RawMessage(`"20s"`)
 	}
 	if swarm["ConnMgr"], err = json.Marshal(connMgr); err != nil {
 		return err

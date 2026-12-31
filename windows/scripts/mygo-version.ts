@@ -38,6 +38,7 @@ function resolveBeta(requested?: string) {
 const reviewedTemplates = new Set([
   "6bb70b993168cc7b8bdeabbb178a9aef0ef053dcda589f36045920eb5d669a87",
   "a1eaf483de76cee1542221de35ad76a88727e238e8bbb8ebd376d03225922b2d",
+  "3e79a57e25886cb18db5f2566b9cd527dce2dbcc1b504fda6267bea84902b7a9",
 ]);
 
 export function checkInstaller(moduleVersion: string, declared: string, installed: string,

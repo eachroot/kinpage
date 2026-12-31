@@ -40,7 +40,7 @@ func renderMarkdown[V ui.StringValue](a *App, key string, src V, loadImage func(
 	}
 	opts.LoadImage = loadImage
 	var view *markdown.ViewElement
-	opts.OnLink = func(dest string) {
+	opts.OnLink = func(dest string) bool {
 		if strings.HasPrefix(dest, "#") {
 			if !a.scrollReaderAnchor(dest, ui.Untrack(c.Preferences).ReduceMotion) {
 				view.ScrollToAnchor(dest)
@@ -50,6 +50,7 @@ func renderMarkdown[V ui.StringValue](a *App, key string, src V, loadImage func(
 		} else if ui.SafeToOpen(dest) {
 			c.OpenURL(dest)
 		}
+		return true
 	}
 	root.Children(func() { view = markdown.View(src, opts) })
 }

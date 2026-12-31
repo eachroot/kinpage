@@ -152,7 +152,17 @@ func TestDesktopSubscriptionLifecycle(t *testing.T) {
 	d.replaceText("订阅地址", server+"/new.xml")
 	d.replaceText("自定义名称", "散步周报")
 	d.click("保存订阅")
-	d.waitText("散步周报")
+	for end := time.Now().Add(5 * time.Second); time.Now().Before(end); {
+		d.app.Refresh()
+		d.Frame()
+		if !d.HasText("编辑订阅") && d.HasText("散步周报") {
+			break
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	if d.HasText("编辑订阅") || !d.HasText("散步周报") {
+		t.Fatal("timed out waiting for subscription edit modal to close with updated title")
+	}
 	sub := check(0, 1)
 	if sub.CustomTitle != "散步周报" || sub.URL != server+"/new.xml" {
 		t.Fatal("subscription edit was not persisted")

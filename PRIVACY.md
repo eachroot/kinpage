@@ -1,6 +1,6 @@
 # KinPage Privacy Policy / 邻页（KinPage）隐私政策
 
-Last Updated / 最后更新日期: 2026-12-22
+Last Updated / 最后更新日期: 2026-12-31
 
 ---
 
@@ -19,6 +19,7 @@ KinPage stores your sites, articles, drafts, subscriptions, reading history, pre
 KinPage connects when you use an online feature. Features you enable can also make background requests to refresh subscriptions, reconnect paired devices or retry pending publications. Saving an article for publication can automatically publish the entire site and its attachments.
 
 - **IPFS / IPNS Publishing**: When you run the bundled local Kubo node or publish a site, your published site files, attachments, and IPNS records are shared over the public peer-to-peer IPFS network, where published content is publicly accessible by design.
+- **Kubo DNS queries** use [Cloudflare DNS over HTTPS](https://developers.cloudflare.com/1.1.1.1/encryption/dns-over-https/) by default on the public IPFS network. The resolver receives the domain names Kubo looks up for DNSLink and peer addresses. Domain-specific resolvers take precedence. You can [change the resolver or use system DNS](windows/README.md#节点状态与本地网关).
 - **Feed, ENS & Web Reading**: When you follow or refresh RSS, Atom, JSON Feed, website homepages, IPNS, or ENS (`.eth`) sites, or open an original webpage view, KinPage connects directly to those third-party websites, your configured public IPFS gateways, or ENS resolvers.
 - **Optional Third-Party Integrations**: Only when explicitly configured by you (such as Cloudflare Pages, SSH/rsync, Pinnable, Filebase, `dWebServices.xyz`, Plausible, Telegram, X, or a local/remote AI endpoint) does KinPage send your requested content or prompts directly to those services, which are governed by their own privacy policies.
 
@@ -55,6 +56,7 @@ KinPage 在您的设备上保存站点、文章、草稿、订阅列表、阅读
 您使用在线功能时，KinPage 会发起网络请求。已启用的功能也可能在后台联网，刷新订阅、重连已配对设备或重试未完成的发布任务。将稿件保存为待发布的文章时，应用可能自动发布整个站点及其附件。
 
 - **IPFS / IPNS 发布**：当您启用内置 Kubo 节点或点击「发布」时，您所发布站点的公开内容、媒体附件及 IPNS 记录将同步至公开的点对点 IPFS 网络；公开网络上的内容可被其他节点访问与缓存。
+- **Kubo 域名解析**默认在 IPFS 主网上通过 [Cloudflare 的 DNS over HTTPS 服务](https://developers.cloudflare.com/1.1.1.1/encryption/dns-over-https/) 查询 DNSLink 和节点地址中的域名。解析服务会收到查询的域名。专用域名解析设置优先，您也可以[更换解析服务或使用系统 DNS](windows/README.md#节点状态与本地网关)。
 - **订阅与网页阅读**：当您订阅或刷新 RSS、Atom、JSON Feed、网站首页、IPNS 或 ENS（`.eth`）站点，或切换查看原网页时，应用会直接向目标网站、您选择的公共 IPFS 网关或 ENS 解析服务发起请求。
 - **可选第三方集成**：仅当您手动配置并启用第三方服务（如 Cloudflare Pages、SSH/rsync、Pinnable、Filebase、`dWebServices.xyz`、Plausible、Telegram、X 或本地/远程 AI 接口）时，应用才会将您指定的内容或提问直接发送至对应服务，相关数据处理受该第三方自身的隐私政策约束。
 

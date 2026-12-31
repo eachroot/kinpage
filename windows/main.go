@@ -21,6 +21,13 @@ import (
 	"windows/resources"
 )
 
+func (l *Library) newDesktopApp() *nativeui.App {
+	app := nativeui.NewDeferred(l)
+	l.publicGateway = app.PublicGateway
+	l.mobileCalendar = app.MobileCalendar
+	return app
+}
+
 func main() {
 	if len(os.Args) == 3 && os.Args[1] == "--idea-inbox-worker" {
 		if err := ideainbox.Serve(os.Stdin, os.Stdout, os.Args[2]); err != nil {
@@ -101,8 +108,7 @@ func main() {
 	}()
 	mygo.App.WhenReady(func() {
 		applog.Global.Append(applog.CategoryKinPage, fmt.Sprintf("邻页已启动（%s）", appVersion))
-		nativeApp := nativeui.NewDeferred(library)
-		library.publicGateway = nativeApp.PublicGateway
+		nativeApp := library.newDesktopApp()
 		if executable, err := os.Executable(); err == nil && defaultUserDataDir != "" {
 			manifest := ideainbox.Manifest()
 			dataDir := filepath.Join(defaultUserDataDir, "plugins", manifest.ID)

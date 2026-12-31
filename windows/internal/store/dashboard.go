@@ -1,7 +1,9 @@
 package store
 
 import (
+	"slices"
 	"sort"
+	"sync"
 	"time"
 )
 
@@ -28,6 +30,9 @@ type DashboardSnapshot struct {
 	ArticleCount   int              `json:"articleCount"`
 	DraftCount     int              `json:"draftCount"`
 	UnreadCount    int              `json:"unreadCount"`
+	TotalChars     int              `json:"totalChars"`
+	LongestTitle   string           `json:"-"`
+	LongestChars   int              `json:"-"`
 	Sites          []DashboardSite  `json:"sites"`
 	RecentArticles []DashboardEntry `json:"recentArticles"`
 	RecentDrafts   []DashboardEntry `json:"recentDrafts"`
@@ -36,8 +41,46 @@ type DashboardSnapshot struct {
 // Dashboard returns one consistent, detached metadata snapshot. It performs no
 // network or filesystem operations and never copies article or draft bodies.
 func (s *Store) Dashboard() DashboardSnapshot {
+	result := s.writingIn(time.Local).dashboard
+	result.Sites = slices.Clone(result.Sites)
+	for i, site := range result.Sites {
+		if site.LastPublished != nil {
+			published := *site.LastPublished
+			result.Sites[i].LastPublished = &published
+		}
+	}
+	result.RecentArticles = slices.Clone(result.RecentArticles)
+	result.RecentDrafts = slices.Clone(result.RecentDrafts)
+	return result
+}
+
+type writingRecord struct {
+	created, modified time.Time
+	title, content    string
+	draft             bool
+}
+
+type writingSnapshot struct {
+	dashboard DashboardSnapshot
+	activity  []DailyActivity
+	badges    []WritingBadge
+}
+
+func (s *Store) writingIn(loc *time.Location) writingSnapshot {
 	s.mu.Lock()
-	defer s.mu.Unlock()
+	load := s.writingLocked(loc)
+	s.mu.Unlock()
+	return load()
+}
+
+// Capture immutable string references under the store lock. Count the bodies
+// after unlocking, once per library revision and time zone, even with several
+// phones polling. A write or external reload invalidates the cached function.
+func (s *Store) writingLocked(loc *time.Location) func() writingSnapshot {
+	if s.writing != nil && s.writingZone == loc {
+		return s.writing
+	}
+	records := make([]writingRecord, 0, len(s.data.Articles)+len(s.data.Drafts))
 	result := DashboardSnapshot{Sites: []DashboardSite{}, RecentArticles: []DashboardEntry{}, RecentDrafts: []DashboardEntry{}}
 	indices := make(map[string]int)
 	for _, site := range s.data.Sites {
@@ -61,6 +104,7 @@ func (s *Store) Dashboard() DashboardSnapshot {
 			site := &result.Sites[index]
 			site.ArticleCount++
 			result.ArticleCount++
+			records = append(records, writingRecord{created: article.Created, modified: article.Modified, title: article.Title, content: article.Content})
 			result.RecentArticles = recentDashboardEntries(result.RecentArticles, DashboardEntry{article.ID, site.ID, site.Name, article.Title, article.Modified})
 		}
 	}
@@ -69,6 +113,7 @@ func (s *Store) Dashboard() DashboardSnapshot {
 			site := &result.Sites[index]
 			site.DraftCount++
 			result.DraftCount++
+			records = append(records, writingRecord{created: draft.Created, modified: draft.Modified, content: draft.Content, draft: true})
 			result.RecentDrafts = recentDashboardEntries(result.RecentDrafts, DashboardEntry{draft.ID, site.ID, site.Name, draft.Title, draft.Modified})
 		}
 	}
@@ -79,7 +124,29 @@ func (s *Store) Dashboard() DashboardSnapshot {
 			}
 		}
 	}
-	return result
+	s.writingZone = loc
+	s.writing = sync.OnceValue(func() writingSnapshot {
+		for _, record := range records {
+			n := countBodyChars(record.content)
+			result.TotalChars += n
+			if !record.draft && n > result.LongestChars {
+				result.LongestChars, result.LongestTitle = n, record.title
+			}
+		}
+		activity := writingActivity(records, loc)
+		return writingSnapshot{result, activity, ComputeWritingBadges(activity, result)}
+	})
+	return s.writing
+}
+
+func countBodyChars(raw string) int {
+	n := 0
+	for _, r := range raw {
+		if r != ' ' && r != '\t' && r != '\n' && r != '\r' {
+			n++
+		}
+	}
+	return n
 }
 
 func recentDashboardEntries(entries []DashboardEntry, entry DashboardEntry) []DashboardEntry {

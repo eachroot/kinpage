@@ -1,6 +1,7 @@
 package store
 
 import (
+	"slices"
 	"sort"
 	"time"
 )
@@ -25,14 +26,10 @@ func (s *Store) WritingActivity() []DailyActivity {
 }
 
 func (s *Store) writingActivityIn(loc *time.Location) []DailyActivity {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	live := make(map[string]bool)
-	for _, site := range s.data.Sites {
-		if !site.Removed && !site.DeletionPending {
-			live[site.ID] = true
-		}
-	}
+	return slices.Clone(s.writingIn(loc).activity)
+}
+
+func writingActivity(records []writingRecord, loc *time.Location) []DailyActivity {
 	type dayCount struct{ articles, drafts int }
 	counts := make(map[string]*dayCount)
 	record := func(created, modified time.Time, isDraft bool) {
@@ -68,18 +65,8 @@ func (s *Store) writingActivityIn(loc *time.Location) []DailyActivity {
 			bump(last)
 		}
 	}
-	for _, article := range s.data.Articles {
-		if article.Removed {
-			continue
-		}
-		if live[article.SiteID] {
-			record(article.Created, article.Modified, false)
-		}
-	}
-	for _, draft := range s.data.Drafts {
-		if live[draft.SiteID] {
-			record(draft.Created, draft.Modified, true)
-		}
+	for _, item := range records {
+		record(item.created, item.modified, item.draft)
 	}
 	result := make([]DailyActivity, 0, len(counts))
 	for key, entry := range counts {

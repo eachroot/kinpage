@@ -26,15 +26,17 @@ type yearReviewSummary struct {
 
 func (a *App) computeYearReview() yearReviewSummary {
 	badges := a.writingBadges()
-	var s yearReviewSummary
-	s.PublishedCount = len(a.dashboard.RecentArticles)
-	if len(a.articles) > s.PublishedCount {
-		s.PublishedCount = len(a.articles)
+	s := yearReviewSummary{
+		PublishedCount: a.dashboard.ArticleCount,
+		DraftCount:     a.dashboard.DraftCount,
+		SiteCount:      a.dashboard.SiteCount,
+		TotalWords:     a.dashboard.TotalChars,
+		LongestWords:   a.dashboard.LongestChars,
 	}
-	s.DraftCount = len(a.dashboard.RecentDrafts)
-	s.SiteCount = a.dashboard.SiteCount
-	if len(a.sites) > s.SiteCount {
-		s.SiteCount = len(a.sites)
+	if s.LongestWords > 0 {
+		s.LongestTitle = a.fallbackTitle(a.dashboard.LongestTitle)
+	} else if len(a.dashboard.RecentArticles) > 0 {
+		s.LongestTitle = a.fallbackTitle(a.dashboard.RecentArticles[0].Title)
 	}
 	for _, b := range badges {
 		switch b.Kind {
@@ -42,29 +44,10 @@ func (a *App) computeYearReview() yearReviewSummary {
 			s.ActiveDays = b.Value
 		case store.BadgeKindStreak:
 			s.BestStreak = b.Value
-		case store.BadgeKindPublished:
-			if b.Value > s.PublishedCount {
-				s.PublishedCount = b.Value
-			}
 		}
 	}
 	for _, act := range a.activity {
 		s.TotalActions += act.Articles + act.Drafts
-	}
-	for _, art := range a.dashboard.RecentArticles {
-		key := "art:" + art.SiteID + ":" + art.ID
-		wc := 0
-		if a.articleWordCounts != nil {
-			wc = a.articleWordCounts[key]
-		}
-		s.TotalWords += wc
-		if wc > s.LongestWords {
-			s.LongestWords = wc
-			s.LongestTitle = a.fallbackTitle(art.Title)
-		}
-	}
-	if s.LongestTitle == "" && len(a.dashboard.RecentArticles) > 0 {
-		s.LongestTitle = a.fallbackTitle(a.dashboard.RecentArticles[0].Title)
 	}
 	return s
 }

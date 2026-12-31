@@ -264,15 +264,40 @@ html.serif .post-title, html.serif .content { font-family: var(--serif); }
 .article-social a:hover { text-decoration: underline; }
 
 /* Kinpage readability & mobile frame polish */
-html { overflow-x: clip; }
+html, body { overflow-x: clip; }
 a:focus-visible, button:focus-visible { outline: 2px solid #333399; outline-offset: 2px; }
-.body pre { padding: 8px 10px; background: #f4f4f4; color: #262626; border: 1px solid #262626; box-shadow: inset 1px 1px 0 #999, inset -1px -1px 0 #fff; overflow-x: auto; font-family: "Cascadia Mono", Consolas, monospace; }
+.body pre { padding: 8px 10px; background: #f4f4f4; color: #262626; border: 1px solid #262626; box-shadow: inset 1px 1px 0 #999, inset -1px -1px 0 #fff; overflow-x: auto; -webkit-overflow-scrolling: touch; font-family: "Cascadia Mono", Consolas, monospace; }
 .body pre code { color: inherit; background: transparent; }
-.body table { display: block; max-width: 100%; overflow-x: auto; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.body table { display: block; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .body th, .body td { padding: 4px 8px; border: 1px solid var(--cell); text-align: left; }
 .body th { background: var(--head); }
 @media (max-width: 520px) {
-  body { padding: 8px; }
+  :root { --ts: 14px; }
+  body {
+    padding: 8px 8px max(56px, calc(env(safe-area-inset-bottom) + 64px));
+    font-size: 14px;
+    line-height: 1.5;
+  }
   .window { max-width: 100%; width: 100%; box-sizing: border-box; }
+  .body { padding: 14px 12px 12px; }
+  .head h1 { font-size: 15px; line-height: 1.35; }
+  .head h1 small { font-size: 13px; margin-top: 3px; line-height: 1.45; }
+  .item { padding: 10px 0; }
+  .item-head { gap: 4px 10px; }
+  .item-title { font-size: 14px; line-height: 1.38; }
+  .item-date { font-size: 12px; }
+  .post-title { font-size: 18px; line-height: 1.28; margin-bottom: 4px; overflow-wrap: anywhere; }
+  .date { font-size: 12px; }
+  .content { font-size: var(--ts, 14px); line-height: 1.58; }
+  .strip.tools { padding: 6px 10px; gap: 6px; font-size: 12px; }
+  .type { gap: 6px; }
+  .type .btn { min-height: 30px; height: auto; display: inline-flex; align-items: center; justify-content: center; padding: 2px 10px; }
+  .btnrow { justify-content: flex-start; gap: 8px; padding: 8px 12px 12px; }
+  .btnrow .btn { min-height: 36px; height: auto; display: inline-flex; align-items: center; justify-content: center; padding: 4px 12px; font-size: 13px; }
+  .btnrow .btn.glyph { width: 36px; min-height: 36px; padding: 0; }
+  .article-social { font-size: 12px; gap: 6px 10px; }
+  .article-social a { display: inline-flex; align-items: center; min-height: 36px; padding: 2px 6px; }
+  .statusbar { padding: 5px 10px; font-size: 12px; }
+  .foot { font-size: 12px; }
 }
 

@@ -5,25 +5,25 @@
     "": {
       "name": "windows",
       "devDependencies": {
-        "mygo-cli": "1.0.0-beta.14",
+        "mygo-cli": "1.0.0-beta.17",
         "playwright-core": "1.66.1",
       },
     },
   },
   "packages": {
-    "@egoist/mygo-cli-darwin-arm64": ["@egoist/mygo-cli-darwin-arm64@1.0.0-beta.14", "", { "os": "darwin", "cpu": "arm64" }, "sha512-+FNQHPjHVjBf8QWhO8HlmKFS1OL/UG3E3Bx/cWssAqzXtmXI7T/uK77+Xpn0W6w1QCM3daaq+isTLY8B+m/ckA=="],
+    "@egoist/mygo-cli-darwin-arm64": ["@egoist/mygo-cli-darwin-arm64@1.0.0-beta.17", "", { "os": "darwin", "cpu": "arm64" }, "sha512-F4g9LAu+AhPzPQHmXRx7GkZsERTEhWvyu4uGts1DichesP12RlY1m3XKzXp7EI9DVmCyu1d3FQ4CCcEdkDm3qQ=="],
 
-    "@egoist/mygo-cli-darwin-x64": ["@egoist/mygo-cli-darwin-x64@1.0.0-beta.14", "", { "os": "darwin", "cpu": "x64" }, "sha512-a4tKPiIXjftaHl+Hb0qtU7o/Hzm7xlE5GuQIJGnBTw31xU8AM/RDehAnhUz+IO76CoR5Utin4wc9Cg9vPpz5sQ=="],
+    "@egoist/mygo-cli-darwin-x64": ["@egoist/mygo-cli-darwin-x64@1.0.0-beta.17", "", { "os": "darwin", "cpu": "x64" }, "sha512-cvj5KIfuHqcE8lVdkS25eTEsIHhy9/GEreK+bpgazZALqpIGxSaB7ATMtKP8brasehfGSCjUrmxE3sbiDjvIvg=="],
 
-    "@egoist/mygo-cli-linux-arm64": ["@egoist/mygo-cli-linux-arm64@1.0.0-beta.14", "", { "os": "linux", "cpu": "arm64" }, "sha512-P5C9Gt9sSR51xQbyZ4/xbqKAGbeA16dyRvZxenumnYuj+nx8Lhl1Toco4PU603A2W4TF8GgmEXVM5Lq69fNtIA=="],
+    "@egoist/mygo-cli-linux-arm64": ["@egoist/mygo-cli-linux-arm64@1.0.0-beta.17", "", { "os": "linux", "cpu": "arm64" }, "sha512-/pFSyJioH2hSrfByExmymkQWBJLatAgZ8IYyySgajxyCfN/ZUPGZL9I2PgHv5Nn0EZ43LaexeWtei5BW+x7mLA=="],
 
-    "@egoist/mygo-cli-linux-x64": ["@egoist/mygo-cli-linux-x64@1.0.0-beta.14", "", { "os": "linux", "cpu": "x64" }, "sha512-G5XGKrE8IDfaMhqCMori4gQrsrRb54iNBjR0v+6+B9tr5021xQLFbkjSEr6tbuMYlwpIlY1uYiO8pbIijB3iBg=="],
+    "@egoist/mygo-cli-linux-x64": ["@egoist/mygo-cli-linux-x64@1.0.0-beta.17", "", { "os": "linux", "cpu": "x64" }, "sha512-ZAh2BrBQ+pCKRQZQXzbSwz+dk0vnChsqKs8HxPLv4ElzaCHkF4B+8ZAzHS5HfjBWDwhlGG3Mrl3ykXhtg1CETQ=="],
 
-    "@egoist/mygo-cli-win32-arm64": ["@egoist/mygo-cli-win32-arm64@1.0.0-beta.14", "", { "os": "win32", "cpu": "arm64" }, "sha512-HK9gSqXKyATdbfw5iVihbywnVQaXYadJaUTDS3SuO4B545wDkb0HrcxKEBDmkD0BS02nXurVOmC17LWSeOo54A=="],
+    "@egoist/mygo-cli-win32-arm64": ["@egoist/mygo-cli-win32-arm64@1.0.0-beta.17", "", { "os": "win32", "cpu": "arm64" }, "sha512-jYmf9zDOLR3KBAEw4pxkZuECqvow6ALw9RiwYRGnVjgqktdU2zUByckBypBrUgG+bt+lt/fbhFOC7LxEypgySA=="],
 
-    "@egoist/mygo-cli-win32-x64": ["@egoist/mygo-cli-win32-x64@1.0.0-beta.14", "", { "os": "win32", "cpu": "x64" }, "sha512-S1wgMEPSxIzNQQ6ylUdOwCbQP74i3h4ViwxuYV2nUi+z8Iyyp8LEgH/aVSRgbRDwcYCP5PjjT/2zYGxTkEHBHw=="],
+    "@egoist/mygo-cli-win32-x64": ["@egoist/mygo-cli-win32-x64@1.0.0-beta.17", "", { "os": "win32", "cpu": "x64" }, "sha512-jsviHtiRkixokdVEgWZGjDLmypzgoj+1eQ0KRB69oBTugz4biVUx6tqqQorAgKKoIEu45OZ4d8tIaU3MUb8pjw=="],
 
-    "mygo-cli": ["mygo-cli@1.0.0-beta.14", "", { "optionalDependencies": { "@egoist/mygo-cli-darwin-arm64": "1.0.0-beta.14", "@egoist/mygo-cli-darwin-x64": "1.0.0-beta.14", "@egoist/mygo-cli-linux-arm64": "1.0.0-beta.14", "@egoist/mygo-cli-linux-x64": "1.0.0-beta.14", "@egoist/mygo-cli-win32-arm64": "1.0.0-beta.14", "@egoist/mygo-cli-win32-x64": "1.0.0-beta.14" }, "bin": { "mygo": "bin/mygo.js" } }, "sha512-Dg/NcTMdOLdzfHf+bM4HE1vHtjGN1tEmwdFeBUjsbV6qxG93PWG7eNy1pRc4aWg+NDJ5CU7qNlf4te+V7YCFSg=="],
+    "mygo-cli": ["mygo-cli@1.0.0-beta.17", "", { "optionalDependencies": { "@egoist/mygo-cli-darwin-arm64": "1.0.0-beta.17", "@egoist/mygo-cli-darwin-x64": "1.0.0-beta.17", "@egoist/mygo-cli-linux-arm64": "1.0.0-beta.17", "@egoist/mygo-cli-linux-x64": "1.0.0-beta.17", "@egoist/mygo-cli-win32-arm64": "1.0.0-beta.17", "@egoist/mygo-cli-win32-x64": "1.0.0-beta.17" }, "bin": { "mygo": "bin/mygo.js" } }, "sha512-DhMguN38tQ1jO57CngXJDBMc8FOzrrH9B3A4hgF+2EXODEw1cZB32OAs76IVxfH5Jf9nuck8E39oT94ACBacsQ=="],
 
     "playwright-core": ["playwright-core@1.66.1", "", { "bin": { "playwright-core": "cli.js" } }, "sha512-lP5efAl+gYWinAxY57w9Nmrx84KG5xTxwNkMp+wygEFVXHLLjSIoVqRqW0DgJlLcTdr4qOKjyiyMb3tLHxJBAg=="],
   }

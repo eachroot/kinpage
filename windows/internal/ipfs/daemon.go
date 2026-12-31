@@ -310,14 +310,19 @@ func applyKuboDefaults(config map[string]json.RawMessage, repo string) error {
 	if _, exists := connMgr["Type"]; !exists {
 		connMgr["Type"] = json.RawMessage(`"basic"`)
 	}
-	if _, exists := connMgr["LowWater"]; !exists {
-		connMgr["LowWater"] = json.RawMessage(`20`)
+	// Init persists defaults, so upgrade only the complete previous KinPage
+	// profile. A different value or an extra option indicates a custom profile.
+	previousDefaults := len(connMgr) == 4 && string(connMgr["Type"]) == `"basic"` &&
+		string(connMgr["LowWater"]) == "20" && string(connMgr["HighWater"]) == "40" &&
+		string(connMgr["GracePeriod"]) == `"1m0s"`
+	if _, exists := connMgr["LowWater"]; !exists || previousDefaults {
+		connMgr["LowWater"] = json.RawMessage(`10`)
 	}
-	if _, exists := connMgr["HighWater"]; !exists {
-		connMgr["HighWater"] = json.RawMessage(`40`)
+	if _, exists := connMgr["HighWater"]; !exists || previousDefaults {
+		connMgr["HighWater"] = json.RawMessage(`20`)
 	}
-	if _, exists := connMgr["GracePeriod"]; !exists {
-		connMgr["GracePeriod"] = json.RawMessage(`"1m0s"`)
+	if _, exists := connMgr["GracePeriod"]; !exists || previousDefaults {
+		connMgr["GracePeriod"] = json.RawMessage(`"20s"`)
 	}
 	if swarm["ConnMgr"], err = json.Marshal(connMgr); err != nil {
 		return err

@@ -102,6 +102,16 @@ func TestInitEnablesIPv4AndIPv6TCPAndQUICListeners(t *testing.T) {
 	}
 }
 
+type testConnMgr struct {
+	Type          string
+	LowWater      int
+	HighWater     int
+	GracePeriod   string
+	SilencePeriod string `json:",omitempty"`
+}
+
+var wantDefaultConnMgr = testConnMgr{Type: "basic", LowWater: 10, HighWater: 20, GracePeriod: "20s"}
+
 func TestApplyKuboDefaultsPreservesLowPowerOverrides(t *testing.T) {
 	raw := `{
 		"AutoNAT": {},
@@ -129,12 +139,7 @@ func TestApplyKuboDefaultsPreservesLowPowerOverrides(t *testing.T) {
 			DelegatedRouters []string `json:"DelegatedRouters"`
 		} `json:"Routing"`
 		Swarm struct {
-			ConnMgr struct {
-				Type        string `json:"Type"`
-				LowWater    int    `json:"LowWater"`
-				HighWater   int    `json:"HighWater"`
-				GracePeriod string `json:"GracePeriod"`
-			} `json:"ConnMgr"`
+			ConnMgr     testConnMgr `json:"ConnMgr"`
 			RelayClient struct {
 				Enabled bool `json:"Enabled"`
 			} `json:"RelayClient"`
@@ -155,8 +160,8 @@ func TestApplyKuboDefaultsPreservesLowPowerOverrides(t *testing.T) {
 	if got.Routing.Type != "autoclient" || len(got.Routing.DelegatedRouters) != 1 || got.Routing.DelegatedRouters[0] != "auto" {
 		t.Fatalf("Routing = %+v", got.Routing)
 	}
-	if got.Swarm.ConnMgr.Type != "basic" || got.Swarm.ConnMgr.LowWater != 20 || got.Swarm.ConnMgr.HighWater != 40 || got.Swarm.ConnMgr.GracePeriod != "1m0s" {
-		t.Fatalf("Swarm.ConnMgr = %+v", got.Swarm.ConnMgr)
+	if got.Swarm.ConnMgr != wantDefaultConnMgr {
+		t.Fatalf("Swarm.ConnMgr = %+v, want %+v", got.Swarm.ConnMgr, wantDefaultConnMgr)
 	}
 	if !got.Swarm.RelayClient.Enabled || got.Swarm.RelayService.Enabled == nil || *got.Swarm.RelayService.Enabled {
 		t.Fatalf("Swarm relay = client:%v service:%v", got.Swarm.RelayClient.Enabled, got.Swarm.RelayService.Enabled)
@@ -189,10 +194,7 @@ func TestApplyKuboDefaultsPreservesLowPowerOverrides(t *testing.T) {
 			Type string `json:"Type"`
 		} `json:"Routing"`
 		Swarm struct {
-			ConnMgr struct {
-				LowWater  int `json:"LowWater"`
-				HighWater int `json:"HighWater"`
-			} `json:"ConnMgr"`
+			ConnMgr      testConnMgr `json:"ConnMgr"`
 			RelayService struct {
 				Enabled bool `json:"Enabled"`
 			} `json:"RelayService"`
@@ -201,8 +203,57 @@ func TestApplyKuboDefaultsPreservesLowPowerOverrides(t *testing.T) {
 	if err := json.Unmarshal(mergedOverride, &gotOverride); err != nil {
 		t.Fatal(err)
 	}
-	if gotOverride.AutoNAT.ServiceMode != "enabled" || gotOverride.Routing.Type != "custom" || gotOverride.Swarm.ConnMgr.HighWater != 120 || gotOverride.Swarm.ConnMgr.LowWater != 20 || !gotOverride.Swarm.RelayService.Enabled {
+	wantOverride := wantDefaultConnMgr
+	wantOverride.HighWater = 120
+	if gotOverride.AutoNAT.ServiceMode != "enabled" || gotOverride.Routing.Type != "custom" || gotOverride.Swarm.ConnMgr != wantOverride || !gotOverride.Swarm.RelayService.Enabled {
 		t.Fatalf("explicit overrides were overwritten: %+v", gotOverride)
+	}
+}
+
+func TestInitUpdatesOnlyStockKuboConnectionSettings(t *testing.T) {
+	previous := testConnMgr{"basic", 20, 40, "1m0s", ""}
+	for _, tc := range []struct {
+		name    string
+		initial testConnMgr
+	}{
+		{"previous defaults", previous},
+		{"custom low", testConnMgr{"basic", 15, 40, "1m0s", ""}},
+		{"custom high", testConnMgr{"basic", 20, 60, "1m0s", ""}},
+		{"custom grace", testConnMgr{"basic", 20, 40, "30s", ""}},
+		{"disabled", testConnMgr{"none", 20, 40, "1m0s", ""}},
+		{"extra setting", testConnMgr{"basic", 20, 40, "1m0s", "5s"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			repo := t.TempDir()
+			path := filepath.Join(repo, "config")
+			raw, err := json.Marshal(map[string]any{"Swarm": map[string]any{"ConnMgr": tc.initial}})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(path, raw, 0600); err != nil {
+				t.Fatal(err)
+			}
+			want := tc.initial
+			if want == previous {
+				want = wantDefaultConnMgr
+			}
+			for range 2 {
+				if err := New("unused", repo).Init(); err != nil {
+					t.Fatal(err)
+				}
+				raw, err := os.ReadFile(path)
+				if err != nil {
+					t.Fatal(err)
+				}
+				var got struct{ Swarm struct{ ConnMgr testConnMgr } }
+				if err := json.Unmarshal(raw, &got); err != nil {
+					t.Fatal(err)
+				}
+				if got.Swarm.ConnMgr != want {
+					t.Fatalf("saved Swarm.ConnMgr = %+v, want %+v", got.Swarm.ConnMgr, want)
+				}
+			}
+		})
 	}
 }
 
@@ -820,6 +871,17 @@ func TestIsolatedDaemonStartsAndStops(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = client.Close() })
+	raw, err := client.run("config", "Swarm.ConnMgr")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var connMgr testConnMgr
+	if err := json.Unmarshal([]byte(raw), &connMgr); err != nil {
+		t.Fatal(err)
+	}
+	if connMgr != wantDefaultConnMgr {
+		t.Fatalf("running Kubo Swarm.ConnMgr = %+v, want %+v", connMgr, wantDefaultConnMgr)
+	}
 	key, err := client.EnsureKey("daemon-test")
 	if err != nil || key == "" {
 		t.Fatalf("key=%q err=%v", key, err)

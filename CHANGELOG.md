@@ -13,6 +13,7 @@ User-facing changes are recorded here. Release entries use `MAJOR.MINOR.PATCH` w
 ### Changed
 
 - 内置 Kubo 的连接回收阈值从 40 个降到 20 个，回收目标从 20 个降到 10 个，新连接保护时间从 60 秒缩短到 20 秒。沿用整套旧默认值的节点会自动更新，其他自定义设置保留。
+- 主网节点默认通过 Cloudflare 的 DNS over HTTPS（DoH）服务查询 DNSLink 和节点域名。保留自定义解析器及专用域名设置，不修改 Windows 的 DNS 设置。
 
 ## [0.4.0] - 2026-12-24
 

@@ -196,17 +196,15 @@ func (c *Client) Init() error {
 	if resolvers == nil {
 		resolvers = map[string]json.RawMessage{}
 	}
-	if _, exists := resolvers["eth."]; !exists {
-		resolvers["eth."] = json.RawMessage(`"https://dns.eth.limo/dns-query"`)
+	// Kubo initializes "." to "auto". Keep explicit overrides, including
+	// the empty string for system DNS, and leave private networks alone.
+	if root, ok := resolvers["."]; (!ok || string(root) == `"auto"`) && usesMainnetAutoConf(config, c.repo) {
+		resolvers["."] = json.RawMessage(`"https://cloudflare-dns.com/dns-query"`)
 	}
-	if _, exists := resolvers["bit."]; !exists {
-		resolvers["bit."] = json.RawMessage(`"https://dns.eth.limo/dns-query"`)
-	}
-	if _, exists := resolvers["sol."]; !exists {
-		resolvers["sol."] = json.RawMessage(`"https://dns.eth.limo/dns-query"`)
-	}
-	if _, exists := resolvers["fc."]; !exists {
-		resolvers["fc."] = json.RawMessage(`"https://dns.eth.limo/dns-query"`)
+	for _, suffix := range []string{"eth.", "bit.", "sol.", "fc."} {
+		if _, exists := resolvers[suffix]; !exists {
+			resolvers[suffix] = json.RawMessage(`"https://dns.eth.limo/dns-query"`)
+		}
 	}
 	dns["Resolvers"], err = json.Marshal(resolvers)
 	if err != nil {

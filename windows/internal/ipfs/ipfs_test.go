@@ -19,11 +19,66 @@ import (
 	"testing"
 )
 
+const wantMainnetDoH = "https://cloudflare-dns.com/dns-query"
+
+func TestInitDefaultsDNSOnlyOnMainnet(t *testing.T) {
+	t.Setenv("LIBP2P_FORCE_PNET", "")
+	for _, tc := range []struct {
+		name, config, wantRoot string
+		private                bool
+	}{
+		{"mainnet auto", `{"Bootstrap":["auto"],"DNS":{"Resolvers":{".":"auto"}}}`, wantMainnetDoH, false},
+		{"missing DNS", `{"Bootstrap":["auto"]}`, wantMainnetDoH, false},
+		{"custom DoH", `{"Bootstrap":["auto"],"DNS":{"Resolvers":{".":"https://custom.test/dns-query"}}}`, "https://custom.test/dns-query", false},
+		{"explicit system DNS", `{"Bootstrap":["auto"],"DNS":{"Resolvers":{".":""}}}`, "", false},
+		{"custom bootstrap", `{"Bootstrap":["/dnsaddr/boot.test"],"DNS":{"Resolvers":{".":"auto"}}}`, "auto", false},
+		{"custom AutoConf", `{"Bootstrap":["auto"],"AutoConf":{"URL":"https://example.test/config"},"DNS":{"Resolvers":{".":"auto"}}}`, "auto", false},
+		{"private swarm", `{"Bootstrap":["auto"],"DNS":{"Resolvers":{".":"auto"}}}`, "auto", true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			repo := t.TempDir()
+			if tc.private {
+				if err := os.WriteFile(filepath.Join(repo, "swarm.key"), nil, 0600); err != nil {
+					t.Fatal(err)
+				}
+			}
+			path := filepath.Join(repo, "config")
+			if err := os.WriteFile(path, []byte(tc.config), 0600); err != nil {
+				t.Fatal(err)
+			}
+			for range 2 {
+				if err := New("unused", repo).Init(); err != nil {
+					t.Fatal(err)
+				}
+				b, err := os.ReadFile(path)
+				if err != nil {
+					t.Fatal(err)
+				}
+				var cfg struct {
+					DNS struct{ Resolvers map[string]string }
+				}
+				if err := json.Unmarshal(b, &cfg); err != nil {
+					t.Fatal(err)
+				}
+				if root, ok := cfg.DNS.Resolvers["."]; !ok || root != tc.wantRoot {
+					t.Fatalf("root resolver = %q (present=%t), want %q", root, ok, tc.wantRoot)
+				}
+				for _, suffix := range []string{"eth.", "bit.", "sol.", "fc."} {
+					if cfg.DNS.Resolvers[suffix] != "https://dns.eth.limo/dns-query" {
+						t.Fatalf("missing dedicated resolver for %s", suffix)
+					}
+				}
+			}
+		})
+	}
+}
+
 func TestInitPreservesExistingDNSAndUnknownConfig(t *testing.T) {
 	exe := os.Getenv("PLANET_TEST_KUBO")
 	if exe == "" {
 		t.Skip("Kubo required")
 	}
+	t.Setenv("LIBP2P_FORCE_PNET", "")
 	repo := filepath.Join(t.TempDir(), "repo")
 	c := New(exe, repo)
 	if err := c.Init(); err != nil {
@@ -40,6 +95,9 @@ func TestInitPreservesExistingDNSAndUnknownConfig(t *testing.T) {
 	}
 	config["FutureSetting"] = map[string]any{"keep": "value"}
 	dns := config["DNS"].(map[string]any)
+	if root := dns["Resolvers"].(map[string]any)["."]; root != wantMainnetDoH {
+		t.Fatalf("new Kubo root resolver = %v, want %s", root, wantMainnetDoH)
+	}
 	dns["Resolvers"] = map[string]any{"eth.": "https://example.test/dns-query", "custom.": "https://example.test/custom"}
 	b, err = json.Marshal(config)
 	if err != nil {
@@ -62,8 +120,44 @@ func TestInitPreservesExistingDNSAndUnknownConfig(t *testing.T) {
 		t.Fatal("unknown config lost")
 	}
 	resolvers := config["DNS"].(map[string]any)["Resolvers"].(map[string]any)
-	if resolvers["eth."] != "https://example.test/dns-query" || resolvers["custom."] != "https://example.test/custom" {
+	if resolvers["."] != wantMainnetDoH || resolvers["eth."] != "https://example.test/dns-query" || resolvers["custom."] != "https://example.test/custom" {
 		t.Fatalf("resolvers changed: %+v", resolvers)
+	}
+}
+
+func TestLiveKuboDoH(t *testing.T) {
+	if os.Getenv("PLANET_TEST_DOH_LIVE") != "1" {
+		t.Skip("public DNSLink lookup is opt-in")
+	}
+	exe := os.Getenv("PLANET_TEST_KUBO")
+	if exe == "" {
+		t.Fatal("PLANET_TEST_KUBO is required")
+	}
+	t.Setenv("LIBP2P_FORCE_PNET", "")
+	c := New(exe, filepath.Join(t.TempDir(), "repo"))
+	if err := c.Init(); err != nil {
+		t.Fatal(err)
+	}
+	// Use KinPage's normal name/resolve RPC without joining the public swarm.
+	if err := c.Start(true); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = c.Close() })
+	raw, err := c.run("config", "DNS.Resolvers")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var resolvers map[string]string
+	if err := json.Unmarshal([]byte(raw), &resolvers); err != nil {
+		t.Fatal(err)
+	}
+	if resolvers["."] != wantMainnetDoH {
+		t.Fatalf("running Kubo root resolver = %q, want %q", resolvers["."], wantMainnetDoH)
+	}
+	for _, name := range []string{"ipfs.tech", "docs.ipfs.tech"} {
+		if _, err := c.ResolveContext(t.Context(), name); err != nil {
+			t.Errorf("DNSLink lookup for %s: %v", name, err)
+		}
 	}
 }
 

@@ -1087,14 +1087,30 @@ li:has(input[type="checkbox"]:checked:disabled)::before {
   --link-hover-color: #253c50;
 }
 
-html {
+html,
+body {
   overflow-x: clip;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  color: var(--foreground-color);
 }
 
 a:focus-visible,
 button:focus-visible {
   outline: 2px solid var(--highlight-color);
   outline-offset: 3px;
+}
+
+.attachment-box {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.donate-modal-content {
+  max-width: calc(100vw - 32px);
+  box-sizing: border-box;
 }
 
 .item-content a:link,
@@ -1112,8 +1128,131 @@ pre {
   font-family: "Cascadia Mono", "SF Mono", Consolas, "Liberation Mono", monospace;
 }
 
+pre {
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
 .item-content table,
 .content table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
   font-variant-numeric: tabular-nums;
+}
+
+.content table tr td {
+  line-break: normal;
+  overflow-wrap: break-word;
+}
+
+.article-social-link {
+  min-height: 36px;
+  padding: 6px 12px;
+  box-sizing: border-box;
+}
+
+@media screen and (max-width: 600px) {
+  #wrapper {
+    margin-left: 14px;
+    margin-right: 14px;
+    padding-bottom: max(56px, calc(env(safe-area-inset-bottom) + 64px));
+  }
+
+  #aside-container {
+    min-width: 0;
+    z-index: 50;
+    padding: 8px 0;
+    background-color: rgba(244, 241, 236, 0.92);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    box-shadow: 0 1px 0 var(--border-color);
+  }
+
+  #aside-container .nav {
+    position: static;
+    padding-top: 0;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    gap: 6px;
+  }
+
+  #aside-container .nav::-webkit-scrollbar {
+    display: none;
+  }
+
+  #aside-container .nav-item {
+    margin-bottom: 0;
+    flex: none;
+  }
+
+  #aside-container .nav-link:link,
+  #aside-container .nav-link:visited {
+    white-space: nowrap;
+    min-height: 36px;
+    align-items: center;
+    padding: 6px 12px;
+    box-sizing: border-box;
+  }
+
+  #header {
+    padding: 8px 0;
+    gap: 8px;
+  }
+
+  .header-title {
+    font-size: 18px;
+    margin-left: 6px;
+    padding-right: 6px;
+    min-width: 0;
+  }
+
+  #site-intro {
+    padding: 12px 14px;
+    font-size: 15px;
+    line-height: 1.58;
+    margin-top: 12px;
+    margin-bottom: 16px;
+  }
+
+  .title-box {
+    padding: 14px 0 4px 16px;
+    font-size: 21px;
+    line-height: 1.28;
+    overflow-wrap: anywhere;
+  }
+
+  .title-box:last-child {
+    padding-top: 14px;
+    padding-bottom: 16px;
+  }
+
+  .text-box,
+  .image-box,
+  .video-box,
+  .audio-box,
+  .attachment-box {
+    padding: 14px 0 14px 16px;
+  }
+
+  .tag-box {
+    padding: 4px 0 16px 16px;
+    flex-wrap: wrap;
+  }
+
+  .archive-list {
+    column-count: 1;
+  }
+}
+
+@media screen and (max-width: 420px) {
+  .attachment-box {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 

@@ -12,6 +12,7 @@ User-facing changes are recorded here. Release entries use `MAJOR.MINOR.PATCH` w
 
 ### Changed
 
+- 全面优化全部 13 套内置站点模板（KinPage v3 的 8 套主题与 Plain、8-bit、Grid、Platinum、Sepia）在手机端的布局与视觉表现，包括安全区适配、单行可横滑导航栏、触控热区、字体与卡片比例，以及将文章大纲浮层在移动端移至右下角避免遮挡页眉。移除冗余的 KinPage v1/v2 内嵌模板目录，已安装旧版 v1/v2 模板的站点通过指纹校验自动无缝升级到 v3 渲染。
 - 内置 Kubo 的连接回收阈值从 40 个降到 20 个，回收目标从 20 个降到 10 个，新连接保护时间从 60 秒缩短到 20 秒。沿用整套旧默认值的节点会自动更新，其他自定义设置保留。
 - 主网节点默认通过 Cloudflare 的 DNS over HTTPS（DoH）服务查询 DNSLink 和节点域名。保留自定义解析器及专用域名设置，不修改 Windows 的 DNS 设置。
 

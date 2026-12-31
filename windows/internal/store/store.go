@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"time"
 )
 
 type data struct {
@@ -39,6 +40,8 @@ type Store struct {
 	data              data
 	disk              libraryDisk
 	publishJobChanges chan struct{}
+	writing           func() writingSnapshot
+	writingZone       *time.Location
 
 	searchMu    sync.Mutex
 	searchCache map[searchDocumentID]*searchFeatures
@@ -356,6 +359,7 @@ func (s *Store) write(next data) error {
 		s.signalPublishJobChanges()
 	}
 	s.data = next
+	s.writing = nil
 	return nil
 }
 

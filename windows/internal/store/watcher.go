@@ -52,6 +52,7 @@ func (s *Store) ReloadIfExternallyModified() (bool, error) {
 		return false, ErrPublishDesktopMismatch
 	}
 	s.data = parsed
+	s.writing = nil
 	s.disk = disk
 	s.signalPublishJobChanges()
 	return true, nil

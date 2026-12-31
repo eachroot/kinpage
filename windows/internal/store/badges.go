@@ -24,6 +24,7 @@ type WritingBadge struct {
 	Tier        int              `json:"tier"`
 	CurrentGoal int              `json:"currentGoal"`
 	NextGoal    int              `json:"nextGoal"`
+	Progress    float64          `json:"progress"`
 }
 
 var (
@@ -74,6 +75,11 @@ func buildBadge(id string, kind WritingBadgeKind, value int, tiers []int) Writin
 			b.NextGoal = goal
 			break
 		}
+	}
+	if b.NextGoal > 0 {
+		b.Progress = float64(b.Value) / float64(b.NextGoal)
+	} else if b.Unlocked {
+		b.Progress = 1
 	}
 	return b
 }

@@ -1,4 +1,4 @@
-package nativeui
+package deskcalendar
 
 import (
 	"fmt"
@@ -174,4 +174,17 @@ func chineseSolarTerm(t time.Time) string {
 		}
 	}
 	return ""
+}
+
+func LunarLine(t time.Time) string {
+	lunar := formatChineseLunarDate(t)
+	term := chineseSolarTerm(t)
+	switch {
+	case lunar != "" && term != "":
+		return lunar + " · " + term
+	case lunar != "":
+		return lunar
+	default:
+		return term
+	}
 }

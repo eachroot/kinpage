@@ -2,8 +2,6 @@ package nativeui
 
 import (
 	"bytes"
-	"embed"
-	"encoding/json"
 	"image"
 	_ "image/jpeg"
 	_ "image/png"
@@ -19,22 +17,6 @@ import (
 	_ "golang.org/x/image/webp"
 )
 
-// Embed only the lightweight 365-day quote metadata (~450 KB).
-// All calendar illustration style folders live externally on disk so KinPage.exe
-// stays lean and fast to build while supporting all 6 full 365-day art styles.
-//
-//go:embed assets/calendar/calendar_365.json
-var writingDeskCalendarFS embed.FS
-
-type calendarDayEntry struct {
-	Date    string `json:"date"`
-	Almanac string `json:"almanac"`
-	Quote   string `json:"quote"`
-	Source  string `json:"source"`
-	Creator string `json:"creator"`
-	MotifCN string `json:"motif_cn"`
-}
-
 type calendarArtStyle struct {
 	name  string
 	files map[string]string // "MM-DD" -> absolute file path
@@ -44,9 +26,6 @@ type calendarArtStyle struct {
 const maxCalendarArtCacheEntries = 24
 
 var (
-	calendarDataOnce     sync.Once
-	calendarEntries      map[string]calendarDayEntry
-	calendarOrder        []calendarDayEntry
 	calendarArtMu        sync.Mutex
 	calendarArtIndexed   bool
 	calendarArtRoot      string
@@ -54,49 +33,6 @@ var (
 	calendarArtCache     map[string]*ui.Bitmap
 	calendarArtCacheRing []string
 )
-
-func loadCalendarData() {
-	calendarDataOnce.Do(func() {
-		calendarEntries = make(map[string]calendarDayEntry, 365)
-		raw, err := writingDeskCalendarFS.ReadFile("assets/calendar/calendar_365.json")
-		if err != nil {
-			return
-		}
-		var list []calendarDayEntry
-		if err := json.Unmarshal(raw, &list); err != nil {
-			return
-		}
-		calendarOrder = list
-		for _, item := range list {
-			if item.Date != "" {
-				calendarEntries[item.Date] = item
-			}
-		}
-	})
-}
-
-func calendarEntryFor(t time.Time) calendarDayEntry {
-	loadCalendarData()
-	key := t.Format("01-02")
-	if entry, ok := calendarEntries[key]; ok {
-		return entry
-	}
-	if key == "02-29" {
-		if entry, ok := calendarEntries["02-28"]; ok {
-			return entry
-		}
-	}
-	if len(calendarOrder) > 0 {
-		return calendarOrder[(t.YearDay()-1)%len(calendarOrder)]
-	}
-	return calendarDayEntry{
-		Date:    key,
-		Almanac: "宜灵光闪现",
-		Quote:   "写作不需要宏大的开场，只需要一盏安静的灯、一张干净的桌面。",
-		Source:  "《写作台笔记》",
-		Creator: "每日摘录",
-	}
-}
 
 func isCalendarImageExt(ext string) bool {
 	switch strings.ToLower(ext) {

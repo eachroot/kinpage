@@ -6,7 +6,7 @@
       "name": "windows",
       "devDependencies": {
         "mygo-cli": "1.0.0-beta.14",
-        "playwright-core": "1.66.0",
+        "playwright-core": "1.66.1",
       },
     },
   },
@@ -25,6 +25,6 @@
 
     "mygo-cli": ["mygo-cli@1.0.0-beta.14", "", { "optionalDependencies": { "@egoist/mygo-cli-darwin-arm64": "1.0.0-beta.14", "@egoist/mygo-cli-darwin-x64": "1.0.0-beta.14", "@egoist/mygo-cli-linux-arm64": "1.0.0-beta.14", "@egoist/mygo-cli-linux-x64": "1.0.0-beta.14", "@egoist/mygo-cli-win32-arm64": "1.0.0-beta.14", "@egoist/mygo-cli-win32-x64": "1.0.0-beta.14" }, "bin": { "mygo": "bin/mygo.js" } }, "sha512-Dg/NcTMdOLdzfHf+bM4HE1vHtjGN1tEmwdFeBUjsbV6qxG93PWG7eNy1pRc4aWg+NDJ5CU7qNlf4te+V7YCFSg=="],
 
-    "playwright-core": ["playwright-core@1.66.0", "", { "bin": { "playwright-core": "cli.js" } }, "sha512-VjAtmvoI0E5oNYeas7l4sVNybr2Q0fW67YLQGdXQgYvG4YV2DivtSDRaKnVuJuRYhqE6lBs/Mbq7B0FELupSjA=="],
+    "playwright-core": ["playwright-core@1.66.1", "", { "bin": { "playwright-core": "cli.js" } }, "sha512-lP5efAl+gYWinAxY57w9Nmrx84KG5xTxwNkMp+wygEFVXHLLjSIoVqRqW0DgJlLcTdr4qOKjyiyMb3tLHxJBAg=="],
   }
 }

@@ -38,13 +38,64 @@ KinLink 默认关闭，填写中继地址不会自动启用插件。停用插件
 - `GET /v0/mobile/publish-tasks` 和 `GET /v0/mobile/publish-tasks/{taskId}` 查询任务记录。任务请求校验所选桌面 ID。
 - 旧版移动端专用的站点列表和同步发文接口也接入共享队列。新版按任务 ID 查询发布进度。
 
+### 写作台每日内容
+
+通过 KinLink 配对或手动直连获取 `GET /v0/mobile/workspace` 时，响应中的 `daily` 与桌面写作台共用[每日文案和日历](writing-desk-calendar.md)。旧版 `GET /v0/mobile/sites` 仍只返回站点数组。
+
+| 字段 | 说明 |
+| --- | --- |
+| `date` | 桌面本地日期，格式为 `YYYY-MM-DD`。 |
+| `calendarText` | 月日、星期、农历和当天节气。例如 `12月24日 · 星期四 · 农历冬月十六`。 |
+| `quote` | 写作台当天显示的原句。 |
+| `imageUrl` | 当天的默认插画，取自 `images`。优先使用桌面写作台选中的内置画风，兼容只读取单图的客户端。 |
+| `images` | 当天 6 张插画的公开 HTTPS 地址组成的字符串数组。按[内置画风](writing-desk-calendar.md)的固定顺序排列，切换默认图不会重排数组。 |
+
+手机点“换一版”会从当前图切到下一张，最后一张之后回到第一张。选择只在手机上生效。刷新时，若桌面身份、日期、默认图或图片列表发生变化，手机重新采用桌面的默认图。旧桌面仅提供 `imageUrl` 时显示单图，图片不可用时回退到内置插画。
+
+每日内容在读取工作区时计算。桌面点击“换一版”后，手机下次刷新会使用相应的内置画风。跨过本地午夜后恢复新一天的默认画风。2 月 29 日沿用 2 月 28 日的文案与插画，日期和农历仍按 2 月 29 日计算。
+
+图片由手机单独读取，不应附带桌面登录信息、设备令牌或任务请求头。工作区不会访问图片服务器，也不会发送本地图片或文件路径。
+
+### 写作统计与徽章
+
+通过 KinLink 或手动直连获取 `GET /v0/mobile/workspace` 时，`writingStats` 和 `badges` 与 `daily` 同级。两者来自同一份桌面资料库快照，以 `daily.date` 为当天日期。下例为一篇文章和一篇草稿的统计节选。
+
+```json
+{
+  "writingStats": {
+    "totalChars": 1200, "totalDrafts": 1, "publishedCount": 1,
+    "activeDaysCount": 2, "currentStreak": 2, "bestStreak": 2,
+    "activeDates": ["2026-12-23", "2026-12-24"]
+  },
+  "badges": [
+    { "id": "active_days", "kind": "active_days", "value": 2, "tier": 1, "currentGoal": 1, "nextGoal": 7, "progress": 0.2857142857142857, "unlocked": true },
+    { "id": "streak", "kind": "streak", "value": 2, "tier": 1, "currentGoal": 2, "nextGoal": 7, "progress": 0.2857142857142857, "unlocked": true },
+    { "id": "published", "kind": "published", "value": 1, "tier": 1, "currentGoal": 1, "nextGoal": 5, "progress": 0.2, "unlocked": true },
+    { "id": "planet", "kind": "planet", "value": 0, "tier": 0, "currentGoal": 0, "nextGoal": 1, "progress": 0, "unlocked": false }
+  ]
+}
+```
+
+- `totalChars` 累计所有有效站点的已发布文章和已保存草稿正文，按 Unicode 码点计数，跳过半角空格、制表符、回车和换行。已归档站点参与统计，回收站和待删除站点不计。修改已发布文章时，单独保存的草稿另计一份。
+- `activeDates` 按桌面本地日期升序去重，包含每篇文章和草稿的创建日及最后修改日，无记录时为 `[]`。`currentStreak` 从今天向前数，今天未写时从昨天开始。连续写作徽章使用历史最长记录 `bestStreak`。
+- `value` 为当前值，`tier` 为已达等级。未解锁时 `tier` 和 `currentGoal` 均为 0。`progress` 为当前值除以下一级目标 `nextGoal`，满级时 `nextGoal` 为 0，进度为 1。手机按返回顺序显示，直接使用桌面下发的等级、进度和解锁状态。
+
+| 徽章 ID 与类型 | 统计项 | 各级门槛 |
+| --- | --- | --- |
+| `active_days` | 累计写作天数 | 1、7、30、100、365 |
+| `streak` | 连续写作记录 | 2、7、14、30、100 |
+| `published` | 文章发布里程碑 | 1、5、20、50、100 |
+| `planet` | 有发布记录的站点数 | 1、3、5、10 |
+
+离线时，手机优先沿用所选桌面上次同步的快照，跨天更新日历和当前连续天数。连接旧版桌面或没有有效快照时，按相同规则统计手机可用的稿件和站点发布记录。同一稿件只计一次。只有摘要时无法精确还原正文字数，旧草稿缺少创建时间时使用升级前的最后修改时间。
+
 ### 文章与草稿同步
 
 手机刷新工作区后读取所有可见站点的已发布文章和已保存草稿，按 `updatedAt` 倒序排列。已归档站点仍可读取。移入回收站的文章、已删除的草稿和已移除站点的所有内容均不返回。成功响应会替换该桌面在手机上的整份列表，空列表为 `{"articles":[]}`。请求失败时应保留上次同步的列表。
 
 每项包含 `articleId`、`siteId`、`siteName`、`title`、`preview`、`status` 和 `updatedAt`。状态为 `published` 的文章带有发布日期 `publishedAt`，有公开地址时还会提供 HTTPS 链接 `articleUrl`。时间使用 Unix 毫秒。状态为 `draft` 的草稿使用自己的 ID，即使正在修改已发布文章也不会覆盖原文。已授权设备可读取草稿标题和预览，接口不返回全文或附件字段。
 
-预览最多 180 个字符。当前 Android 客户端单次读取上限为 256 KiB，桌面会按需缩短预览，保留所有记录。若仅元数据就超过上限，当前 Android 客户端无法完成这次同步。
+预览提取 Markdown 正文的可见文字，合并空白，最多 180 个字符。当前 Android 客户端单次读取上限为 256 KiB，桌面会按需缩短预览，保留所有记录。若仅元数据就超过上限，当前 Android 客户端无法完成这次同步。
 
 ### 发布任务和图片
 

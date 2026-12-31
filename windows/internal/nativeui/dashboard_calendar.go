@@ -9,6 +9,7 @@ import (
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
+	"windows/internal/deskcalendar"
 	"windows/internal/lucide"
 )
 
@@ -52,15 +53,6 @@ func defaultCalendarLayoutID(t time.Time) int {
 	return int(h.Sum32() % calendarLayoutCount)
 }
 
-func defaultCalendarStyleID(t time.Time, count int) int {
-	if count <= 1 {
-		return 0
-	}
-	h := fnv.New32a()
-	_, _ = h.Write([]byte(t.Format("2006-01-02") + ":style"))
-	return int(h.Sum32() % uint32(count))
-}
-
 func (a *App) activeCalendarLayoutID(now time.Time) int {
 	today := now.Format("2006-01-02")
 	if a.calendarLayoutDate == today && a.calendarLayoutID >= 0 && a.calendarLayoutID < calendarLayoutCount {
@@ -70,15 +62,32 @@ func (a *App) activeCalendarLayoutID(now time.Time) int {
 }
 
 func (a *App) activeCalendarStyleID(now time.Time) int {
-	count := calendarStyleCount()
-	if count <= 1 {
-		return 0
+	return deskcalendar.StyleID(now, calendarStyleCount(), a.calendarLayoutDate, a.calendarStyleID)
+}
+
+type mobileCalendarPrefs struct {
+	locale Locale
+	date   string
+	style  int
+}
+
+func (a *App) syncMobileCalendar() {
+	a.mobileCalendar.Store(&mobileCalendarPrefs{locale: a.Locale(), date: a.calendarLayoutDate, style: a.calendarStyleID})
+}
+
+// MobileCalendar runs on API goroutines, including when the desk is not mounted.
+// Read an immutable selection, never MyGo state or the bitmap cache.
+func (a *App) MobileCalendar(now time.Time) (weekday, style string) {
+	p := a.mobileCalendar.Load()
+	if p == nil {
+		p = &mobileCalendarPrefs{locale: LocaleZhCN}
 	}
-	today := now.Format("2006-01-02")
-	if a.calendarLayoutDate == today && a.calendarStyleID >= 0 {
-		return a.calendarStyleID % count
+	weekday = calendarWeekday(p.locale, now)
+	names := calendarStyleNames()
+	if len(names) != 0 {
+		style = names[deskcalendar.StyleID(now, len(names), p.date, p.style)]
 	}
-	return defaultCalendarStyleID(now, count)
+	return weekday, style
 }
 
 func (a *App) cycleCalendarLayout(now time.Time) {
@@ -90,6 +99,7 @@ func (a *App) cycleCalendarLayout(now time.Time) {
 	a.calendarLayoutDate = now.Format("2006-01-02")
 	a.calendarLayoutID = nextLayout
 	a.calendarStyleID = nextStyle
+	a.syncMobileCalendar()
 	a.scheduleLayoutPrefsSave()
 }
 
@@ -102,20 +112,11 @@ func calendarEnglishMonthName(m time.Month) string {
 }
 
 func (a *App) calendarWeekdayText(t time.Time) string {
-	return a.t(fmt.Sprintf("dashboard.weekday%d", int(t.Weekday())))
+	return calendarWeekday(a.Locale(), t)
 }
 
-func calendarLunarLine(t time.Time) string {
-	lunar := formatChineseLunarDate(t)
-	term := chineseSolarTerm(t)
-	switch {
-	case lunar != "" && term != "":
-		return lunar + " · " + term
-	case lunar != "":
-		return lunar
-	default:
-		return term
-	}
+func calendarWeekday(locale Locale, t time.Time) string {
+	return translate(locale, fmt.Sprintf("dashboard.weekday%d", int(t.Weekday())))
 }
 
 // viewDashboardCalendar renders the borderless, fluid Writing Desk daily
@@ -125,7 +126,7 @@ func calendarLunarLine(t time.Time) string {
 func (a *App) viewDashboardCalendar(containerW float32) {
 	c := ui.Current()
 	now := time.Now()
-	entry := calendarEntryFor(now)
+	entry := deskcalendar.EntryFor(now)
 	artBmp := calendarArtworkForStyle(now, a.activeCalendarStyleID(now))
 	layoutID := a.activeCalendarLayoutID(now)
 	style := layoutID / 4 // 0=OpenDesk, 1=FreeformScatter, 2=WatercolorBackdrop, 3=EssayMasthead
@@ -190,7 +191,7 @@ func (a *App) viewCalendarDateBlock(now time.Time, alignEnd bool, daySize float3
 	monthText := calendarEnglishMonthName(now.Month())
 	dayText := fmt.Sprintf("%d", now.Day())
 	weekdayText := a.calendarWeekdayText(now)
-	lunarText := calendarLunarLine(now)
+	lunarText := deskcalendar.LunarLine(now)
 	ui.Column().Style(s.Align(align), s.Gap(1), s.NoShrink(true)).Children(func() {
 		ui.Text(monthText).
 			Style(s.Font(calendarDisplayFont), s.FontSize(13), s.FontWeight(500), s.LetterSpacing(0.16), s.TextColor(pal.prefsInk), s.NoWrap(true))
@@ -221,7 +222,7 @@ func (a *App) viewCalendarAlmanacVertical(almanac string, fontSize float32) {
 	})
 }
 
-func (a *App) viewCalendarQuoteBlock(entry calendarDayEntry, maxW float32, quoteSize float32, showHorizontalAlmanac bool) {
+func (a *App) viewCalendarQuoteBlock(entry deskcalendar.Entry, maxW float32, quoteSize float32, showHorizontalAlmanac bool) {
 	pal := a.pal
 	citation := entry.Source
 	if entry.Creator != "" {
@@ -294,7 +295,7 @@ func (a *App) viewCalendarStatsRow(now time.Time, counts map[string]int, availW 
 // Style 0 (IDs 0..3): 无框桌案 — Open borderless desk where full-height artwork
 // shares the canvas directly beside both the quote/date and the badges/heatmap,
 // woven together by a delicate hand-drawn horizon ink curve.
-func (a *App) viewCalendarStyleOpenDesk(now time.Time, entry calendarDayEntry, bmp *ui.Bitmap, counts map[string]int, containerW float32, pos int, stageHovered func() bool) {
+func (a *App) viewCalendarStyleOpenDesk(now time.Time, entry deskcalendar.Entry, bmp *ui.Bitmap, counts map[string]int, containerW float32, pos int, stageHovered func() bool) {
 	curve := svgCalendarCurveLight[pos]
 	if a.pal.dark {
 		curve = svgCalendarCurveDark[pos]
@@ -389,7 +390,7 @@ func (a *App) viewCalendarStyleOpenDesk(now time.Time, entry calendarDayEntry, b
 }
 
 // Style 1 (IDs 4..7): 自由散落 — Asymmetric studio-desk rhythm with staggered vertical offsets.
-func (a *App) viewCalendarStyleScatter(now time.Time, entry calendarDayEntry, bmp *ui.Bitmap, counts map[string]int, containerW float32, pos int, stageHovered func() bool) {
+func (a *App) viewCalendarStyleScatter(now time.Time, entry deskcalendar.Entry, bmp *ui.Bitmap, counts map[string]int, containerW float32, pos int, stageHovered func() bool) {
 	switch pos {
 	case 1: // 左上大日期 · 中下引言 · 右上大水彩 · 左下热力图与徽章
 		leftW := containerW - 300 - 26
@@ -480,7 +481,7 @@ func (a *App) viewCalendarStyleScatter(now time.Time, entry calendarDayEntry, bm
 }
 
 // Style 2 (IDs 8..11): 水彩衬底手账 — Translucent watercolor wash drifting behind crisp foreground typography.
-func (a *App) viewCalendarStyleBackdrop(now time.Time, entry calendarDayEntry, bmp *ui.Bitmap, counts map[string]int, containerW float32, pos int, stageHovered func() bool) {
+func (a *App) viewCalendarStyleBackdrop(now time.Time, entry deskcalendar.Entry, bmp *ui.Bitmap, counts map[string]int, containerW float32, pos int, stageHovered func() bool) {
 	artOpacity := float32(0.46)
 	if a.pal.dark {
 		artOpacity = 0.36
@@ -523,7 +524,7 @@ func (a *App) viewCalendarStyleBackdrop(now time.Time, entry calendarDayEntry, b
 }
 
 // Style 3 (IDs 12..15): 随笔留白抬头 — Whisper-quiet compact essay masthead.
-func (a *App) viewCalendarStyleEssay(now time.Time, entry calendarDayEntry, bmp *ui.Bitmap, counts map[string]int, containerW float32, pos int, stageHovered func() bool) {
+func (a *App) viewCalendarStyleEssay(now time.Time, entry deskcalendar.Entry, bmp *ui.Bitmap, counts map[string]int, containerW float32, pos int, stageHovered func() bool) {
 	flipOuter := pos == 1 || pos == 3
 	flipInner := pos == 2 || pos == 3
 	renderDateMini := func() {
@@ -535,7 +536,7 @@ func (a *App) viewCalendarStyleEssay(now time.Time, entry calendarDayEntry, bmp 
 					Style(s.Font(calendarDisplayFont), s.FontSize(12), s.LetterSpacing(0.14), s.TextColor(a.pal.prefsInk), s.NoWrap(true))
 				ui.Text(a.calendarWeekdayText(now)).
 					Style(s.Font(macPlanetFont), s.FontSize(12), s.FontWeight(600), s.TextColor(a.pal.prefsInk), s.NoWrap(true))
-				if lunar := calendarLunarLine(now); lunar != "" {
+				if lunar := deskcalendar.LunarLine(now); lunar != "" {
 					ui.Text(lunar).
 						Style(s.Font(macPlanetFont), s.FontSize(11), s.TextColor(a.pal.prefsMuted), s.NoWrap(true))
 				}
@@ -582,7 +583,7 @@ func (a *App) viewCalendarStyleEssay(now time.Time, entry calendarDayEntry, bmp 
 }
 
 // Compact vertical fallback for narrow window widths (< 760px).
-func (a *App) viewCalendarCompactStack(now time.Time, entry calendarDayEntry, bmp *ui.Bitmap, counts map[string]int, containerW float32, stageHovered func() bool) {
+func (a *App) viewCalendarCompactStack(now time.Time, entry deskcalendar.Entry, bmp *ui.Bitmap, counts map[string]int, containerW float32, stageHovered func() bool) {
 	ui.Column().Style(s.AlignSelf(s.Stretch), s.Gap(14)).Children(func() {
 		ui.Row().Style(s.AlignSelf(s.Stretch), s.Align(s.Center), s.Justify(s.SpaceBetween), s.Gap(16)).Children(func() {
 			a.viewCalendarArt(bmp, 140, 148, 1)

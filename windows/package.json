@@ -16,6 +16,6 @@
   },
   "devDependencies": {
     "mygo-cli": "1.0.0-beta.14",
-    "playwright-core": "1.66.0"
+    "playwright-core": "1.66.1"
   }
 }

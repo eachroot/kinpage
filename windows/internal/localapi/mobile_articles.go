@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 
+	"windows/internal/preview"
 	"windows/internal/publicgateway"
 	"windows/internal/store"
 )
@@ -43,7 +44,7 @@ func (srv *Server) writeMobileArticles(w http.ResponseWriter, lib *store.Store) 
 		}
 		row := mobileArticle{
 			ArticleID: entry.ID, SiteID: entry.Site.ID, SiteName: entry.Site.Name, Title: entry.Title,
-			Preview: mobilePreview(entry.Content, mobilePreviewRunes), Status: "draft", UpdatedAt: max(0, modified.UnixMilli()),
+			Preview: articlePreview(entry.Content), Status: "draft", UpdatedAt: max(0, modified.UnixMilli()),
 		}
 		if !entry.Draft {
 			row.Status = "published"
@@ -91,6 +92,13 @@ func writeMobileArticleList(w http.ResponseWriter, articles []mobileArticle) {
 			articles[i].Preview = mobilePreview(articles[i].Preview, limit/2)
 		}
 	}
+}
+
+func articlePreview(markdown string) string {
+	// A workspace refresh reads the entire library. Bound the parser's input
+	// even for long manuscripts, and never fetch or embed linked media.
+	const maxSourceRunes = 16 << 10
+	return mobilePreview(preview.MarkdownText(mobilePreview(markdown, maxSourceRunes)), mobilePreviewRunes)
 }
 
 func mobilePreview(text string, limit int) string {

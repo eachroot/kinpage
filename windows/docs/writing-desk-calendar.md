@@ -1,12 +1,20 @@
 # 写作台每日文案与水彩插画
 
-[calendar_365.json](../internal/nativeui/assets/calendar/calendar_365.json) 按月日存放 365 条记录，覆盖普通年的 `01-01` 至 `12-31`。书籍与散文、电影、剧集、动画和纪录片各 73 条。310 条「宜」与 55 条「忌」均为 3 至 5 字，同一年内各不相同。外语作品采用本套件的中文短译，中文古籍采用简体字。宜忌和画面意象为原创。
+[calendar_365.json](../internal/deskcalendar/calendar_365.json) 按月日存放 365 条记录，覆盖普通年的 `01-01` 至 `12-31`。书籍与散文、电影、剧集、动画和纪录片各 73 条。310 条「宜」与 55 条「忌」均为 3 至 5 字，同一年内各不相同。外语作品采用本套件的中文短译，中文古籍采用简体字。宜忌和画面意象为原创。
 
 ## 外置 6 种画风目录
 
 插画采用**全部外置**方式存放于 `windows/internal/nativeui/assets/calendar/images/` 下（不通过 `//go:embed` 打入可执行文件），每个画风为一个独立子目录（例如 `00-classic-watercolor`、`01-picture-book-wash`、`02-ink-line-white`、`03-atmospheric-wash`、`04-dramatic-pigment`、`05-porcelain-pattern`，目录内按 `MM-DD.webp` 存放全年 365 张图）。
 
 写作台运行期按优先级自动查找外置目录（`KINPAGE_CALENDAR_DIR` / 可执行文件同级 `calendar/images/` / 用户本地数据目录 / 开发源码目录），按 `MM-DD` 匹配每日文案与画风插画，点击「换一版」同步轮换 16 种版式与 6 种画风。渲染时自动去除外部白底并保留雪、月亮和纸页等主体里的白色。
+
+## 手机端每日插画
+
+手机通过[工作区接口](mobile-publish-tasks.md#写作台每日内容)读取当天的文字和日期。图片使用独立的 Cloudflare R2 存储桶 `kinpage-daily`，公开域名为 `daily.eachroot.com`。对象键使用 `v1/<画风目录>/MM-DD.webp`。例如经典水彩的 12 月 24 日对应 `v1/00-classic-watercolor/12-24.webp`。
+
+发布插画时只上传上面列出的六个内置画风，每个画风 365 张 WebP。按月日复用插画，闰日使用 `02-28.webp`。不要上传个人自定义目录、写作内容、提示词或配置文件。桌面端没有 R2 写入权限，也不负责上传。
+
+[工作区](../internal/deskcalendar/calendar.go)按内置画风的固定顺序返回当天的 6 个地址，`imageUrl` 指向其中的默认图。桌面使用自定义画风或没有安装本地插画时，按当天日期选择一张内置插画，保持本地文件路径私有。更新画集时使用新的版本目录，核对全部 2,190 个对象与原文件一致并验证公开 HTTPS 链接后，再切换接口地址。
 
 ## 生图
 
@@ -26,7 +34,7 @@ text, typography, letters, numbers, dates, calendar grids, logos, stamp, signatu
 
 ```powershell
 $calendarMonth = '04'
-$calendarFile = 'windows/internal/nativeui/assets/calendar/calendar_365.json'
+$calendarFile = 'windows/internal/deskcalendar/calendar_365.json'
 $calendarEntries = Get-Content -LiteralPath $calendarFile -Raw -Encoding UTF8 | ConvertFrom-Json
 $calendarBatch = @($calendarEntries | Where-Object { $_.date.StartsWith("$calendarMonth-") })
 $calendarOutput = Join-Path (Get-Location) "calendar-$calendarMonth.json"

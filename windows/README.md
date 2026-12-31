@@ -150,6 +150,10 @@ Mac 上实际使用的模板版本或渲染结果可能与邻页不同。为避�
 
 默认主网节点并行通过 DHT 和 IPFS Foundation 的 `delegated-ipfs.dev` 查询 CID 提供者和 IPNS 记录。委托服务会收到所查询的 CID 和 IPNS 名称，内容公告和 IPNS 发布继续走 DHT。要自定义委托读取，可在节点停止时编辑 Kubo 仓库配置的 `Routing.DelegatedRouters`。设为 `[]` 可关闭全部委托读取，设为 `["https://cid.contact/routing/v1/providers"]` 可只通过 IPNI 查询提供者。 [IPFS 公共委托路由](https://docs.ipfs.tech/concepts/public-utilities/#delegated-routing)
 
+主网节点默认通过 [Cloudflare 的 DNS over HTTPS（DoH）服务](https://developers.cloudflare.com/1.1.1.1/encryption/dns-over-https/) 解析 DNSLink 和节点地址中的普通域名。解析服务会收到所查询的域名。Kubo 为 `.eth`、`.bit`、`.sol`、`.fc` 保留专用解析器。此设置只影响 Kubo，不修改 Windows 的 DNS 设置。
+
+节点启动时，如果 [`DNS.Resolvers`](https://github.com/ipfs/kubo/blob/v0.43.2/docs/config.md#dnsresolvers) 中的 `"."` 缺失或为 `"auto"`，邻页会在默认主网配置下将其设为 `"https://cloudflare-dns.com/dns-query"`。如果节点无法连接 Cloudflare，请检查 `ipfs.exe` 的网络分流规则，或退出邻页，在数据仓库的 `ipfs/config` 中将 `"."` 改为其他 DoH 地址。设为 `""` 可使用系统 DNS。再次启动时会保留这个选择。
+
 IPFS 面板还显示仓库大小，并可在确认后清理未固定的数据；已固定内容会保留，未固定的离线数据可能被删除。
 
 ### 导出静态网页
@@ -428,6 +432,10 @@ bun run build:exe
 #### 真实 Kubo
 
 `go test ./...` 默认跳过真实 Kubo 集成测试；如已有可信的 Kubo Windows 程序，可设置 `PLANET_TEST_KUBO` 指向该程序，再运行 `go test -count=1 ./internal/ipfs`。测试只使用临时仓库和测试密钥执行离线操作。
+
+#### 真实 DNSLink 解析
+
+将 `PLANET_TEST_KUBO` 指向内置 Kubo，设置 `PLANET_TEST_DOH_LIVE=1` 后运行 `go test -count=1 -run '^TestLiveKuboDoH$' -v ./internal/ipfs`。该测试使用临时仓库，通过节点接口查询 `ipfs.tech` 和 `docs.ipfs.tech`。它会访问公共解析服务，不加入 IPFS 公网或发布内容。
 
 #### 首页订阅发现
 

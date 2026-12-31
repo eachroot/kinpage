@@ -25,6 +25,7 @@ func (l *Library) ensureAPIServer() *localapi.Server {
 			PublishSite:      l.publishSiteAndWait,
 			WakePublications: l.wakePublications,
 			PublicGateway:    l.selectedPublicGateway,
+			MobileCalendar:   l.mobileCalendar,
 		})
 	}
 	return l.apiServer

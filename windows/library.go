@@ -59,6 +59,7 @@ type Library struct {
 	updateClosing       bool
 	updateWorkers       sync.WaitGroup
 	publicGateway       func() string
+	mobileCalendar      func(time.Time) (weekday, style string)
 	xPoster             services.XPoster
 	telegramAPI         services.TelegramAPI
 	apiMu               sync.Mutex

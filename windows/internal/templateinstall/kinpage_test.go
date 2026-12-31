@@ -2,7 +2,7 @@ package templateinstall
 
 import (
 	"bytes"
-	"encoding/json"
+	"encoding/hex"
 	"fmt"
 	"io/fs"
 	"maps"
@@ -200,142 +200,127 @@ func kinPageInstallFiles(t *testing.T, root string) map[string]string {
 	return files
 }
 
-// The metadata and four distinct changed files come from v0.2.0 (d80e4a8).
-// Both versions shipped identical common/templates/blog.html. Join the fixture
-// lines without adding a newline so the final bytes also match the tag.
-func TestReleasedKinPageInstallsStillVerify(t *testing.T) {
-	data, err := os.ReadFile("testdata/kinpage-v0.2.0.json")
-	if err != nil {
-		t.Fatal(err)
+func TestKinPageLegacyDigestsAreCompleteAndTreesRemoved(t *testing.T) {
+	for _, retired := range []string{"builtins/kinpage/v1", "builtins/kinpage/v2"} {
+		if _, err := fs.Stat(bundled, retired); err == nil {
+			t.Fatalf("retired template tree %s should not be embedded", retired)
+		}
 	}
-	var released map[string]string
-	if err := json.Unmarshal(data, &released); err != nil || len(released) != 16 {
-		t.Fatalf("incomplete release fixtures: %d, %v", len(released), err)
+	if len(kinpageLegacyVersions) != 2 {
+		t.Fatalf("expected 2 legacy KinPage versions (v2, v1), got %d", len(kinpageLegacyVersions))
 	}
-	data, err = os.ReadFile("testdata/kinpage-v0.2.0-files.json")
-	if err != nil {
-		t.Fatal(err)
+	checkDigest := func(label, d string) {
+		t.Helper()
+		if len(d) != 64 {
+			t.Fatalf("%s digest has invalid length %d", label, len(d))
+		}
+		if _, err := hex.DecodeString(d); err != nil {
+			t.Fatalf("%s digest is not hex: %v", label, err)
+		}
 	}
-	var changed map[string][]string
-	if err := json.Unmarshal(data, &changed); err != nil || len(changed) != 4 {
-		t.Fatalf("incomplete released files: %d, %v", len(changed), err)
-	}
-	for key, metadata := range released {
-		t.Run(key, func(t *testing.T) {
-			root := t.TempDir()
-			version, _, _ := strings.Cut(key, "/")
-			for _, source := range []string{version + "/common", key} {
-				if err := extractBundled(root, "builtins/kinpage/"+source); err != nil {
-					t.Fatal(err)
-				}
+	for _, ver := range kinpageLegacyVersions {
+		if len(ver.commonTemplates) == 0 || len(ver.commonAssets) == 0 {
+			t.Fatalf("%s missing common digests", ver.name)
+		}
+		for rel, d := range ver.commonTemplates {
+			checkDigest(ver.name+"/common/templates/"+rel, d)
+		}
+		for rel, d := range ver.commonAssets {
+			checkDigest(ver.name+"/common/assets/"+rel, d)
+		}
+		for _, item := range templatecatalog.KinPage() {
+			theme, ok := ver.themes[item.ID]
+			if !ok {
+				t.Fatalf("%s missing theme %s", ver.name, item.ID)
 			}
-			current := kinPageInstallFiles(t, root)
-			write := func(name, s string) {
-				t.Helper()
-				if err := os.WriteFile(filepath.Join(root, name), []byte(s), 0600); err != nil {
-					t.Fatal(err)
-				}
+			if len(theme.metaDigests) != 2 {
+				t.Fatalf("%s/%s expected 2 metadata digests, got %d", ver.name, item.ID, len(theme.metaDigests))
 			}
-			// The previous test covered old metadata with current files only.
-			write("template.json", metadata)
-			if err := Verify(root); err != nil {
-				t.Fatal(err)
+			for i, d := range theme.metaDigests {
+				checkDigest(fmt.Sprintf("%s/%s/meta[%d]", ver.name, item.ID, i), d)
 			}
-			write("template.json", strings.ReplaceAll(metadata, "\n", "\r\n"))
-			if err := Verify(root); err != nil {
-				t.Fatal(err)
+			for rel, d := range theme.templates {
+				checkDigest(ver.name+"/"+item.ID+"/templates/"+rel, d)
 			}
-			write("template.json", strings.Replace(metadata, "Kinpage contributors", "Someone else", 1))
-			if err := Verify(root); err == nil {
-				t.Fatal("accepted modified author")
+			for rel, d := range theme.assets {
+				checkDigest(ver.name+"/"+item.ID+"/assets/"+rel, d)
 			}
-			write("template.json", metadata)
-			write("assets/style.css", "edited")
-			if err := Verify(root); err == nil {
-				t.Fatal("accepted modified assets")
-			}
-			write("assets/style.css", current["assets/style.css"])
-
-			// Reconstruct the complete release, including LinkShelf's overrides.
-			write("templates/blog.html", strings.Join(changed["common/templates/blog.html"], "\n"))
-			for path, lines := range changed {
-				if name, ok := strings.CutPrefix(path, key+"/"); ok {
-					write(name, strings.Join(lines, "\n"))
-				}
-			}
-			original := kinPageInstallFiles(t, root)
-			if err := Verify(root); err != nil {
-				t.Fatalf("rejected the released install: %v", err)
-			}
-			func() {
-				dir, cleanup, err := PrepareForRender(root)
-				if err != nil {
-					t.Fatal(err)
-				}
-				defer func() {
-					cleanup()
-					if _, err := os.Stat(dir); !os.IsNotExist(err) {
-						t.Errorf("render directory not removed: %v", err)
-					}
-				}()
-				if dir == root || !maps.Equal(kinPageInstallFiles(t, dir), current) {
-					t.Fatalf("expected an isolated copy of current %s, including its own version and assets", key)
-				}
-			}()
-			if !maps.Equal(kinPageInstallFiles(t, root), original) {
-				t.Fatal("render preparation or cleanup modified the released install")
-			}
-
-			reject := func(name, contents string) {
-				t.Helper()
-				write(name, contents)
-				if err := Verify(root); err == nil {
-					t.Errorf("verified invalid release with changed %s", name)
-				}
-				if _, cleanup, err := PrepareForRender(root); err == nil {
-					cleanup()
-					t.Errorf("prepared invalid release with changed %s", name)
-				}
-				if old, ok := original[name]; ok {
-					write(name, old)
-				} else if err := os.Remove(filepath.Join(root, name)); err != nil {
-					t.Fatal(err)
-				}
-			}
-			reject("template.json", current["template.json"])
-			reject("templates/blog.html", original["templates/blog.html"]+" ")
-			reject("assets/style.css", original["assets/style.css"]+" ")
-			reject("templates/extra.html", "unexpected")
-			if strings.HasSuffix(key, "/linkshelf") {
-				reject("templates/blog.html", current["templates/blog.html"])
-				reject("templates/home.html", current["templates/home.html"])
-				if version == "v2" {
-					reject("assets/style.css", current["assets/style.css"])
-				}
-			}
-			for name, contents := range original {
-				write(name, strings.ReplaceAll(strings.ReplaceAll(contents, "\r\n", "\n"), "\n", "\r\n"))
-			}
-			if err := Verify(root); err != nil {
-				t.Fatalf("rejected the released install with Windows line endings: %v", err)
-			}
-		})
+		}
 	}
 }
 
-func TestKinPageV1InstallsStillVerify(t *testing.T) {
-	for _, item := range templatecatalog.KinPage() {
-		t.Run(item.ID, func(t *testing.T) {
-			root := t.TempDir()
-			for _, source := range []string{"builtins/kinpage/v1/common", "builtins/kinpage/v1/" + item.ID} {
-				if err := extractBundled(root, source); err != nil {
-					t.Fatal(err)
-				}
-			}
-			if err := Verify(root); err != nil {
-				t.Fatalf("v1 template %s failed verification: %v", item.ID, err)
-			}
-		})
+func TestKinPageLegacyInstallUpgradesToV3OnRender(t *testing.T) {
+	v3Root, v3Cleanup, err := ExtractBuiltin("gazette")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(v3Cleanup)
+	v3Files := kinPageInstallFiles(t, v3Root)
+
+	// Construct a synthetic legacy install and register its digests to verify
+	// Verify + PrepareForRender upgrade path without keeping v1/v2 trees embedded.
+	legacyRoot := t.TempDir()
+	meta := []byte(`{"name":"Gazette","author":"KinPage contributors","version":"2.0.0","buildNumber":2}`)
+	tplBody := []byte("<!-- legacy v2 template -->\n")
+	cssBody := []byte("/* legacy v2 css */\n")
+	if err := os.MkdirAll(filepath.Join(legacyRoot, "templates"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Join(legacyRoot, "assets"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(legacyRoot, "template.json"), meta, 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(legacyRoot, "templates", "home.html"), tplBody, 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(legacyRoot, "assets", "style.css"), cssBody, 0600); err != nil {
+		t.Fatal(err)
+	}
+	original := kinPageInstallFiles(t, legacyRoot)
+
+	saved := kinpageLegacyVersions
+	kinpageLegacyVersions = append([]kinpageLegacyVersion{{
+		name:            "v2-test",
+		commonTemplates: map[string]string{},
+		commonAssets:    map[string]string{},
+		themes: map[string]kinpageLegacyTheme{
+			"gazette": {
+				metaDigests: []string{templateTextDigest(meta)},
+				templates:   map[string]string{"home.html": templateTextDigest(tplBody)},
+				assets:      map[string]string{"style.css": templateTextDigest(cssBody)},
+			},
+		},
+	}}, saved...)
+	t.Cleanup(func() { kinpageLegacyVersions = saved })
+
+	if err := Verify(legacyRoot); err != nil {
+		t.Fatalf("rejected verified legacy install: %v", err)
+	}
+	renderDir, cleanup, err := PrepareForRender(legacyRoot)
+	if err != nil {
+		t.Fatalf("PrepareForRender failed on legacy install: %v", err)
+	}
+	defer func() {
+		cleanup()
+		if _, err := os.Stat(renderDir); !os.IsNotExist(err) {
+			t.Errorf("temporary render directory not cleaned up: %v", err)
+		}
+	}()
+	if renderDir == legacyRoot || !maps.Equal(kinPageInstallFiles(t, renderDir), v3Files) {
+		t.Fatal("expected PrepareForRender to return an isolated v3 copy for legacy installs")
+	}
+	if !maps.Equal(kinPageInstallFiles(t, legacyRoot), original) {
+		t.Fatal("PrepareForRender modified the legacy install directory")
+	}
+
+	// Tampering with a legacy file must be rejected.
+	if err := os.WriteFile(filepath.Join(legacyRoot, "assets", "style.css"), append(cssBody, ' '), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := Verify(legacyRoot); err == nil {
+		t.Fatal("accepted tampered legacy install")
 	}
 }
 
@@ -345,36 +330,17 @@ func TestKinPageMixedVersionsRejected(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(cleanup)
-	v1CSS, err := bundled.ReadFile("builtins/kinpage/v1/gazette/assets/style.css")
+
+	v3Meta, err := os.ReadFile(filepath.Join(root, "template.json"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	// Modify v1CSS check only works once v2 differs from v1; also test v1 template.json + v2 style.css after redesign.
-	// For now, verify swapping template.json with mismatched file is rejected when bytes differ.
-	v1Meta, err := bundled.ReadFile("builtins/kinpage/v1/gazette/template.json")
-	if err != nil {
+	v2Meta := bytes.Replace(bytes.Replace(v3Meta, []byte(`"3.0.0"`), []byte(`"2.0.0"`), 1), []byte(`"buildNumber": 3`), []byte(`"buildNumber": 2`), 1)
+	if err := os.WriteFile(filepath.Join(root, "template.json"), v2Meta, 0600); err != nil {
 		t.Fatal(err)
 	}
-	v2CSS, err := os.ReadFile(filepath.Join(root, "assets", "style.css"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !bytes.Equal(normalizeTemplateText(v1CSS), normalizeTemplateText(v2CSS)) {
-		if err := os.WriteFile(filepath.Join(root, "assets", "style.css"), v1CSS, 0600); err != nil {
-			t.Fatal(err)
-		}
-		if err := Verify(root); err == nil {
-			t.Fatal("accepted v2 template.json with v1 style.css")
-		}
-		_ = os.WriteFile(filepath.Join(root, "assets", "style.css"), v2CSS, 0600)
-	}
-	if err := os.WriteFile(filepath.Join(root, "template.json"), v1Meta, 0600); err != nil {
-		t.Fatal(err)
-	}
-	if !bytes.Equal(normalizeTemplateText(v1CSS), normalizeTemplateText(v2CSS)) {
-		if err := Verify(root); err == nil {
-			t.Fatal("accepted v1 template.json with v2 style.css")
-		}
+	if err := Verify(root); err == nil {
+		t.Fatal("accepted v2 template.json with v3 files")
 	}
 }
 

@@ -104,7 +104,7 @@ func withArticleOutline(page, title, markdownContent string) string {
 .kp-outline-pct{font-family:Consolas,"SFMono-Regular",ui-monospace,monospace;font-size:11.5px;font-weight:500;color:var(--kp-ol-sec);white-space:nowrap}
 .kp-outline-read{font-family:Consolas,"SFMono-Regular",ui-monospace,monospace;font-size:11px;letter-spacing:.06em;color:var(--kp-ol-muted)}
 @media(prefers-reduced-motion:reduce){.kp-outline-card,.kp-outline-btn,.kp-outline-item,.kp-outline-fill{transition:none!important;transform:none!important}}
-@media(max-width:640px){.kp-outline-actions{top:12px;right:12px}.kp-outline-card{top:52px;right:12px;width:min(244px,calc(100vw - 24px))}}
+@media(max-width:768px){.kp-outline-actions{top:auto;bottom:max(14px,env(safe-area-inset-bottom));right:max(14px,env(safe-area-inset-right));padding:4px 6px;border-radius:999px;border:0.5px solid var(--kp-ol-border);box-shadow:0 4px 16px var(--kp-ol-shadow);touch-action:manipulation}.kp-outline-btn{width:34px;height:34px;border-radius:999px}.kp-outline-card{top:auto;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 52px);right:max(14px,env(safe-area-inset-right));width:min(280px,calc(100vw - 28px));max-height:60dvh;transform:translateY(10px)}.kp-outline-card.is-open{transform:translateY(0)}}
 </style>
 <div class="kp-outline-actions" id="kp-outline-actions" role="toolbar" aria-label="` + outlineLabel + `">
 <button type="button" class="kp-outline-btn" id="kp-outline-more" title="` + moreLabel + `" aria-label="` + moreLabel + `"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg></button>

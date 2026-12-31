@@ -501,8 +501,11 @@ span.prev {
 }
 
 /* Kinpage readability & pixel-border polish */
-html {
+html,
+body {
   overflow-x: clip;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 
 a:focus-visible,
@@ -516,6 +519,7 @@ button:focus-visible {
   border: 2px solid #5a78ff;
   background: #0b0e18;
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
   line-height: 1.55;
 }
 
@@ -523,6 +527,7 @@ button:focus-visible {
   display: block;
   max-width: 100%;
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
   border-collapse: collapse;
   font-variant-numeric: tabular-nums;
 }
@@ -533,10 +538,116 @@ button:focus-visible {
   border: 1px solid #5a78ff;
 }
 
+.article-social-link {
+  min-height: 38px;
+  padding: 6px 12px;
+  box-sizing: border-box;
+}
+
 @media (max-width: 600px) {
   body,
   .content {
     font-size: 16px;
     line-height: 1.65;
+  }
+
+  .wrapper {
+    padding: 12px 10px max(56px, calc(env(safe-area-inset-bottom) + 64px));
+  }
+
+  .site-header {
+    margin-bottom: 14px;
+  }
+
+  .site-header-inner {
+    gap: 12px;
+  }
+
+  .site-avatar img {
+    width: 56px;
+    height: 56px;
+  }
+
+  .site-title {
+    font-size: 18px;
+    line-height: 1.35;
+    margin-bottom: 10px;
+    overflow-wrap: anywhere;
+  }
+
+  .site-about {
+    font-size: 13px;
+    line-height: 1.62;
+  }
+
+  #nav {
+    margin-bottom: 14px;
+  }
+
+  .nav-inner {
+    gap: 8px 14px;
+    font-size: 15px;
+    justify-content: center;
+  }
+
+  .nav-inner a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+    white-space: nowrap;
+  }
+
+  .nav-inner span.dot {
+    display: none;
+  }
+
+  .items {
+    gap: 18px;
+  }
+
+  .item-date {
+    font-size: 13px;
+    color: rgba(255, 255, 255, 0.72);
+    margin-bottom: 4px;
+  }
+
+  .item-title {
+    font-size: 18px;
+    line-height: 1.42;
+    overflow-wrap: anywhere;
+  }
+
+  h1 {
+    font-size: 1.2em;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+  }
+
+  .post-info {
+    margin: 14px 0;
+  }
+
+  .post-info-inner {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px 10px;
+    font-size: 14px;
+  }
+
+  .post-info-inner > span,
+  .post-info-inner > a {
+    white-space: nowrap;
+  }
+
+  .pages-container {
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .page-placeholder,
+  #page-next,
+  #page-prev {
+    min-width: auto;
   }
 }

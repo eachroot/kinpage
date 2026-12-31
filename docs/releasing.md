@@ -49,6 +49,12 @@ $sourceManifest = Read-Host '粘贴脚本输出的 source-manifest.json 完整�
 
 手动运行 [Native Windows installer smoke](../.github/workflows/windows-installer-smoke.yml) 会在 GitHub 托管的 Windows 虚拟机中完成共享检查、安全扫描、构建与真实静默安装测试。保留的 JSON 记录实际安装包 SHA-256、新装、同包重装、锁定和篡改拒绝、卸载及合成数据保留结果。只把该次通过的原始安装包与该证据关联；重新构建产生不同摘要时须重新测试。
 
+如需直接在 GitHub Actions 中显式触发完整的发行包构建与材料准备，可手动运行 [Manual Windows release build](../.github/workflows/windows-release.yml)（仅支持 `workflow_dispatch`，不会在普通推送或打标签时自动触发）：
+
+- `mode=draft`（默认）：执行质量检查、安全扫描、构建 NSIS/MSIX 安装包、七场景原生静默安装测试、导出对应源码包并上传为 Actions Artifact。
+- `mode=unsigned-prerelease`：须同时填写已推送的附注标签 `tag`（如 `v0.5.0-alpha.1`），按未签名预发布模式严格校验元数据、标签与源码一致性。
+- `publish_draft_release=true`：仅在显式勾选且提供 `tag` 时，在独立作业中创建 **GitHub Draft Release** 并上传全部安装包、校验和与测试证据，不自动对外发布，仍由维护者核对后再发布。
+
 该测试不覆盖 Windows 10/11 桌面界面、缺少 WebView2、中文输入、跨版本数据兼容、进程中断或断电恢复。稳定版仍须完成完整的适用验收；每次预发布均须针对最终包重新验证并保留全部未测项目，不沿用旧版本的通过结果。脚本默认拒绝普通宿主；手动使用 `-IsolatedWindowsVM` 只适用于已确认干净且可丢弃的虚拟机。
 
 ## 对外发行检查（含 alpha）

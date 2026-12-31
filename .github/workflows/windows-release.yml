@@ -1,0 +1,226 @@
+name: Manual Windows release build
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing annotated release tag to build (e.g. v0.5.0-alpha.1). Required for unsigned-prerelease or draft release creation.'
+        required: false
+        default: ''
+        type: string
+      mode:
+        description: 'Release preparation mode (draft = audit-only draft; unsigned-prerelease = strict prerelease with -AllowUnsignedPrerelease)'
+        required: true
+        default: 'draft'
+        type: choice
+        options:
+          - draft
+          - unsigned-prerelease
+      publish_draft_release:
+        description: 'Create a GitHub Draft Release with all built packages and evidence (never auto-publishes; requires tag)'
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build, test and prepare release materials
+    runs-on: windows-2025
+    timeout-minutes: 30
+    outputs:
+      version: ${{ steps.prepare.outputs.version }}
+      tag: ${{ steps.prepare.outputs.tag }}
+      prerelease: ${{ steps.prepare.outputs.prerelease }}
+      artifact_name: ${{ steps.prepare.outputs.artifact_name }}
+    defaults:
+      run:
+        shell: powershell
+        working-directory: windows
+    steps:
+      - name: Validate workflow inputs
+        working-directory: .
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+          INPUT_MODE: ${{ inputs.mode }}
+          INPUT_PUBLISH_DRAFT: ${{ inputs.publish_draft_release }}
+        run: |
+          $tag = $env:INPUT_TAG.Trim()
+          if (($env:INPUT_MODE -eq 'unsigned-prerelease' -or $env:INPUT_PUBLISH_DRAFT -eq 'true') -and -not $tag) {
+            throw 'An existing annotated tag (e.g. v0.5.0-alpha.1) is required for unsigned-prerelease mode or draft release creation.'
+          }
+          if ($tag -and $tag -cnotmatch '^v(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$') {
+            throw "Invalid tag format: $tag"
+          }
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+          persist-credentials: false
+          fetch-depth: 0
+          fetch-tags: true
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: '1.3.5'
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: windows/go.mod
+          cache-dependency-path: windows/go.sum
+
+      - name: Install locked dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Run shared quality checks
+        run: bun run check
+
+      - name: Audit dependencies
+        run: bun run security:check
+
+      - name: Build and audit NSIS installer
+        run: bun run build
+
+      - name: Test real installer in disposable Windows VM
+        env:
+          PLANET_NATIVE_INSTALLER_SMOKE: '1'
+        run: |
+          $taskVersion = (Get-Content release.json -Raw -Encoding UTF8 | ConvertFrom-Json).version
+          $taskInstaller = Join-Path $PWD "build/windows-amd64/kinpage-safe-setup-$taskVersion-amd64.exe"
+          $taskHash = (Get-FileHash -LiteralPath $taskInstaller -Algorithm SHA256).Hash.ToLowerInvariant()
+          $taskEvidence = Join-Path $PWD 'build/native-smoke-evidence'
+          & scripts/test-installer-native.ps1 -Installer $taskInstaller -ExpectedSHA256 $taskHash -ExpectedVersion $taskVersion -EvidenceDir $taskEvidence
+
+      - name: Build MSIX and scan packaged Kubo
+        run: |
+          $taskBundle = Join-Path $PWD 'build/windows-amd64'
+          $taskVersion = (Get-Content release.json -Raw -Encoding UTF8 | ConvertFrom-Json).version
+          $taskMsix = Join-Path $taskBundle "kinpage-$taskVersion-x64.msix"
+          $taskEvidence = Join-Path $PWD 'build/native-smoke-evidence'
+          & scripts/build-msix.ps1 -PayloadDir $taskBundle -OutputFile $taskMsix
+          $taskAudit = & scripts/audit-release.ps1 -BundleDir $taskBundle -MsixPath $taskMsix -KuboScanPath (Join-Path $taskEvidence 'kubo-security.json')
+          [IO.File]::WriteAllText((Join-Path $taskEvidence 'audit-with-msix.json'), ($taskAudit -join "`n") + "`n", [Text.UTF8Encoding]::new($false))
+
+      - name: Export corresponding source archive and prepare release materials
+        id: prepare
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+          INPUT_MODE: ${{ inputs.mode }}
+        run: |
+          $taskBundle = Join-Path $PWD 'build/windows-amd64'
+          $taskVersion = (Get-Content release.json -Raw -Encoding UTF8 | ConvertFrom-Json).version
+          $taskTag = $env:INPUT_TAG.Trim()
+          $taskSourceOut = Join-Path $env:RUNNER_TEMP ('kinpage-source-' + [Guid]::NewGuid().ToString('N'))
+          & ../scripts/prepare-source.ps1 -OutputDirectory $taskSourceOut
+          $taskSourceManifest = Join-Path $taskSourceOut 'source-manifest.json'
+
+          $taskPrepareArgs = @(
+            '-NoProfile', '-File', '../scripts/prepare-release.ps1',
+            '-BundleDir', $taskBundle,
+            '-SourceManifest', $taskSourceManifest
+          )
+          if ($env:INPUT_MODE -eq 'unsigned-prerelease') {
+            $taskPrepareArgs += @('-Release', '-Tag', $taskTag, '-AllowUnsignedPrerelease')
+          }
+          $taskOutLines = @(& powershell @taskPrepareArgs)
+          if ($LASTEXITCODE -ne 0) { throw 'prepare-release.ps1 failed.' }
+          $taskOutLines | Write-Host
+
+          $taskPreparedDir = (Get-ChildItem -Path '.mygo/release-drafts' -Directory | Sort-Object LastWriteTimeUtc -Descending | Select-Object -First 1).FullName
+          if (-not $taskPreparedDir) { throw 'Could not locate prepared release directory.' }
+          $taskManifest = Get-Content -LiteralPath (Join-Path $taskPreparedDir 'release-manifest.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+
+          $taskStage = Join-Path $env:RUNNER_TEMP 'kinpage-release-bundle'
+          if (Test-Path -LiteralPath $taskStage) { Remove-Item -LiteralPath $taskStage -Recurse -Force }
+          [IO.Directory]::CreateDirectory($taskStage) | Out-Null
+          Copy-Item -Path (Join-Path $taskPreparedDir '*') -Destination $taskStage -Recurse
+
+          $taskMsix = Join-Path $taskBundle "kinpage-$taskVersion-x64.msix"
+          if (Test-Path -LiteralPath $taskMsix) {
+            Copy-Item -LiteralPath $taskMsix -Destination $taskStage
+            $taskMsixHash = (Get-FileHash -LiteralPath $taskMsix -Algorithm SHA256).Hash.ToLowerInvariant()
+            $taskSumsPath = Join-Path $taskStage 'SHA256SUMS.txt'
+            $taskSums = [IO.File]::ReadAllText($taskSumsPath)
+            $taskMsixLine = "$taskMsixHash  kinpage-$taskVersion-x64.msix"
+            if (-not $taskSums.Contains($taskMsixLine)) {
+              [IO.File]::WriteAllText($taskSumsPath, $taskSums.TrimEnd("`r", "`n") + "`n" + $taskMsixLine + "`n", [Text.UTF8Encoding]::new($false))
+            }
+          }
+
+          $taskEvidence = Join-Path $PWD 'build/native-smoke-evidence'
+          if (Test-Path -LiteralPath $taskEvidence) {
+            $taskEvidenceDest = Join-Path $taskStage 'native-smoke-evidence'
+            Copy-Item -LiteralPath $taskEvidence -Destination $taskEvidenceDest -Recurse
+          }
+
+          $taskArtifactName = "kinpage-release-$($taskManifest.version)-$($env:GITHUB_SHA.Substring(0, 7))"
+          Add-Content -Path $env:GITHUB_OUTPUT -Value "version=$($taskManifest.version)"
+          Add-Content -Path $env:GITHUB_OUTPUT -Value "tag=$(if ($taskTag) { $taskTag } else { 'v' + $taskManifest.version })"
+          Add-Content -Path $env:GITHUB_OUTPUT -Value "prerelease=$(if ($taskManifest.prerelease) { 'true' } else { 'false' })"
+          Add-Content -Path $env:GITHUB_OUTPUT -Value "artifact_name=$taskArtifactName"
+
+      - name: Upload release materials artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: ${{ steps.prepare.outputs.artifact_name }}
+          path: ${{ runner.temp }}/kinpage-release-bundle/
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 0
+
+  draft-release:
+    name: Create GitHub Draft Release
+    needs: build
+    if: ${{ inputs.publish_draft_release }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Download prepared release materials
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          name: ${{ needs.build.outputs.artifact_name }}
+          path: release-bundle
+
+      - name: Create GitHub Draft Release with verified attachments
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ needs.build.outputs.tag }}
+          RELEASE_VERSION: ${{ needs.build.outputs.version }}
+          IS_PRERELEASE: ${{ needs.build.outputs.prerelease }}
+        run: |
+          set -euo pipefail
+          args=(
+            release create "$RELEASE_TAG"
+            --repo "$GITHUB_REPO"
+            --draft
+            --title "KinPage $RELEASE_VERSION"
+            --notes-file release-bundle/release-notes.md
+          )
+          if [ "$IS_PRERELEASE" = "true" ]; then
+            args+=(--prerelease)
+          fi
+
+          shopt -s nullglob
+          files=(
+            release-bundle/*.exe
+            release-bundle/*.msix
+            release-bundle/*.zip
+            release-bundle/SHA256SUMS.txt
+            release-bundle/audit.json
+            release-bundle/release-manifest.json
+            release-bundle/source-manifest.json
+            release-bundle/native-smoke-evidence/*.json
+          )
+          if [ "${#files[@]}" -eq 0 ]; then
+            echo "No release files found to attach." >&2
+            exit 1
+          fi
+          gh "${args[@]}" "${files[@]}"
